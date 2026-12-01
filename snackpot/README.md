@@ -1,11 +1,18 @@
 # Snackpot – firma okolo aplikácie
 
+> Interný, nezverejnený projekt. Doména: snackpot.eu (Websupport).
+
 | Priečinok | Čo obsahuje |
 |---|---|
 | [`app/`](app/) | Pôvodný zdrojový kód aplikácie (PWA: mapa, overenie návštevy, dochádzka, tipy na podniky) |
 | [`web/`](web/) | Marketingová webstránka – hostia (waitlist) + reštaurácie (prihláška do pilotu) |
 | [`growth/`](growth/) | Automatické hľadanie zákazníkov (reštaurácií) a príprava personalizovaných oslovení |
+| [`agents/`](agents/) | Tím 6 AI agentov (riaditeľ + 5 špecialistov), 3× denne, iba koncepty |
 | [`BIZNIS-PLAN.md`](BIZNIS-PLAN.md) | Obchodný model, ceny, marketing, právne veci, týždenný plán |
+| [`ANALYZA-TRHU.md`](ANALYZA-TRHU.md) | Trh AT/SK, konkurencia (WEXO), ekonomika návštevy, ciele |
+| [`PARTNERI.md`](PARTNERI.md) | Firmy, ktoré môžu Snackpot predávať podnikom a ľuďom |
+| [`STORE-PRIPRAVA.md`](STORE-PRIPRAVA.md) | Google Play / App Store: postup, texty, deklarácie, checklist |
+| [`VYLEPSENIA.md`](VYLEPSENIA.md) | Návrhy na virálny rast pre ľudí aj podniky |
 
 ## Hľadanie zákazníkov (growth)
 
