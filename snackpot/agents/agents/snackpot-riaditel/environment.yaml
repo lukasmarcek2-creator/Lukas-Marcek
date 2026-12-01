@@ -1,0 +1,6 @@
+# Cloud kontajner pre celý tím. Agenti potrebujú web (výskum, OpenStreetMap),
+# ale nemajú žiadne prihlasovacie údaje – nemôžu nič zverejniť ani odoslať.
+name: snackpot-tim
+config:
+  type: cloud
+  networking: {type: unrestricted}
