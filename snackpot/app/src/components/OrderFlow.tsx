@@ -1,0 +1,272 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Check, ChefHat, Minus, Plus, ScanLine, ShoppingBag, X } from 'lucide-react';
+import { api } from '../api';
+import type { Language } from '../data';
+import { OG } from '../orderStrings';
+import { haptic, money } from '../ui';
+
+interface MenuItem { id: string; category: string; name: string; description?: string; price: number; emoji?: string }
+interface Order {
+  id: string; number: number; table: string; total: number; note: string;
+  status: 'new' | 'accepted' | 'preparing' | 'served' | 'cancelled';
+  lines: { itemId: string; name: string; price: number; qty: number }[];
+}
+
+const STEPS: Order['status'][] = ['new', 'accepted', 'preparing', 'served'];
+const ORDER_KEY = 'snackpot-active-order';
+
+/**
+ * Objednávanie zo stola. Bez `table` sa menu len prezerá (napr. z detailu podniku);
+ * s platným QR kódom stola sa dá objednať. Platba prebieha ako vždy pri stole.
+ */
+export function OrderFlow({ lang, venueId, table, code, onClose, onScan }: {
+  lang: Language;
+  venueId: string;
+  table: string | null;
+  code: string | null;
+  onClose: () => void;
+  onScan: (venueId: string) => void;
+}) {
+  const t = OG(lang);
+  const [venueName, setVenueName] = useState('');
+  const [items, setItems] = useState<MenuItem[] | null>(null);
+  const [cat, setCat] = useState<string>('');
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [cartOpen, setCartOpen] = useState(false);
+  const [note, setNote] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [tableOk, setTableOk] = useState<boolean | null>(table ? null : false);
+  const [order, setOrder] = useState<Order | null>(null);
+  const sections = useRef<Record<string, HTMLElement | null>>({});
+
+  useEffect(() => {
+    api(`/api/venues/${encodeURIComponent(venueId)}/menu`)
+      .then((d) => { setVenueName(d.venue.name); setItems(d.items); setCat(d.items[0]?.category ?? ''); })
+      .catch((e) => { setItems([]); setError((e as Error).message); });
+    if (table && code) {
+      api(`/api/venues/${encodeURIComponent(venueId)}/table?table=${encodeURIComponent(table)}&t=${encodeURIComponent(code)}`)
+        .then(() => setTableOk(true))
+        .catch(() => { setTableOk(false); setError(t.invalidTable); });
+    }
+    // rozpracovaná objednávka (napr. po obnovení stránky)
+    try {
+      const saved = JSON.parse(localStorage.getItem(ORDER_KEY) || 'null');
+      if (saved?.venueId === venueId) refreshOrder(saved.id);
+    } catch { /* nič */ }
+  }, [venueId, table, code]);
+
+  const refreshOrder = (id: string) =>
+    api('/api/orders/mine').then((d) => {
+      const o = (d.orders as Order[]).find((x) => x.id === id);
+      if (o) setOrder(o);
+    }).catch(() => {});
+
+  // stav objednávky sa obnovuje každých 5 s, kým nie je podaná / zrušená
+  useEffect(() => {
+    if (!order || order.status === 'served' || order.status === 'cancelled') return;
+    const id = setInterval(() => refreshOrder(order.id), 5000);
+    return () => clearInterval(id);
+  }, [order?.id, order?.status]);
+
+  useEffect(() => {
+    if (order?.status === 'served') haptic([30, 60, 30]);
+  }, [order?.status]);
+
+  const categories = useMemo(() => [...new Set((items ?? []).map((i) => i.category))], [items]);
+  const count = Object.values(cart).reduce((a, b) => a + b, 0);
+  const total = (items ?? []).reduce((s, i) => s + (cart[i.id] ?? 0) * i.price, 0);
+  const canOrder = Boolean(table && tableOk);
+
+  const change = (id: string, d: number) => {
+    haptic(6);
+    setCart((c) => {
+      const n = Math.max(0, Math.min(20, (c[id] ?? 0) + d));
+      const next = { ...c, [id]: n };
+      if (!n) delete next[id];
+      return next;
+    });
+  };
+
+  const submit = async () => {
+    setSending(true);
+    setError(null);
+    try {
+      const d = await api('/api/orders', {
+        venueId, table, t: code, note,
+        items: Object.entries(cart).map(([id, qty]) => ({ id, qty }))
+      });
+      setOrder(d.order);
+      setCart({});
+      setNote('');
+      setCartOpen(false);
+      haptic([20, 40, 20]);
+      try { localStorage.setItem(ORDER_KEY, JSON.stringify({ id: d.order.id, venueId })); } catch { /* nič */ }
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const cancelOrder = async () => {
+    if (!order) return;
+    try {
+      const d = await api(`/api/orders/${order.id}/cancel`, {});
+      setOrder(d.order);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  const jump = (c: string) => {
+    setCat(c);
+    sections.current[c]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  // --- obrazovka so stavom objednávky ---
+  if (order) {
+    const step = STEPS.indexOf(order.status);
+    const doneStep = (i: number) => i < step || order.status === 'served';
+    return (
+      <div className="fixed inset-0 z-50 bg-ink flex justify-center">
+        <div className="w-full max-w-md flex flex-col p-5 safe-bottom">
+          <div className="flex justify-end"><button onClick={onClose} aria-label={t.close} className="press w-10 h-10 rounded-full bg-card grid place-items-center"><X className="w-5 h-5" /></button></div>
+          <div className="flex-1 overflow-y-auto">
+            <div className="anim-pop mx-auto mt-4 w-20 h-20 rounded-full brand-grad grid place-items-center text-ink">
+              {order.status === 'served' ? <Check className="w-10 h-10" /> : <ChefHat className="w-10 h-10" />}
+            </div>
+            <h1 className="mt-4 text-center text-3xl font-black">{t.orderNo(order.number)}</h1>
+            <p className="text-center text-muted">{venueName} · {t.table(order.table)}</p>
+            {order.status === 'cancelled' ? (
+              <p className="mt-6 text-center text-coral font-bold">{t.status.cancelled}</p>
+            ) : (
+              <ol className="mt-6 space-y-3">
+                {STEPS.map((st, i) => (
+                  <li key={st} className="flex items-center gap-3">
+                    <span className={`w-8 h-8 rounded-full grid place-items-center text-sm font-black ${i <= step ? 'brand-grad text-ink' : 'bg-card2 text-muted'}`}>
+                      {doneStep(i) ? <Check className="w-4 h-4" /> : i + 1}
+                    </span>
+                    <span className={i <= step ? 'font-bold' : 'text-muted'}>{t.status[st]}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <ul className="mt-6 bg-card rounded-3xl border border-line divide-y divide-line">
+              {order.lines.map((l) => (
+                <li key={l.itemId} className="flex justify-between p-3 text-sm"><span>{l.qty}× {l.name}</span><span className="tabular-nums">{money(l.qty * l.price, lang)}</span></li>
+              ))}
+              <li className="flex justify-between p-3 font-black"><span>{t.total}</span><span className="tabular-nums">{money(order.total, lang)}</span></li>
+            </ul>
+            <p className="mt-3 text-sm text-muted">{t.payInfo}</p>
+            {error && <p className="mt-3 rounded-2xl bg-coral/15 text-coral p-3 font-semibold">{error}</p>}
+          </div>
+          <div className="grid gap-3 pt-4">
+            <button onClick={() => onScan(venueId)} className="press h-14 rounded-2xl brand-grad text-ink font-black text-lg flex items-center justify-center gap-2">
+              <ScanLine className="w-6 h-6" /> {t.scanAfter}
+            </button>
+            {order.status === 'new' && <button onClick={cancelOrder} className="press h-12 rounded-2xl bg-card2 font-bold">{t.cancel}</button>}
+            {(order.status === 'served' || order.status === 'cancelled' || order.status === 'accepted' || order.status === 'preparing') && canOrder && (
+              <button onClick={() => { setOrder(null); try { localStorage.removeItem(ORDER_KEY); } catch { /* nič */ } }} className="press h-12 rounded-2xl bg-card2 font-bold">{t.orderMore}</button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // --- menu ---
+  return (
+    <div className="fixed inset-0 z-50 bg-ink flex justify-center">
+      <div className="w-full max-w-md flex flex-col">
+        <header className="p-4 pb-2 flex items-center gap-3">
+          <button onClick={onClose} aria-label={t.close} className="press w-10 h-10 rounded-full bg-card grid place-items-center"><ArrowLeft className="w-5 h-5" /></button>
+          <div className="min-w-0">
+            <div className="font-black text-xl truncate">{venueName || t.menu}</div>
+            <div className="text-sm text-muted">{table && tableOk ? t.table(table) : t.menu}</div>
+          </div>
+        </header>
+        {!canOrder && tableOk !== null && <p className="mx-4 mb-2 rounded-2xl bg-card2 p-3 text-sm text-muted">{error ?? t.browseOnly}</p>}
+        {categories.length > 1 && (
+          <div className="flex gap-2 overflow-x-auto no-scrollbar px-4 py-2">
+            {categories.map((c) => (
+              <button key={c} onClick={() => jump(c)}
+                className={`press shrink-0 h-9 px-4 rounded-full text-sm font-bold border ${cat === c ? 'bg-white text-ink border-white' : 'bg-card border-line'}`}>{c}</button>
+            ))}
+          </div>
+        )}
+        <main className="flex-1 overflow-y-auto px-4 pb-32">
+          {items && items.length === 0 && <p className="text-muted text-center py-10">{t.empty}</p>}
+          {categories.map((c) => (
+            <section key={c} ref={(el) => { sections.current[c] = el; }} className="pt-4">
+              <h2 className="text-lg font-black mb-2">{c}</h2>
+              <ul className="space-y-2">
+                {(items ?? []).filter((i) => i.category === c).map((i) => (
+                  <li key={i.id} className="flex items-center gap-3 bg-card rounded-2xl border border-line p-3">
+                    <span className="w-12 h-12 rounded-xl bg-card2 grid place-items-center text-2xl shrink-0">{i.emoji || '🍽️'}</span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-bold">{i.name}</span>
+                      {i.description && <span className="block text-xs text-muted">{i.description}</span>}
+                      <span className="block text-sm font-bold text-gold tabular-nums mt-0.5">{money(i.price, lang)}</span>
+                    </span>
+                    {canOrder && (cart[i.id] ? (
+                      <span className="flex items-center gap-2 shrink-0">
+                        <button onClick={() => change(i.id, -1)} aria-label="−" className="press w-9 h-9 rounded-full bg-card2 grid place-items-center"><Minus className="w-4 h-4" /></button>
+                        <span className="w-5 text-center font-black tabular-nums">{cart[i.id]}</span>
+                        <button onClick={() => change(i.id, 1)} aria-label="+" className="press w-9 h-9 rounded-full brand-grad text-ink grid place-items-center"><Plus className="w-4 h-4" /></button>
+                      </span>
+                    ) : (
+                      <button onClick={() => change(i.id, 1)} aria-label={`${t.add}: ${i.name}`} className="press shrink-0 w-10 h-10 rounded-full brand-grad text-ink grid place-items-center"><Plus className="w-5 h-5" /></button>
+                    ))}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </main>
+
+        {canOrder && count > 0 && (
+          <div className="fixed bottom-0 inset-x-0 z-50 flex justify-center pointer-events-none">
+            <div className="pointer-events-auto w-full max-w-md p-4 safe-bottom">
+              <button onClick={() => setCartOpen(true)} className="press anim-rise w-full h-16 rounded-2xl brand-grad text-ink font-black text-lg flex items-center justify-between px-5 shadow-[0_8px_30px_rgba(255,107,74,.45)]">
+                <span className="flex items-center gap-2"><ShoppingBag className="w-6 h-6" /> {t.items(count)}</span>
+                <span className="tabular-nums">{money(total, lang)}</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {cartOpen && (
+          <div className="fixed inset-0 z-[55] flex items-end justify-center" role="dialog" aria-modal="true">
+            <button aria-label={t.close} onClick={() => setCartOpen(false)} className="absolute inset-0 bg-black/60" />
+            <div className="anim-sheet relative w-full max-w-md bg-card rounded-t-[28px] border-t border-line p-5 safe-bottom max-h-[85vh] overflow-y-auto">
+              <h2 className="text-2xl font-black">{t.cart}</h2>
+              <p className="text-sm text-muted">{venueName} · {t.table(table!)}</p>
+              <ul className="mt-4 divide-y divide-line">
+                {(items ?? []).filter((i) => cart[i.id]).map((i) => (
+                  <li key={i.id} className="flex items-center gap-3 py-3">
+                    <span className="flex-1 min-w-0 font-semibold">{i.name}</span>
+                    <button onClick={() => change(i.id, -1)} aria-label="−" className="press w-8 h-8 rounded-full bg-card2 grid place-items-center"><Minus className="w-4 h-4" /></button>
+                    <span className="w-5 text-center font-black">{cart[i.id]}</span>
+                    <button onClick={() => change(i.id, 1)} aria-label="+" className="press w-8 h-8 rounded-full bg-card2 grid place-items-center"><Plus className="w-4 h-4" /></button>
+                    <span className="w-20 text-right tabular-nums">{money(cart[i.id] * i.price, lang)}</span>
+                  </li>
+                ))}
+              </ul>
+              <label className="block mt-3 text-sm text-muted">{t.note}
+                <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} rows={2} placeholder={t.notePh}
+                  className="mt-1 w-full rounded-2xl bg-card2 border border-line p-3 text-white" />
+              </label>
+              <div className="mt-3 flex justify-between text-lg font-black"><span>{t.total}</span><span className="tabular-nums">{money(total, lang)}</span></div>
+              <p className="mt-1 text-xs text-muted">{t.payInfo}</p>
+              {error && <p className="mt-3 rounded-2xl bg-coral/15 text-coral p-3 font-semibold">{error}</p>}
+              <button onClick={submit} disabled={sending || count === 0} className="press mt-4 w-full h-14 rounded-2xl brand-grad text-ink font-black text-lg disabled:opacity-60">
+                {sending ? t.sending : `${t.order} · ${money(total, lang)}`}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

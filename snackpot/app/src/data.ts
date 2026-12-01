@@ -99,6 +99,49 @@ export const VENUES: Venue[] = [
   }
 ];
 
+export interface SeedMenuItem {
+  id: string;
+  category: string;
+  name: string;
+  description?: string;
+  price: number;
+  emoji?: string;
+}
+
+/** Ukážkové menu – podnik si ho v dashboarde prepíše vlastným. */
+export const DEMO_MENUS: Record<string, SeedMenuItem[]> = {
+  'demo-1': [
+    { id: 'b1', category: 'Burgery', name: 'Classic Burger', description: 'hovädzie 180 g, cheddar, šalát, domáca omáčka', price: 11.9, emoji: '🍔' },
+    { id: 'b2', category: 'Burgery', name: 'BBQ Bacon Burger', description: 'slanina, BBQ, karamelizovaná cibuľa', price: 13.5, emoji: '🥓' },
+    { id: 'b3', category: 'Burgery', name: 'Veggie Burger', description: 'cícer, avokádo, rajčiny', price: 11.5, emoji: '🥑' },
+    { id: 'p1', category: 'Prílohy', name: 'Hranolky', price: 3.9, emoji: '🍟' },
+    { id: 'p2', category: 'Prílohy', name: 'Batátové hranolky', price: 4.5, emoji: '🍠' },
+    { id: 'n1', category: 'Nápoje', name: 'Craft pivo 0,5 l', price: 4.8, emoji: '🍺' },
+    { id: 'n2', category: 'Nápoje', name: 'Domáca limonáda 0,4 l', price: 3.9, emoji: '🍋' }
+  ],
+  'demo-2': [
+    { id: 'c1', category: 'Káva', name: 'Espresso', price: 2.4, emoji: '☕' },
+    { id: 'c2', category: 'Káva', name: 'Flat white', price: 3.8, emoji: '🥛' },
+    { id: 'c3', category: 'Káva', name: 'Cappuccino', price: 3.5, emoji: '☕' },
+    { id: 'd1', category: 'Sladké', name: 'Croissant', price: 2.9, emoji: '🥐' },
+    { id: 'd2', category: 'Sladké', name: 'Mrkvová torta', price: 4.5, emoji: '🍰' }
+  ],
+  'demo-3': [
+    { id: 's1', category: 'Polievky', name: 'Kapustnica', price: 4.9, emoji: '🍲' },
+    { id: 'h1', category: 'Hlavné jedlá', name: 'Bryndzové halušky', price: 10.9, emoji: '🧀' },
+    { id: 'h2', category: 'Hlavné jedlá', name: 'Vyprážaný rezeň, zemiakový šalát', price: 12.9, emoji: '🍖' },
+    { id: 'n3', category: 'Nápoje', name: 'Pivo 0,5 l', price: 3.2, emoji: '🍺' }
+  ],
+  'demo-4': [
+    { id: 'w1', category: 'Suppen', name: 'Frittatensuppe', price: 4.9, emoji: '🍲' },
+    { id: 'w2', category: 'Hauptspeisen', name: 'Wiener Schnitzel mit Erdäpfelsalat', price: 16.9, emoji: '🍖' },
+    { id: 'w3', category: 'Hauptspeisen', name: 'Kasnocken', price: 13.5, emoji: '🧀' },
+    { id: 'w4', category: 'Desserts', name: 'Kaiserschmarrn', price: 9.5, emoji: '🥞' },
+    { id: 'w5', category: 'Getränke', name: 'Zwickl 0,5 l', price: 4.9, emoji: '🍺' },
+    { id: 'w6', category: 'Getränke', name: 'Almdudler 0,33 l', price: 3.6, emoji: '🥤' }
+  ]
+};
+
 /** Vzdialenosť v metroch (Haversine). Používa ju server aj klient. */
 export function distanceMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371e3;

@@ -6,6 +6,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { BONUS, FEE_PER_VISIT, isNextWeek, localTime, referralCodeFor, type HappyHourOverride } from './rewards';
 import { inTrial, trialEnd, type PeriodStats, type VenueAccount } from './billing';
+import { DEMO_MENUS } from '../src/data';
+import { OPEN_STATUSES, ORDER_RETENTION_DAYS, newTableCode, type MenuItem, type Order, type OrderStatus, type Table } from './orders';
 
 export interface OutboxMessage {
   id: string;
@@ -89,11 +91,14 @@ interface Db {
   happyHourOverrides: Record<string, HappyHourOverride>;
   venueAccounts: Record<string, VenueAccount>;
   outbox: OutboxMessage[];
+  menus: Record<string, MenuItem[]>;
+  tables: Record<string, Table[]>;
+  orders: Order[];
 }
 
 const empty = (): Db => ({
   users: {}, receiptHashes: {}, visits: [], bonuses: [], stempelLogs: [], staff: [],
-  venueTips: [], managers: [], happyHourOverrides: {}, venueAccounts: {}, outbox: []
+  venueTips: [], managers: [], happyHourOverrides: {}, venueAccounts: {}, outbox: [], menus: {}, tables: {}, orders: []
 });
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -385,6 +390,98 @@ export class Store {
   trialInfo(venueId: string) {
     const a = this.db.venueAccounts[venueId];
     return a ? { plan: a.plan, trialStart: a.trialStart, trialEnd: trialEnd(a).toISOString(), inTrial: inTrial(a, new Date()) } : null;
+  }
+
+  // --- objednávanie zo stola -------------------------------------------------------
+
+  /** Menu podniku; kým si ho podnik neupraví, platí ukážkové menu (ak existuje). */
+  menu(venueId: string): MenuItem[] {
+    const own = this.db.menus[venueId];
+    if (own) return [...own].sort((a, b) => a.sort - b.sort || a.category.localeCompare(b.category));
+    return (DEMO_MENUS[venueId] ?? []).map((m, i) => ({ ...m, venueId, available: true, sort: i }));
+  }
+
+  private ownMenu(venueId: string): MenuItem[] {
+    if (!this.db.menus[venueId]) this.db.menus[venueId] = this.menu(venueId);
+    return this.db.menus[venueId];
+  }
+
+  upsertMenuItem(item: MenuItem) {
+    const list = this.ownMenu(item.venueId);
+    const i = list.findIndex((m) => m.id === item.id);
+    if (i >= 0) list[i] = item;
+    else list.push({ ...item, sort: item.sort || list.length });
+    this.save();
+    return item;
+  }
+
+  deleteMenuItem(venueId: string, id: string) {
+    const list = this.ownMenu(venueId);
+    const before = list.length;
+    this.db.menus[venueId] = list.filter((m) => m.id !== id);
+    this.save();
+    return this.db.menus[venueId].length < before;
+  }
+
+  tables(venueId: string): Table[] {
+    return this.db.tables[venueId] ?? [];
+  }
+
+  /** Nastaví stoly podniku; existujúce stoly si nechajú svoj kód (vytlačené QR platia ďalej). */
+  setTables(venueId: string, labels: string[]) {
+    const old = new Map(this.tables(venueId).map((t) => [t.label, t.code]));
+    this.db.tables[venueId] = labels.map((label) => ({ label, code: old.get(label) ?? newTableCode() }));
+    this.save();
+    return this.db.tables[venueId];
+  }
+
+  findTable(venueId: string, label: string) {
+    return this.tables(venueId).find((t) => t.label === label);
+  }
+
+  openOrdersOfUser(userId: string) {
+    return this.db.orders.filter((o) => o.userId === userId && OPEN_STATUSES.includes(o.status));
+  }
+
+  addOrder(o: Omit<Order, 'number'>): Order {
+    const today = new Date().toISOString().slice(0, 10);
+    const n = this.db.orders.filter((x) => x.venueId === o.venueId && x.createdAt.startsWith(today)).length;
+    const order = { ...o, number: (n % 999) + 1 };
+    this.db.orders.push(order);
+    this.pruneOrders();
+    this.save();
+    return order;
+  }
+
+  order(id: string) {
+    return this.db.orders.find((o) => o.id === id);
+  }
+
+  setOrderStatus(id: string, status: OrderStatus) {
+    const o = this.order(id);
+    if (!o) return null;
+    o.status = status;
+    o.updatedAt = new Date().toISOString();
+    this.save();
+    return o;
+  }
+
+  ordersOfUser(userId: string, sinceMs = Date.now() - 864e5) {
+    return this.db.orders.filter((o) => o.userId === userId && Date.parse(o.createdAt) >= sinceMs).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  /** Otvorené objednávky podniku + dnes vybavené (pre prehľad obsluhy) */
+  venueOrders(venueId: string) {
+    const dayAgo = Date.now() - 864e5;
+    return this.db.orders
+      .filter((o) => o.venueId === venueId && (OPEN_STATUSES.includes(o.status) || Date.parse(o.updatedAt) >= dayAgo))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }
+
+  /** Objednávky staršie ako 90 dní sa mažú (súlad so zásadami ochrany údajov) */
+  private pruneOrders() {
+    const limit = Date.now() - ORDER_RETENTION_DAYS * 864e5;
+    this.db.orders = this.db.orders.filter((o) => Date.parse(o.createdAt) >= limit);
   }
 
   // --- personál, tipy ---------------------------------------------------------------

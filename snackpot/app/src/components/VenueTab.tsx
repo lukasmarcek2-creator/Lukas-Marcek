@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import QRCode from 'qrcode';
 import { BarChart3, Printer, Zap } from 'lucide-react';
 import { api, pct, type LiveVenue } from '../api';
 import { money } from '../ui';
+import { printStands } from '../print';
+import { useVenueToken } from './venue/useVenueToken';
 import type { Language } from '../data';
 
 const L = {
@@ -81,10 +82,7 @@ export function VenueTab({ lang, venue, onStatus }: {
   onStatus: (s: { type: 'ok' | 'err'; text: string }) => void;
 }) {
   const t = L[lang];
-  const storageKey = `snackpot-venue-token-${venue.id}`;
-  const [token, setToken] = useState<string>(() => {
-    try { return localStorage.getItem(storageKey) || ''; } catch { return ''; }
-  });
+  const [token, setToken] = useVenueToken(venue.id);
   const [input, setInput] = useState('');
   const [stats, setStats] = useState<Stats | null>(null);
   const [trial, setTrial] = useState<{ plan: string; trialEnd: string; inTrial: boolean } | null>(null);
@@ -109,12 +107,10 @@ export function VenueTab({ lang, venue, onStatus }: {
   useEffect(() => { load(); }, [token, venue.id]);
 
   const login = () => {
-    try { localStorage.setItem(storageKey, input.trim()); } catch {}
     setToken(input.trim());
     setInput('');
   };
   const logout = () => {
-    try { localStorage.removeItem(storageKey); } catch {}
     setToken('');
     setStats(null);
   };
@@ -130,32 +126,8 @@ export function VenueTab({ lang, venue, onStatus }: {
     }
   };
 
-  const printStand = async () => {
-    const qr = await QRCode.toDataURL(STAND_URL(venue.id), { width: 600, margin: 1 });
-    const w = window.open('', '_blank');
-    if (!w) return;
-    const doc = w.document;
-    doc.title = `Snackpot – ${venue.name}`;
-    doc.body.style.cssText = 'margin:0;font-family:system-ui,sans-serif;display:flex;justify-content:center';
-    const box = doc.createElement('div');
-    box.style.cssText = 'width:148mm;min-height:210mm;padding:14mm;box-sizing:border-box;text-align:center;background:#f5a300;color:#3a2700';
-    const h = (tag: string, text: string, css: string) => {
-      const el = doc.createElement(tag);
-      el.textContent = text;
-      el.style.cssText = css;
-      box.appendChild(el);
-    };
-    h('div', 'SNACKPOT', 'font-weight:900;font-size:34px;letter-spacing:2px');
-    h('h1', t.standHeadline, 'font-size:30px;margin:10mm 0 4mm');
-    h('div', `${pct(venue.newGuestPercent)} · ${venue.name}`, 'font-size:22px;font-weight:700');
-    const img = doc.createElement('img');
-    img.src = qr;
-    img.style.cssText = 'width:80mm;height:80mm;margin:8mm auto;display:block;background:#fff;padding:3mm';
-    box.appendChild(img);
-    h('p', t.standSub, 'font-size:16px');
-    doc.body.appendChild(box);
-    img.onload = () => w.print();
-  };
+  const printStand = () =>
+    printStands(`Snackpot – ${venue.name}`, [{ title: t.standHeadline, badge: `${pct(venue.newGuestPercent)} · ${venue.name}`, sub: t.standSub, url: STAND_URL(venue.id) }]);
 
   const card = 'bg-card p-5 rounded-3xl border border-line space-y-3';
   const maxHour = stats ? Math.max(1, ...stats.byHour) : 1;

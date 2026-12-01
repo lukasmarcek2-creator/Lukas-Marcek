@@ -1,0 +1,131 @@
+// Texty objednávania zo stola (hosť + obsluha) v 5 jazykoch.
+import type { Language } from './data';
+
+const guest = {
+  sk: {
+    menu: 'Menu', table: (t: string) => `Stôl ${t}`, browseOnly: 'Objednať môžete po naskenovaní QR kódu na stole.',
+    add: 'Pridať', cart: 'Košík', items: (n: number) => `${n} ${n === 1 ? 'položka' : n >= 2 && n <= 4 ? 'položky' : 'položiek'}`,
+    order: 'Objednať', note: 'Poznámka pre kuchyňu (nepovinné)', notePh: 'napr. bez cibule, alergia na orechy',
+    total: 'Spolu', payInfo: 'Platíte ako vždy pri stole. Potom naskenujte bloček a získate cashback.',
+    sending: 'Odosielam…', sent: 'Objednávka odoslaná', orderNo: (n: number) => `Objednávka č. ${n}`,
+    status: { new: 'Odoslaná – čaká na obsluhu', accepted: 'Prijatá', preparing: 'Pripravuje sa', served: 'Podané – dobrú chuť!', cancelled: 'Zrušená' },
+    cancel: 'Zrušiť objednávku', orderMore: 'Objednať ešte niečo', close: 'Zavrieť', scanAfter: 'Zaplatené? Naskenuj bloček',
+    empty: 'Podnik zatiaľ nemá menu.', unavailable: 'Momentálne nedostupné', invalidTable: 'QR kód stola je neplatný. Naskenujte kód priamo na stole.'
+  },
+  de: {
+    menu: 'Speisekarte', table: (t: string) => `Tisch ${t}`, browseOnly: 'Bestellen können Sie nach dem Scannen des QR-Codes am Tisch.',
+    add: 'Hinzufügen', cart: 'Warenkorb', items: (n: number) => `${n} ${n === 1 ? 'Artikel' : 'Artikel'}`,
+    order: 'Bestellen', note: 'Anmerkung für die Küche (optional)', notePh: 'z. B. ohne Zwiebel, Nussallergie',
+    total: 'Summe', payInfo: 'Bezahlt wird wie immer am Tisch. Danach Beleg scannen und Cashback holen.',
+    sending: 'Wird gesendet…', sent: 'Bestellung gesendet', orderNo: (n: number) => `Bestellung Nr. ${n}`,
+    status: { new: 'Gesendet – wartet auf das Service', accepted: 'Angenommen', preparing: 'Wird zubereitet', served: 'Serviert – Mahlzeit!', cancelled: 'Storniert' },
+    cancel: 'Bestellung stornieren', orderMore: 'Noch etwas bestellen', close: 'Schließen', scanAfter: 'Bezahlt? Beleg scannen',
+    empty: 'Das Lokal hat noch keine Speisekarte.', unavailable: 'Derzeit nicht verfügbar', invalidTable: 'Ungültiger Tisch-QR-Code. Bitte den Code direkt am Tisch scannen.'
+  },
+  en: {
+    menu: 'Menu', table: (t: string) => `Table ${t}`, browseOnly: 'You can order after scanning the QR code on your table.',
+    add: 'Add', cart: 'Cart', items: (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`,
+    order: 'Order', note: 'Note for the kitchen (optional)', notePh: 'e.g. no onion, nut allergy',
+    total: 'Total', payInfo: 'Pay at the table as usual. Then scan your receipt to get cashback.',
+    sending: 'Sending…', sent: 'Order sent', orderNo: (n: number) => `Order #${n}`,
+    status: { new: 'Sent – waiting for staff', accepted: 'Accepted', preparing: 'Being prepared', served: 'Served – enjoy!', cancelled: 'Cancelled' },
+    cancel: 'Cancel order', orderMore: 'Order something else', close: 'Close', scanAfter: 'Paid? Scan your receipt',
+    empty: 'This venue has no menu yet.', unavailable: 'Currently unavailable', invalidTable: 'Invalid table QR code. Please scan the code on your table.'
+  },
+  cs: {
+    menu: 'Menu', table: (t: string) => `Stůl ${t}`, browseOnly: 'Objednat můžete po naskenování QR kódu na stole.',
+    add: 'Přidat', cart: 'Košík', items: (n: number) => `${n} ${n === 1 ? 'položka' : n >= 2 && n <= 4 ? 'položky' : 'položek'}`,
+    order: 'Objednat', note: 'Poznámka pro kuchyni (nepovinné)', notePh: 'např. bez cibule, alergie na ořechy',
+    total: 'Celkem', payInfo: 'Platíte jako vždy u stolu. Pak naskenujte účtenku a získáte cashback.',
+    sending: 'Odesílám…', sent: 'Objednávka odeslána', orderNo: (n: number) => `Objednávka č. ${n}`,
+    status: { new: 'Odeslána – čeká na obsluhu', accepted: 'Přijata', preparing: 'Připravuje se', served: 'Podáno – dobrou chuť!', cancelled: 'Zrušena' },
+    cancel: 'Zrušit objednávku', orderMore: 'Objednat ještě něco', close: 'Zavřít', scanAfter: 'Zaplaceno? Naskenuj účtenku',
+    empty: 'Podnik zatím nemá menu.', unavailable: 'Momentálně nedostupné', invalidTable: 'Neplatný QR kód stolu. Naskenujte kód přímo na stole.'
+  },
+  hu: {
+    menu: 'Étlap', table: (t: string) => `${t}. asztal`, browseOnly: 'Rendelni az asztalon lévő QR-kód beolvasása után lehet.',
+    add: 'Hozzáadás', cart: 'Kosár', items: (n: number) => `${n} tétel`,
+    order: 'Rendelés', note: 'Megjegyzés a konyhának (nem kötelező)', notePh: 'pl. hagyma nélkül, diófélékre allergiás',
+    total: 'Összesen', payInfo: 'Fizetés a szokásos módon az asztalnál. Utána szkenneld a blokkot a cashbackért.',
+    sending: 'Küldés…', sent: 'Rendelés elküldve', orderNo: (n: number) => `${n}. számú rendelés`,
+    status: { new: 'Elküldve – a felszolgálóra vár', accepted: 'Elfogadva', preparing: 'Készül', served: 'Felszolgálva – jó étvágyat!', cancelled: 'Törölve' },
+    cancel: 'Rendelés törlése', orderMore: 'Még valamit rendelek', close: 'Bezárás', scanAfter: 'Fizettél? Szkenneld a blokkot',
+    empty: 'A helynek még nincs étlapja.', unavailable: 'Jelenleg nem elérhető', invalidTable: 'Érvénytelen asztali QR-kód. Szkenneld a kódot az asztalon.'
+  }
+};
+
+const venue = {
+  sk: {
+    loginFirst: 'Prihláste sa prístupovým kódom podniku.', loginBtn: 'Prihlásiť', codePh: 'Prístupový kód podniku',
+    orders: 'Objednávky', menuTab: 'Menu a stoly', noOrders: 'Zatiaľ žiadne objednávky. Nové sa objavia samé.', newOrder: 'Nová objednávka!',
+    accept: 'Prijať', prepare: 'Pripravuje sa', serve: 'Podané', cancel: 'Zrušiť', done: 'Vybavené dnes',
+    ago: (m: number) => (m < 1 ? 'práve teraz' : `pred ${m} min`), sound: 'Zvuk pri novej objednávke',
+    menuTitle: 'Menu', addItem: 'Pridať položku', name: 'Názov', category: 'Kategória', price: 'Cena €', desc: 'Popis', emoji: 'Ikona',
+    save: 'Uložiť', delete: 'Zmazať', available: 'Dostupné', soldOut: 'Vypredané',
+    tables: 'Stoly a QR kódy', tablesHint: 'Názvy stolov oddeľte čiarkou alebo zadajte počet (napr. 12). Existujúce QR kódy ostanú platné.',
+    tablesPh: '1-12, Terasa 1, Terasa 2', saveTables: 'Uložiť stoly', printAll: 'Tlačiť QR pre všetky stoly', print: 'Tlačiť',
+    standHeadline: 'Objednajte si priamo z mobilu', standSub: 'Naskenujte, vyberte z menu a my to prinesieme. Z bločku potom získate cashback.'
+  },
+  de: {
+    loginFirst: 'Bitte mit dem Zugangscode des Lokals anmelden.', loginBtn: 'Anmelden', codePh: 'Zugangscode des Lokals',
+    orders: 'Bestellungen', menuTab: 'Karte & Tische', noOrders: 'Noch keine Bestellungen. Neue erscheinen automatisch.', newOrder: 'Neue Bestellung!',
+    accept: 'Annehmen', prepare: 'In Zubereitung', serve: 'Serviert', cancel: 'Stornieren', done: 'Heute erledigt',
+    ago: (m: number) => (m < 1 ? 'gerade eben' : `vor ${m} Min.`), sound: 'Ton bei neuer Bestellung',
+    menuTitle: 'Speisekarte', addItem: 'Artikel hinzufügen', name: 'Name', category: 'Kategorie', price: 'Preis €', desc: 'Beschreibung', emoji: 'Symbol',
+    save: 'Speichern', delete: 'Löschen', available: 'Verfügbar', soldOut: 'Ausverkauft',
+    tables: 'Tische & QR-Codes', tablesHint: 'Tischnamen mit Komma trennen oder Anzahl eingeben (z. B. 12). Bestehende QR-Codes bleiben gültig.',
+    tablesPh: '1-12, Terrasse 1, Terrasse 2', saveTables: 'Tische speichern', printAll: 'QR für alle Tische drucken', print: 'Drucken',
+    standHeadline: 'Direkt vom Handy bestellen', standSub: 'Scannen, aus der Karte wählen – wir bringen es. Mit dem Beleg gibt es danach Cashback.'
+  },
+  en: {
+    loginFirst: 'Sign in with the venue access code.', loginBtn: 'Sign in', codePh: 'Venue access code',
+    orders: 'Orders', menuTab: 'Menu & tables', noOrders: 'No orders yet. New ones appear automatically.', newOrder: 'New order!',
+    accept: 'Accept', prepare: 'Preparing', serve: 'Served', cancel: 'Cancel', done: 'Done today',
+    ago: (m: number) => (m < 1 ? 'just now' : `${m} min ago`), sound: 'Sound for new orders',
+    menuTitle: 'Menu', addItem: 'Add item', name: 'Name', category: 'Category', price: 'Price €', desc: 'Description', emoji: 'Icon',
+    save: 'Save', delete: 'Delete', available: 'Available', soldOut: 'Sold out',
+    tables: 'Tables & QR codes', tablesHint: 'Separate table names with commas or enter a number (e.g. 12). Existing QR codes stay valid.',
+    tablesPh: '1-12, Terrace 1, Terrace 2', saveTables: 'Save tables', printAll: 'Print QR for all tables', print: 'Print',
+    standHeadline: 'Order right from your phone', standSub: 'Scan, pick from the menu and we bring it. Your receipt then earns cashback.'
+  },
+  cs: {
+    loginFirst: 'Přihlaste se přístupovým kódem podniku.', loginBtn: 'Přihlásit', codePh: 'Přístupový kód podniku',
+    orders: 'Objednávky', menuTab: 'Menu a stoly', noOrders: 'Zatím žádné objednávky. Nové se objeví samy.', newOrder: 'Nová objednávka!',
+    accept: 'Přijmout', prepare: 'Připravuje se', serve: 'Podáno', cancel: 'Zrušit', done: 'Vyřízeno dnes',
+    ago: (m: number) => (m < 1 ? 'právě teď' : `před ${m} min`), sound: 'Zvuk při nové objednávce',
+    menuTitle: 'Menu', addItem: 'Přidat položku', name: 'Název', category: 'Kategorie', price: 'Cena €', desc: 'Popis', emoji: 'Ikona',
+    save: 'Uložit', delete: 'Smazat', available: 'Dostupné', soldOut: 'Vyprodáno',
+    tables: 'Stoly a QR kódy', tablesHint: 'Názvy stolů oddělte čárkou nebo zadejte počet (např. 12). Stávající QR kódy zůstanou platné.',
+    tablesPh: '1-12, Terasa 1, Terasa 2', saveTables: 'Uložit stoly', printAll: 'Tisknout QR pro všechny stoly', print: 'Tisknout',
+    standHeadline: 'Objednejte si přímo z mobilu', standSub: 'Naskenujte, vyberte z menu a my to přineseme. Z účtenky pak získáte cashback.'
+  },
+  hu: {
+    loginFirst: 'Lépjen be a hely hozzáférési kódjával.', loginBtn: 'Belépés', codePh: 'A hely hozzáférési kódja',
+    orders: 'Rendelések', menuTab: 'Étlap és asztalok', noOrders: 'Még nincs rendelés. Az újak automatikusan megjelennek.', newOrder: 'Új rendelés!',
+    accept: 'Elfogad', prepare: 'Készül', serve: 'Felszolgálva', cancel: 'Törlés', done: 'Ma elintézve',
+    ago: (m: number) => (m < 1 ? 'épp most' : `${m} perce`), sound: 'Hang új rendelésnél',
+    menuTitle: 'Étlap', addItem: 'Tétel hozzáadása', name: 'Név', category: 'Kategória', price: 'Ár €', desc: 'Leírás', emoji: 'Ikon',
+    save: 'Mentés', delete: 'Törlés', available: 'Elérhető', soldOut: 'Elfogyott',
+    tables: 'Asztalok és QR-kódok', tablesHint: 'Az asztalneveket vesszővel válassza el, vagy adja meg a számukat (pl. 12). A meglévő QR-kódok érvényesek maradnak.',
+    tablesPh: '1-12, Terasz 1, Terasz 2', saveTables: 'Asztalok mentése', printAll: 'QR nyomtatása minden asztalhoz', print: 'Nyomtatás',
+    standHeadline: 'Rendeljen közvetlenül a telefonjáról', standSub: 'Szkennelje be, válasszon az étlapról, és kivisszük. A blokkal utána cashback jár.'
+  }
+};
+
+export const OG = (l: Language) => guest[l];
+export const OV = (l: Language) => venue[l];
+
+/** "1-12, Terasa 1" → ["1",…,"12","Terasa 1"]; samotné číslo "8" → "1".."8" */
+export function parseTableLabels(input: string): string[] {
+  const t = input.trim();
+  if (/^\d{1,3}$/.test(t)) return Array.from({ length: Math.min(Number(t), 200) }, (_, i) => String(i + 1));
+  const out: string[] = [];
+  for (const part of t.split(',').map((p) => p.trim()).filter(Boolean)) {
+    const range = part.match(/^(\d{1,3})\s*-\s*(\d{1,3})$/);
+    if (range) {
+      const [a, b] = [Number(range[1]), Number(range[2])].sort((x, y) => x - y);
+      for (let i = a; i <= Math.min(b, a + 199); i++) out.push(String(i));
+    } else out.push(part.slice(0, 30));
+  }
+  return [...new Set(out)].slice(0, 200);
+}

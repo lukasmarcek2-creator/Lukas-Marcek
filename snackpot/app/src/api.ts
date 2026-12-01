@@ -30,9 +30,9 @@ export function getPosition(): Promise<{ userLat: number; userLng: number; accur
 // (nastaví sa pri builde: VITE_API_BASE=https://www.snackpot.eu npm run build).
 export const API_BASE = import.meta.env.VITE_API_BASE || '';
 
-export async function api(path: string, body?: unknown, headers: Record<string, string> = {}) {
+export async function api(path: string, body?: unknown, headers: Record<string, string> = {}, method?: string) {
   const res = await fetch(API_BASE + path, {
-    method: body ? 'POST' : 'GET',
+    method: method ?? (body ? 'POST' : 'GET'),
     headers: { 'Content-Type': 'application/json', 'x-user-id': DEVICE_ID, ...headers },
     body: body ? JSON.stringify(body) : undefined
   });

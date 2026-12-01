@@ -1,6 +1,6 @@
 // UKÁŽKOVÝ REŽIM (VITE_DEMO=1): server je nahradený simuláciou v prehliadači.
 // Používa sa len na predvedenie appky bez backendu – nič sa neposiela na server.
-import { VENUES } from './data';
+import { DEMO_MENUS, VENUES } from './data';
 
 export const DEMO = import.meta.env.VITE_DEMO === '1';
 export const DEMO_VENUE_CODE = 'demo';
@@ -138,6 +138,82 @@ const routes: [RegExp, string, Handler][] = [
     return [200, { success: true, entry, logs: st.logs.filter((l) => l.venueId === b.venueId).slice(0, 10) }];
   }]
 ];
+
+// --- objednávanie zo stola (ukážka: kuchyňa sama posúva stav) ---
+const MENUS: Record<string, { id: string; category: string; name: string; description?: string; price: number; emoji?: string; available: boolean; venueId: string; sort: number }[]> =
+  Object.fromEntries(Object.entries(DEMO_MENUS).map(([v, list]) => [v, list.map((m, i) => ({ ...m, venueId: v, available: true, sort: i }))]));
+const TABLES: Record<string, { label: string; code: string }[]> = Object.fromEntries(Object.keys(DEMO_MENUS).map((v) => [v, ['1', '2', '3', '4', '5', 'Terasa 1'].map((label) => ({ label, code: 'demo' }))]));
+type DemoOrder = { id: string; number: number; venueId: string; table: string; userId: string; lines: { itemId: string; name: string; price: number; qty: number }[]; note: string; total: number; status: string; createdAt: string; updatedAt: string };
+const ORDERS: DemoOrder[] = [];
+const advance = (o: DemoOrder) => {
+  const flow = ['new', 'accepted', 'preparing', 'served'];
+  const age = (Date.now() - Date.parse(o.createdAt)) / 1000;
+  if (o.status !== 'cancelled' && o.userId === 'me') o.status = flow[Math.min(3, Math.floor(age / 6))];
+  return o;
+};
+const venueAuth = (h: Record<string, string>) => (h.authorization || '') === `Bearer ${DEMO_VENUE_CODE}`;
+
+routes.push(
+  [/^\/api\/venues\/([\w-]+)\/menu$/, 'GET', (_b, _h, url) => {
+    const id = url.pathname.split('/')[3];
+    const v = VENUES.find((x) => x.id === id);
+    return [200, { success: true, venue: { id, name: v?.name ?? id }, items: (MENUS[id] ?? []).filter((m) => m.available), ordering: true }];
+  }],
+  [/^\/api\/venues\/([\w-]+)\/table$/, 'GET', (_b, _h, url) => [200, { success: true, table: url.searchParams.get('table') }]],
+  [/^\/api\/orders$/, 'POST', (b) => {
+    const menu = MENUS[b?.venueId] ?? [];
+    const lines = (b?.items ?? []).map((i: { id: string; qty: number }) => {
+      const m = menu.find((x) => x.id === i.id)!;
+      return { itemId: m.id, name: m.name, price: m.price, qty: i.qty };
+    });
+    const now = new Date().toISOString();
+    const o: DemoOrder = { id: String(Date.now()), number: ORDERS.length + 1, venueId: b.venueId, table: b.table, userId: 'me', lines, note: b.note || '',
+      total: r2(lines.reduce((s: number, l: { price: number; qty: number }) => s + l.price * l.qty, 0)), status: 'new', createdAt: now, updatedAt: now };
+    ORDERS.push(o);
+    return [200, { success: true, order: o }];
+  }],
+  [/^\/api\/orders\/mine$/, 'GET', () => [200, { success: true, orders: ORDERS.map(advance).slice().reverse() }]],
+  [/^\/api\/orders\/(\w+)\/cancel$/, 'POST', (_b, _h, url) => {
+    const o = ORDERS.find((x) => x.id === url.pathname.split('/')[3]);
+    if (!o || advance(o).status !== 'new') return [409, { success: false, error: 'Obsluha už objednávku prijala.' }];
+    o.status = 'cancelled';
+    return [200, { success: true, order: o }];
+  }],
+  [/^\/api\/venue\/([\w-]+)\/orders$/, 'GET', (_b, h, url) => venueAuth(h)
+    ? [200, { success: true, orders: ORDERS.filter((o) => o.venueId === url.pathname.split('/')[3]).map(advance) }]
+    : [401, { success: false, error: `Neplatný kód. V ukážke použite „${DEMO_VENUE_CODE}“.` }]],
+  [/^\/api\/venue\/([\w-]+)\/orders\/(\w+)$/, 'POST', (b, h, url) => {
+    if (!venueAuth(h)) return [401, { success: false, error: 'Neplatný kód podniku.' }];
+    const o = ORDERS.find((x) => x.id === url.pathname.split('/')[5]);
+    if (!o) return [404, { success: false, error: 'Objednávka neexistuje.' }];
+    o.status = b.status; o.userId = 'venue'; // obsluha prevzala riadenie
+    return [200, { success: true, order: o }];
+  }],
+  [/^\/api\/venue\/([\w-]+)\/menu$/, 'GET', (_b, h, url) => venueAuth(h)
+    ? [200, { success: true, items: MENUS[url.pathname.split('/')[3]] ?? [] }] : [401, { success: false, error: 'Neplatný kód podniku.' }]],
+  [/^\/api\/venue\/([\w-]+)\/menu$/, 'POST', (b, h, url) => {
+    if (!venueAuth(h)) return [401, { success: false, error: 'Neplatný kód podniku.' }];
+    const id = url.pathname.split('/')[3];
+    const list = (MENUS[id] ??= []);
+    const ex = list.find((m) => m.id === b.id);
+    if (ex) Object.assign(ex, Object.fromEntries(Object.entries(b).filter(([, v]) => v !== undefined && v !== '')));
+    else list.push({ id: String(Date.now()), venueId: id, category: b.category || 'Menu', name: b.name, description: b.description, price: Number(b.price) || 0, emoji: b.emoji, available: true, sort: list.length });
+    return [200, { success: true, item: ex ?? list[list.length - 1] }];
+  }],
+  [/^\/api\/venue\/([\w-]+)\/menu\/([\w-]+)$/, 'DELETE', (_b, h, url) => {
+    if (!venueAuth(h)) return [401, { success: false, error: 'Neplatný kód podniku.' }];
+    const id = url.pathname.split('/')[3];
+    MENUS[id] = (MENUS[id] ?? []).filter((m) => m.id !== url.pathname.split('/')[5]);
+    return [200, { success: true }];
+  }],
+  [/^\/api\/venue\/([\w-]+)\/tables$/, 'GET', (_b, h, url) => venueAuth(h)
+    ? [200, { success: true, tables: TABLES[url.pathname.split('/')[3]] ?? [] }] : [401, { success: false, error: 'Neplatný kód podniku.' }]],
+  [/^\/api\/venue\/([\w-]+)\/tables$/, 'POST', (b, h, url) => {
+    if (!venueAuth(h)) return [401, { success: false, error: 'Neplatný kód podniku.' }];
+    TABLES[url.pathname.split('/')[3]] = (b.labels as string[]).map((label) => ({ label, code: 'demo' }));
+    return [200, { success: true, tables: TABLES[url.pathname.split('/')[3]] }];
+  }]
+);
 
 /** Presmeruje volania /api/* na simuláciu */
 export function installDemoApi() {

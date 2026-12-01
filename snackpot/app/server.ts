@@ -7,6 +7,7 @@ import { VENUES, distanceMeters } from './src/data';
 import { verifyReceipt } from './server/receipts';
 import { Store, type Visit } from './server/store';
 import { fetchNearby } from './server/nearby';
+import { MAX_OPEN_ORDERS_PER_USER, buildLines, canTransition, safeEqual, validateMenuItem, type OrderStatus } from './server/orders';
 import { PLANS, TRIAL_MONTHS, type PlanId, type ReportLang } from './server/billing';
 import { autoSendEnabled, runTrialJobs, sendMessage, smtpMailer } from './server/trial-jobs';
 import { BONUS, activeHappyHour, computeReward, jackpotVenueId, localTime } from './server/rewards';
@@ -388,6 +389,122 @@ app.post('/api/admin/venue-token', (req, res) => {
   const venue = venueById(req.body?.venueId);
   if (!venue) return res.status(404).json({ success: false, error: 'Neznámy podnik.' });
   res.json({ success: true, venueId: venue.id, token: store.createManagerToken(venue.id) });
+});
+
+// --- Objednávanie zo stola: hostia ---------------------------------------------------
+
+/** Verejné menu podniku (len dostupné položky) */
+app.get('/api/venues/:id/menu', (req, res) => {
+  const venue = venueById(req.params.id);
+  if (!venue) return res.status(404).json({ success: false, error: 'Neznámy podnik.' });
+  const items = store.menu(venue.id).filter((m) => m.available);
+  res.json({ success: true, venue: { id: venue.id, name: venue.name }, items, ordering: store.tables(venue.id).length > 0 });
+});
+
+/** Overenie QR kódu stola (objednávať sa dá len pri skutočnom stole) */
+function checkTable(venueId: string, label: unknown, code: unknown) {
+  const t = store.findTable(venueId, String(label ?? ''));
+  return t && safeEqual(t.code, String(code ?? '')) ? t : null;
+}
+
+app.get('/api/venues/:id/table', (req, res) => {
+  const venue = venueById(req.params.id);
+  const t = venue && checkTable(venue.id, req.query.table, req.query.t);
+  if (!t) return res.status(403).json({ success: false, error: 'Neplatný QR kód stola. Naskenujte kód priamo na stole.' });
+  res.json({ success: true, table: t.label });
+});
+
+app.post('/api/orders', (req, res) => {
+  const uid = userId(req);
+  if (!uid) return res.status(400).json({ success: false, error: 'Chýba ID zariadenia.' });
+  const venue = venueById(req.body?.venueId);
+  if (!venue) return res.status(404).json({ success: false, error: 'Neznámy podnik.' });
+  const table = checkTable(venue.id, req.body?.table, req.body?.t);
+  if (!table) return res.status(403).json({ success: false, error: 'Neplatný QR kód stola. Naskenujte kód priamo na stole.' });
+  if (store.openOrdersOfUser(uid).length >= MAX_OPEN_ORDERS_PER_USER) {
+    return res.status(429).json({ success: false, error: 'Máte už rozpracované objednávky. Počkajte, kým ich obsluha vybaví.' });
+  }
+  const built = buildLines(req.body ?? {}, store.menu(venue.id));
+  if ('error' in built) return res.status(400).json({ success: false, error: built.error });
+  const now = new Date().toISOString();
+  const order = store.addOrder({
+    id: crypto.randomUUID(), venueId: venue.id, table: table.label, userId: uid,
+    lines: built.lines, note: built.note, total: built.total, status: 'new', createdAt: now, updatedAt: now
+  });
+  res.json({ success: true, order });
+});
+
+/** Moje objednávky za posledných 24 h (stav sa sleduje opakovaným dopytom) */
+app.get('/api/orders/mine', (req, res) => {
+  const uid = userId(req);
+  if (!uid) return res.status(400).json({ success: false, error: 'Chýba ID zariadenia.' });
+  res.json({ success: true, orders: store.ordersOfUser(uid) });
+});
+
+app.post('/api/orders/:id/cancel', (req, res) => {
+  const uid = userId(req);
+  const o = store.order(req.params.id);
+  if (!o || o.userId !== uid) return res.status(404).json({ success: false, error: 'Objednávka neexistuje.' });
+  if (o.status !== 'new') return res.status(409).json({ success: false, error: 'Obsluha už objednávku prijala – zrušte ju, prosím, u čašníka.' });
+  res.json({ success: true, order: store.setOrderStatus(o.id, 'cancelled') });
+});
+
+// --- Objednávanie zo stola: podnik -------------------------------------------------
+
+app.get('/api/venue/:id/orders', (req, res) => {
+  const venue = requireManager(req, res);
+  if (!venue) return;
+  res.json({ success: true, orders: store.venueOrders(venue.id) });
+});
+
+app.post('/api/venue/:id/orders/:oid', (req, res) => {
+  const venue = requireManager(req, res);
+  if (!venue) return;
+  const o = store.order(req.params.oid);
+  const to = String(req.body?.status) as OrderStatus;
+  if (!o || o.venueId !== venue.id) return res.status(404).json({ success: false, error: 'Objednávka neexistuje.' });
+  if (!canTransition(o.status, to)) return res.status(409).json({ success: false, error: 'Tento krok už nie je možný.' });
+  res.json({ success: true, order: store.setOrderStatus(o.id, to) });
+});
+
+app.get('/api/venue/:id/menu', (req, res) => {
+  const venue = requireManager(req, res);
+  if (!venue) return;
+  res.json({ success: true, items: store.menu(venue.id) });
+});
+
+app.post('/api/venue/:id/menu', (req, res) => {
+  const venue = requireManager(req, res);
+  if (!venue) return;
+  const existing = req.body?.id ? store.menu(venue.id).find((m) => m.id === req.body.id) : undefined;
+  if (req.body?.id && !existing) return res.status(404).json({ success: false, error: 'Položka neexistuje.' });
+  const item = validateMenuItem(req.body ?? {}, venue.id, existing);
+  if ('error' in item) return res.status(400).json({ success: false, error: item.error });
+  res.json({ success: true, item: store.upsertMenuItem(item) });
+});
+
+app.delete('/api/venue/:id/menu/:itemId', (req, res) => {
+  const venue = requireManager(req, res);
+  if (!venue) return;
+  if (!store.deleteMenuItem(venue.id, req.params.itemId)) return res.status(404).json({ success: false, error: 'Položka neexistuje.' });
+  res.json({ success: true });
+});
+
+app.get('/api/venue/:id/tables', (req, res) => {
+  const venue = requireManager(req, res);
+  if (!venue) return;
+  res.json({ success: true, tables: store.tables(venue.id) });
+});
+
+/** Stoly: zoznam názvov ("1".."12", "Terasa 1", "Izba 12"); existujúce si nechajú QR kód */
+app.post('/api/venue/:id/tables', (req, res) => {
+  const venue = requireManager(req, res);
+  if (!venue) return;
+  const labels: string[] = Array.isArray(req.body?.labels)
+    ? [...new Set<string>(req.body.labels.map((l: unknown) => String(l).trim().slice(0, 30)).filter(Boolean))]
+    : [];
+  if (labels.length === 0 || labels.length > 200) return res.status(400).json({ success: false, error: 'Zadajte 1 až 200 stolov.' });
+  res.json({ success: true, tables: store.setTables(venue.id, labels) });
 });
 
 // --- Admin: účty podnikov, skúšobná doba, reporty --------------------------------

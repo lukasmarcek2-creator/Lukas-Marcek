@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Clock, ScanLine, X, Zap } from 'lucide-react';
+import { BookOpen, Clock, ScanLine, X, Zap } from 'lucide-react';
 import { pct, type LiveVenue } from '../api';
 import { fmtDuration, venueEmoji, venueGradient, type Strings } from '../ui';
 import { useHappyCountdown } from './VenueCard';
@@ -13,12 +13,14 @@ const DAYS: Record<string, string[]> = {
 };
 
 /** Detail podniku ako spodný panel (bottom sheet). */
-export function VenueSheet({ s, lang, v, onClose, onScan }: {
+export function VenueSheet({ s, lang, v, onClose, onScan, onMenu, menuLabel }: {
   s: Strings;
   lang: string;
   v: LiveVenue;
   onClose: () => void;
   onScan: () => void;
+  onMenu: () => void;
+  menuLabel: string;
 }) {
   const left = useHappyCountdown(v);
   useEffect(() => {
@@ -61,6 +63,11 @@ export function VenueSheet({ s, lang, v, onClose, onScan }: {
                 </li>
               ))}
             </ul>
+          )}
+          {v.isPartner && (
+            <button onClick={onMenu} className="press w-full h-12 rounded-2xl bg-card2 font-bold flex items-center justify-center gap-2">
+              <BookOpen className="w-5 h-5" /> {menuLabel}
+            </button>
           )}
           {v.isPartner && (
             <button onClick={onScan} className="press w-full h-14 rounded-2xl brand-grad text-ink font-black text-lg flex items-center justify-center gap-2">

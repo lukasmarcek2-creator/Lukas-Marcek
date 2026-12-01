@@ -82,6 +82,11 @@ fi
 echo "Admin heslo zobrazíš: gcloud secrets versions access latest --secret=snackpot-admin-token"
 
 step "4/7 Zostavenie a nasadenie BEZ návštevníkov (tag beta)"
+# Údaje do Impressum/Datenschutz (LEGAL_*) – zadávajú sa pri spustení skriptu, v repozitári nie sú
+LEGAL_ARGS=()
+for k in LEGAL_NAME LEGAL_FORM LEGAL_ADDRESS LEGAL_EMAIL LEGAL_PHONE LEGAL_UID LEGAL_REGISTER LEGAL_AUTHORITY LEGAL_CHAMBER HOSTING_REGION MAIL_PROVIDER; do
+  if [[ -n "${!k:-}" ]]; then LEGAL_ARGS+=(--update-env-vars "^@^$k=${!k}"); fi
+done
 VOLUME_ARGS=()
 if ! gcloud run services describe "$SERVICE" --region "$REGION" --format=json | grep -q '"mountPath": "/data"'; then
   VOLUME_ARGS=(--add-volume "name=data,type=cloud-storage,bucket=$BUCKET" --add-volume-mount "volume=data,mount-path=/data")
@@ -92,7 +97,8 @@ gcloud run deploy "$SERVICE" --source . --region "$REGION" \
   --max-instances 1 --min-instances 0 --memory 512Mi --cpu 1 \
   "${VOLUME_ARGS[@]}" \
   --update-env-vars "APP_VERSION=$VERSION,NODE_ENV=production,DATA_FILE=/data/db.json,MAIL_FROM=Snackpot <partner@snackpot.eu>,AUTO_SEND_TRIAL_REPORTS=${AUTO_SEND_TRIAL_REPORTS:-false}" \
-  --update-secrets "$SECRETS"
+  --update-secrets "$SECRETS" \
+  "${LEGAL_ARGS[@]}"
 # max-instances 1: dáta sú v jednom súbore, viac inštancií naraz by si ho prepisovalo
 
 NEW_REV="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.latestCreatedRevisionName)')"

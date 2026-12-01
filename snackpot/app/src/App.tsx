@@ -13,6 +13,11 @@ import { VenueMap, type NearbyVenue } from './components/VenueMap';
 import { MeTab, shareMonthCard } from './components/MeTab';
 import { VenueTab } from './components/VenueTab';
 import { WalletCard } from './components/WalletCard';
+import { OrderFlow } from './components/OrderFlow';
+import { OrdersPanel } from './components/venue/OrdersPanel';
+import { MenuPanel } from './components/venue/MenuPanel';
+import { useVenueToken } from './components/venue/useVenueToken';
+import { OG, OV } from './orderStrings';
 import { DEMO, DEMO_PIN, DEMO_VENUE_CODE } from './demo';
 
 /** Kým sa nenačíta server, zobrazíme statické dáta bez živých informácií. */
@@ -64,7 +69,8 @@ export function App() {
   const [myPos, setMyPos] = useState<{ lat: number; lng: number } | null>(null);
   const [nearbySheet, setNearbySheet] = useState<NearbyVenue | null>(null);
   const [wanted, setWanted] = useState<string[]>([]);
-  const [businessView, setBusinessView] = useState<'dashboard' | 'clock'>('dashboard');
+  const [businessView, setBusinessView] = useState<'dashboard' | 'orders' | 'menu' | 'clock'>('dashboard');
+  const [ordering, setOrdering] = useState<{ venueId: string; table: string | null; code: string | null } | null>(null);
   const [businessVenueId, setBusinessVenueId] = useState(VENUES[0].id);
 
   const wallet = useCountUp(me.wallet);
@@ -108,8 +114,11 @@ export function App() {
   useEffect(() => {
     refresh();
     // QR stojan na stole otvorí skenovanie rovno v danom podniku
-    const fromStand = new URLSearchParams(location.search).get('venue');
-    if (fromStand) setScan({ venueId: fromStand });
+    const q = new URLSearchParams(location.search);
+    const fromStand = q.get('venue');
+    // QR na stole s číslom stola → menu a objednávka; cashback stojan → skenovanie
+    if (fromStand && q.get('table')) setOrdering({ venueId: fromStand, table: q.get('table'), code: q.get('t') });
+    else if (fromStand) setScan({ venueId: fromStand });
     else if (new URLSearchParams(location.search).get('scan')) setScan({ venueId: null });
     // poloha → skutočné podniky v okolí (OpenStreetMap)
     getPosition()
@@ -150,6 +159,9 @@ export function App() {
         {DEMO && (
           <div className="mx-4 mt-1 rounded-2xl bg-card border border-line px-3 py-2 text-xs text-muted">
             Ukážka – podniky sú vymyslené, nič sa neukladá na server. Pre podniky: kód <b className="text-white">{DEMO_VENUE_CODE}</b>, PIN dochádzky <b className="text-white">{DEMO_PIN}</b>.
+            <button onClick={() => setOrdering({ venueId: 'demo-4', table: '5', code: 'demo' })} className="press mt-2 w-full h-10 rounded-xl bg-card2 text-white font-bold">
+              🍽️ Vyskúšať objednávku pri stole 5
+            </button>
           </div>
         )}
         {me.pendingCount > 0 && <div className="px-4 -mt-1 text-right text-xs text-muted">{s.pending(me.pendingCount)}</div>}
@@ -228,10 +240,23 @@ export function App() {
               className="w-full h-12 rounded-2xl bg-card border border-line px-4 font-bold text-white">
               {partners.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
             </select>
-            <Segmented value={businessView} onChange={setBusinessView} options={[['dashboard', s.dashboard], ['clock', s.timeclock]]} />
-            {businessView === 'dashboard'
-              ? <VenueTab lang={lang} venue={businessVenue} onStatus={setToast} />
-              : <StaffClock lang={lang} venueId={businessVenue.id} venueName={businessVenue.name} t={t} onStatus={setToast} />}
+            <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4">
+              {([['dashboard', s.dashboard], ['orders', OV(lang).orders], ['menu', OV(lang).menuTab], ['clock', s.timeclock]] as [typeof businessView, string][]).map(([id, label]) => (
+                <button key={id} onClick={() => { haptic(6); setBusinessView(id); }} aria-pressed={businessView === id}
+                  className={`press shrink-0 h-10 px-4 rounded-full text-sm font-bold border ${businessView === id ? 'bg-white text-ink border-white' : 'bg-card text-white border-line'}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {businessView === 'dashboard' && <VenueTab lang={lang} venue={businessVenue} onStatus={setToast} />}
+            {businessView === 'clock' && <StaffClock lang={lang} venueId={businessVenue.id} venueName={businessVenue.name} t={t} onStatus={setToast} />}
+            {(businessView === 'orders' || businessView === 'menu') && (
+              <VenueGate lang={lang} venueId={businessVenue.id}>
+                {(token) => businessView === 'orders'
+                  ? <OrdersPanel lang={lang} venueId={businessVenue.id} token={token} onStatus={setToast} />
+                  : <MenuPanel lang={lang} venueId={businessVenue.id} venueName={businessVenue.name} token={token} onStatus={setToast} />}
+              </VenueGate>
+            )}
           </div>
         )}
 
@@ -268,7 +293,9 @@ export function App() {
 
       {sheetVenue && (
         <VenueSheet s={s} lang={lang} v={sheetVenue} onClose={() => setSheetId(null)}
-          onScan={() => { setSheetId(null); setScan({ venueId: sheetVenue.id }); }} />
+          onScan={() => { setSheetId(null); setScan({ venueId: sheetVenue.id }); }}
+          onMenu={() => { setSheetId(null); setOrdering({ venueId: sheetVenue.id, table: null, code: null }); }}
+          menuLabel={OG(lang).menu} />
       )}
 
       {nearbySheet && (
@@ -288,6 +315,12 @@ export function App() {
         </div>
       )}
 
+      {ordering && (
+        <OrderFlow lang={lang} venueId={ordering.venueId} table={ordering.table} code={ordering.code}
+          onClose={() => setOrdering(null)}
+          onScan={(id) => { setOrdering(null); setScan({ venueId: id }); }} />
+      )}
+
       {scan && (
         <ScanFlow s={s} venues={venues} initialVenueId={scan.venueId} onClose={() => setScan(null)}
           onDone={(d) => { setScan(null); setCelebration(d); refresh(); }} />
@@ -297,6 +330,24 @@ export function App() {
         <Celebration s={s} lang={lang} data={celebration} onClose={() => setCelebration(null)}
           onShare={() => shareMonthCard(lang).catch(() => {})} />
       )}
+    </div>
+  );
+}
+
+/** Zobrazí obsah až po prihlásení kódom podniku */
+function VenueGate({ lang, venueId, children }: { lang: Language; venueId: string; children: (token: string) => JSX.Element }) {
+  const v = OV(lang);
+  const [token, setToken] = useVenueToken(venueId);
+  const [input, setInput] = useState('');
+  if (token) return children(token);
+  return (
+    <div className="bg-card rounded-3xl border border-line p-5 space-y-3">
+      <p className="text-muted">{v.loginFirst}</p>
+      <div className="flex gap-2">
+        <input type="password" value={input} onChange={(e) => setInput(e.target.value)} placeholder={v.codePh}
+          className="flex-1 min-w-0 h-12 rounded-2xl bg-card2 border border-line px-4 text-white" />
+        <button onClick={() => setToken(input.trim())} disabled={!input.trim()} className="press h-12 px-4 rounded-2xl brand-grad text-ink font-black disabled:opacity-40">{v.loginBtn}</button>
+      </div>
     </div>
   );
 }

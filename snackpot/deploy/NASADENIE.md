@@ -41,6 +41,9 @@ Jeden kontajner (`Dockerfile`) so všetkým:
    - `GEMINI_API_KEY=…` – AI kontrola fotky jedla
    - `SMTP_URL=smtps://partner%40snackpot.eu:HESLO@smtp.websupport.sk:465` – e-maily podnikom
    - `AUTO_SEND_TRIAL_REPORTS=true` – reporty odídu samy
+   - **Údaje do Impressum** (zobrazia sa na snackpot.eu/impressum; v repozitári nie sú). Pridaj ich k príkazu, napr.:
+     `LEGAL_NAME="…" LEGAL_FORM="Einzelunternehmen" LEGAL_ADDRESS="…, 4820 Bad Ischl" LEGAL_EMAIL="office@snackpot.eu" LEGAL_AUTHORITY="BH Gmunden" HOSTING_REGION="EU (europe-west1, Belgicko)" MAIL_PROVIDER="Websupport"`
+     Kým chýbajú meno, adresa a e-mail, stránka zobrazí upozornenie „Angaben werden ergänzt“.
 5. Skript nasadí novú verziu **bez návštevníkov** a otestuje ju. Potom ti ukáže testovaciu adresu `https://beta---<služba>-….run.app`. Pozri si ju v mobile.
 6. Až keď napíšeš `y`, prepne snackpot.eu na novú verziu.
 
