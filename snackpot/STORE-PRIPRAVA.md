@@ -57,9 +57,9 @@ AKO TO FUNGUJE
 3. Cashback pribudne v tvojej peňaženke.
 
 PREČO SNACKPOT
-• Každý podnik ukazuje výšku odmeny vopred
+• Cashback v percentách z účtu – pri prvej návšteve podniku dvojnásobok
 • Happy hour bonusy v menej rušných hodinách
-• Odmeny za sériu návštev a za tipy na nové podniky
+• Bonus za pozvanie kamaráta, za sériu návštev a za objavovanie nových podnikov
 • Funguje na Slovensku (e-Kasa) aj v Rakúsku (RKSV)
 
 FÉROVÉ PRAVIDLÁ
@@ -80,9 +80,9 @@ SO FUNKTIONIERT'S
 3. Cashback landet in deiner Geldbörse.
 
 WARUM SNACKPOT
-• Jedes Lokal zeigt die Belohnung vorab
+• Cashback in Prozent vom Beleg – beim ersten Besuch eines Lokals doppelt
 • Happy-Hour-Boni zu ruhigeren Zeiten
-• Belohnungen für Besuchsserien und Lokal-Tipps
+• Bonus für Freundes-Einladungen, Besuchsserien und neu entdeckte Lokale
 • Funktioniert in Österreich (RKSV) und der Slowakei (e-Kasa)
 
 FAIRE REGELN

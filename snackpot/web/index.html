@@ -116,10 +116,10 @@
     </div>
     <div class="phone" aria-hidden="true">
       <div class="wallet"><span data-i18n="wallet"></span><b>12,40 €</b>850 XP · 🔥 4</div>
-      <div class="row"><span>🍔 Burger Bistro</span><span class="plus">+2,50 €</span></div>
-      <div class="row"><span>☕ Kaffeehaus</span><span class="plus">+1,50 €</span></div>
-      <div class="row"><span>🍕 Pizzeria</span><span class="plus">+2,00 €</span></div>
-      <div class="row"><span>Happy Hour 14:00–16:30</span><span class="plus">+50 %</span></div>
+      <div class="row"><span>🍔 Burger Bistro · 10 %</span><span class="plus">+2,50 €</span></div>
+      <div class="row"><span>☕ Kaffeehaus · 6 %</span><span class="plus">+0,60 €</span></div>
+      <div class="row"><span>🍕 Pizzeria · 5 %</span><span class="plus">+1,40 €</span></div>
+      <div class="row"><span>Happy Hour 14:00–16:30</span><span class="plus">×2</span></div>
     </div>
   </div>
 </div>
@@ -164,8 +164,8 @@
           <input type="range" id="guests" min="10" max="300" value="60"></label>
         <label><span data-i18n="calcSpend"></span> <b id="sOut">18</b> €
           <input type="range" id="spend" min="5" max="60" value="18"></label>
-        <label><span data-i18n="calcCost"></span> <b id="cOut">3</b> €
-          <input type="range" id="cost" min="1" max="8" step="0.5" value="3"></label>
+        <label><span data-i18n="calcCost"></span> <b id="cOut">5</b> %
+          <input type="range" id="cost" min="2" max="15" step="1" value="5"></label>
       </form>
       <div>
         <div class="stats" style="grid-template-columns:1fr;margin-top:0">
@@ -240,19 +240,19 @@
       s2t: 'Odfoť a naskenuj', s2p: 'Fotka jedla priamo v aplikácii + QR kód z bločku (e-Kasa / RKSV). Overenie prebehne automaticky.',
       s3t: 'Získaj cashback', s3p: 'Peniaze pribudnú v peňaženke. Za sériu návštev a tipy na nové podniky dostaneš bonusy.',
       b2bTitle: 'Pre reštaurácie, kaviarne a bary', b2bSub: 'Marketing, za ktorý platíte len vtedy, keď k vám reálne príde hosť.',
-      b1: 'Platíte iba za overenú návštevu – kontrola bločku, fotky a polohy', b2: 'Výšku odmeny a happy hour na slabšie hodiny si nastavíte sami',
+      b1: 'Platíte iba za overenú návštevu – kontrola bločku, fotky a polohy', b2: 'Percento cashbacku, strop na návštevu a happy hour na slabšie hodiny si nastavíte sami',
       b3: 'Prehľad: koľko hostí vám aplikácia priviedla a koľko utratili', b4: 'Bonus: evidencia dochádzky personálu cez PIN priamo v prevádzke', b5: 'Žiadna nová pokladňa, žiadna inštalácia',
       pilotLabel: 'Pilot pre prvých 20 podnikov', pilotPeriod: '/ 3 mesiace', pilotText: 'Potom poplatok len z overenej návštevy, bez mesačného paušálu. Kedykoľvek môžete skončiť.', pilotCta: 'Prihlásiť podnik do pilotu',
       calcTitle: 'Koľko vám to prinesie?', calcSub: 'Orientačný výpočet – posuňte posúvače.',
-      calcGuests: 'Noví hostia cez Snackpot za mesiac:', calcSpend: 'Priemerná útrata hosťa:', calcCost: 'Cashback + poplatok za návštevu:',
-      calcRevenue: 'tržby od nových hostí za mesiac', calcFee: 'náklad na Snackpot za mesiac', calcNote: 'Ilustračný výpočet, nie záruka výsledku. Skutočné čísla ukáže pilot.',
+      calcGuests: 'Noví hostia cez Snackpot za mesiac:', calcSpend: 'Priemerná útrata hosťa:', calcCost: 'Cashback v % z účtu:',
+      calcRevenue: 'tržby od nových hostí za mesiac', calcFee: 'náklad na Snackpot za mesiac', calcNote: 'Náklad = cashback + poplatok 0,50 € za overenú návštevu. Ilustračný výpočet, nie záruka výsledku.',
       wlTitle: 'Buď medzi prvými', wlSub: 'Prví používatelia dostanú štartovací kredit. Zadaj e-mail a dáme ti vedieť pri spustení.',
       phEmail: 'tvoj@email.sk', otherCity: 'Iné mesto', consentWl: 'Súhlasím so zasielaním informácií o spustení Snackpotu.', wlBtn: 'Pridať sa na zoznam',
       ctTitle: 'Chcete byť partner?', ctSub: 'Nechajte nám kontakt, ozveme sa do 24 hodín. Radi sa zastavíme osobne.',
       phVenue: 'Názov podniku', phName: 'Vaše meno', phContact: 'Telefón alebo e-mail', phNote: 'Poznámka (nepovinné)',
       consentCt: 'Súhlasím so spracovaním kontaktu na účel odpovede.', ctBtn: 'Odoslať',
       faqTitle: 'Časté otázky',
-      q1: 'Koľko dostanem späť?', a1: 'Každý podnik si určuje vlastnú odmenu, zvyčajne 1–3 € za návštevu. Výšku vidíš na mape ešte pred návštevou.',
+      q1: 'Koľko dostanem späť?', a1: 'Percento z účtu – zvyčajne 4–6 %, pri prvej návšteve podniku dvojnásobok. Percento vidíš na mape ešte pred návštevou, v happy hour je ešte vyššie.',
       q2: 'Ako viete, že som v podniku naozaj bol?', a2: 'Kombinujeme QR kód z bločku (každý sa dá použiť iba raz a musí byť z daného podniku), fotku jedla a polohu telefónu.',
       q3: 'Čo sa deje s mojimi fotkami a údajmi?', a3: 'Fotky slúžia iba na overenie návštevy. Údaje spracúvame podľa GDPR a nepredávame ich tretím stranám.',
       q4: 'Koľko to stojí podnik?', a4: 'Pilot je 3 mesiace zadarmo. Potom podnik platí len za overené návštevy – bez paušálu a bez viazanosti.',
@@ -268,19 +268,19 @@
       s2t: 'Fotografieren & scannen', s2p: 'Foto vom Essen in der App + QR-Code vom Beleg (RKSV / e-Kasa). Die Prüfung läuft automatisch.',
       s3t: 'Cashback erhalten', s3p: 'Das Geld landet in deiner Geldbörse. Für Serien und Lokal-Tipps gibt es Boni.',
       b2bTitle: 'Für Restaurants, Cafés und Bars', b2bSub: 'Marketing, das Sie nur zahlen, wenn wirklich ein Gast kommt.',
-      b1: 'Sie zahlen nur für geprüfte Besuche – Beleg, Foto und Standort werden kontrolliert', b2: 'Höhe der Belohnung und Happy Hour für ruhige Zeiten legen Sie selbst fest',
+      b1: 'Sie zahlen nur für geprüfte Besuche – Beleg, Foto und Standort werden kontrolliert', b2: 'Cashback-Prozentsatz, Obergrenze pro Besuch und Happy Hour für ruhige Zeiten legen Sie selbst fest',
       b3: 'Übersicht: wie viele Gäste die App gebracht hat und wie viel sie ausgegeben haben', b4: 'Bonus: Zeiterfassung fürs Personal per PIN direkt im Betrieb', b5: 'Keine neue Kassa, keine Installation',
       pilotLabel: 'Pilot für die ersten 20 Lokale', pilotPeriod: '/ 3 Monate', pilotText: 'Danach nur eine Gebühr pro geprüftem Besuch, keine Monatspauschale. Jederzeit kündbar.', pilotCta: 'Lokal zum Pilot anmelden',
       calcTitle: 'Was bringt Ihnen das?', calcSub: 'Grobe Rechnung – Regler verschieben.',
-      calcGuests: 'Neue Gäste über Snackpot pro Monat:', calcSpend: 'Durchschnittliche Konsumation:', calcCost: 'Cashback + Gebühr pro Besuch:',
-      calcRevenue: 'Umsatz durch neue Gäste pro Monat', calcFee: 'Kosten für Snackpot pro Monat', calcNote: 'Beispielrechnung, keine Garantie. Echte Zahlen zeigt der Pilot.',
+      calcGuests: 'Neue Gäste über Snackpot pro Monat:', calcSpend: 'Durchschnittliche Konsumation:', calcCost: 'Cashback in % vom Beleg:',
+      calcRevenue: 'Umsatz durch neue Gäste pro Monat', calcFee: 'Kosten für Snackpot pro Monat', calcNote: 'Kosten = Cashback + 0,50 € Gebühr pro bestätigtem Besuch. Beispielrechnung, keine Garantie.',
       wlTitle: 'Sei unter den Ersten', wlSub: 'Die ersten Nutzer:innen bekommen Startguthaben. E-Mail eintragen und wir melden uns zum Start.',
       phEmail: 'deine@email.at', otherCity: 'Andere Stadt', consentWl: 'Ich möchte Infos zum Start von Snackpot per E-Mail erhalten.', wlBtn: 'Auf die Liste',
       ctTitle: 'Partner werden?', ctSub: 'Hinterlassen Sie Ihren Kontakt, wir melden uns innerhalb von 24 Stunden – gerne auch persönlich.',
       phVenue: 'Name des Lokals', phName: 'Ihr Name', phContact: 'Telefon oder E-Mail', phNote: 'Anmerkung (optional)',
       consentCt: 'Ich stimme der Verarbeitung meines Kontakts zur Beantwortung zu.', ctBtn: 'Absenden',
       faqTitle: 'Häufige Fragen',
-      q1: 'Wie viel bekomme ich zurück?', a1: 'Jedes Lokal bestimmt seine Belohnung selbst, meist 1–3 € pro Besuch. Du siehst sie schon vorher auf der Karte.',
+      q1: 'Wie viel bekomme ich zurück?', a1: 'Einen Prozentsatz vom Beleg – meist 4–6 %, beim ersten Besuch eines Lokals das Doppelte. Du siehst ihn vorher auf der Karte, in der Happy Hour ist er noch höher.',
       q2: 'Woher wisst ihr, dass ich wirklich dort war?', a2: 'Wir kombinieren den QR-Code am Beleg (jeder nur einmal gültig und vom jeweiligen Lokal), das Foto vom Essen und den Standort.',
       q3: 'Was passiert mit meinen Fotos und Daten?', a3: 'Fotos dienen nur der Prüfung des Besuchs. Daten werden DSGVO-konform verarbeitet und nicht an Dritte verkauft.',
       q4: 'Was kostet es ein Lokal?', a4: 'Der Pilot ist 3 Monate gratis. Danach zahlt das Lokal nur für geprüfte Besuche – ohne Pauschale, ohne Bindung.',
@@ -309,7 +309,7 @@
   function calc() {
     const g = +guests.value, s = +spend.value, c = +cost.value;
     gOut.textContent = g; sOut.textContent = s; cOut.textContent = c;
-    rev.textContent = fmt(g * s); fee.textContent = fmt(g * c);
+    rev.textContent = fmt(g * s); fee.textContent = fmt(g * (s * c / 100 + 0.5));
   }
   ['guests', 'spend', 'cost'].forEach((id) => document.getElementById(id).addEventListener('input', calc));
   calc();

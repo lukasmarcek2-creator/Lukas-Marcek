@@ -7,7 +7,7 @@
 | **snackpot-riaditel** | Claude Opus 5.5 | Spúšťa sa 3× denne, rozdeľuje prácu, kontroluje výsledky, píše report | `riadenie/stav.md`, `reporty/RRRR-MM-DD.md` |
 | snackpot-podniky | Claude Sonnet 5.5 | Hľadá reštaurácie/kaviarne/bary (OpenStreetMap + web), vedie CRM, píše koncepty oslovení | `crm/podniky.csv`, `crm/koncepty/` |
 | snackpot-zakaznici | Claude Sonnet 5.5 | Hľadá cesty k používateľom: stravné karty, banky, operátori, študenti, turizmus | `zakaznici/partneri.md`, `zakaznici/koncepty/` |
-| snackpot-marketing | Claude Sonnet 5.5 | Koncepty pre Facebook, Instagram, TikTok, LinkedIn (SK + DE), plán publikovania | `marketing/koncepty/`, `marketing/kalendar.md` |
+| snackpot-marketing | Claude Sonnet 5.5 | Koncepty pre X, Facebook, Instagram, TikTok, LinkedIn – každý príspevok v DE, SK a EN, plán publikovania | `marketing/koncepty/`, `marketing/kalendar.md` |
 | snackpot-uctovnik | Claude Sonnet 5.5 | Triedi doklady, vedie knihu príjmov/výdavkov, mesačný prehľad pre daňového poradcu | `uctovnictvo/kniha.csv`, `uctovnictvo/prehlad-*.md` |
 | snackpot-trh | Claude Sonnet 5.5 | Sleduje konkurenciu a trh, každé tvrdenie so zdrojom | `trh/poznatky.md`, `trh/konkurencia.md`, `trh/upozornenia.md` |
 

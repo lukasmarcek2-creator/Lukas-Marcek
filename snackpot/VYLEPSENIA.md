@@ -4,6 +4,9 @@ Princíp: ľudia zdieľajú to, čo im **prinesie peniaze, status alebo zábavu 
 
 Zoradené podľa pomeru dopad / prácnosť. ⭐ = urobiť ako prvé.
 
+> **Stav (december 2026):** ✅ už v aplikácii: A1 kamarát, A3 karta „Môj mesiac“, A4 gastro bingo, A6 denný jackpot, A7 séria, B1 dashboard podniku, B2 happy hour jedným klikom, B3 cashback v % z účtu, B7 QR stojan na stôl.
+> ⏳ zostáva: A2 spoločný stôl, A5 rebríčky, A8 darovanie kreditu, A9 turistický režim, B4 export dochádzky, B5–B6, B8–B9, C.
+
 ## A. Pre ľudí (virálne slučky)
 
 | # | Funkcia | Ako to šíri appku | Prácnosť |

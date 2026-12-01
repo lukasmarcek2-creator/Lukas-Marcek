@@ -9,9 +9,11 @@ Hostia dostanú cashback za overenú návštevu podniku; podnik platí len za ho
 | Položka | Návrh |
 |---|---|
 | Pilot | 3 mesiace zadarmo pre prvých 20 podnikov |
-| Provízia | odmena pre hosťa (napr. 2 €) + poplatok Snackpotu (napr. 1 €) za overenú návštevu |
+| Cashback pre hosťa (platí podnik) | **% z účtu** – napr. 5 %, pri prvej návšteve 10 %, so stropom na návštevu (napr. 5 €); v happy hour násobok |
+| Poplatok Snackpotu | 0,50 € za overenú návštevu + paušál 29 € (Gastro) / 49 € (Gastro + Team) mesačne |
+| Bonusy (platí Snackpot – marketing) | pozvanie kamaráta 3 € obom, séria 2 €, gastro bingo 2–5 €, denný jackpot |
 | Doplnok | dochádzka personálu (Stempel) 9–19 € / mesiac / prevádzka |
-| Cieľ do 12 mesiacov | 100 podnikov × 150 návštev / mesiac × 1 € = **15 000 € / mesiac** hrubá marža |
+| Cieľ do 12 mesiacov | 100 podnikov × (49 € + 150 návštev × 0,50 €) = **12 400 € / mesiac** |
 
 Čísla sú predpoklady – overte ich v pilote (koľko návštev reálne aplikácia privedie).
 

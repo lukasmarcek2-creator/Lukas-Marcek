@@ -7,6 +7,7 @@
 | [`app/`](app/) | Pôvodný zdrojový kód aplikácie (PWA: mapa, overenie návštevy, dochádzka, tipy na podniky) |
 | [`web/`](web/) | Marketingová webstránka – hostia (waitlist) + reštaurácie (prihláška do pilotu) |
 | [`growth/`](growth/) | Automatické hľadanie zákazníkov (reštaurácií) a príprava personalizovaných oslovení |
+| [`marketing/`](marketing/) | Koncepty príspevkov (X, FB, IG, TikTok, LinkedIn × DE/SK/EN) – nezverejnené |
 | [`agents/`](agents/) | Tím 6 AI agentov (riaditeľ + 5 špecialistov), 3× denne, iba koncepty |
 | [`BIZNIS-PLAN.md`](BIZNIS-PLAN.md) | Obchodný model, ceny, marketing, právne veci, týždenný plán |
 | [`ANALYZA-TRHU.md`](ANALYZA-TRHU.md) | Trh AT/SK, konkurencia (WEXO), ekonomika návštevy, ciele |

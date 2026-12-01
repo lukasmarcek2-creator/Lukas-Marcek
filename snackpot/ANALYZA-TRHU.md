@@ -6,9 +6,9 @@
 
 **Aplikácia môže fungovať, ale nie v dnešnej podobe a nie ako ďalší všeobecný cashback na Slovensku.**
 
-- Na Slovensku už existuje silný konkurent s rovnakou mechanikou (WEXO – sken bločku + AI, 220 000+ používateľov, sieť predajcov).
+- **WEXO** (Bratislava) nie je konkurent, ale **potenciálny partner** (rozhodnutie majiteľa): jeho jadrom je vlastná kryptomena a peňaženka, Snackpot je špecializovaný gastro nástroj. Spolupráca môže dať Snackpotu prístup k 220 000+ používateľom WEXO a k ich sieti predajcov.
 - V Rakúsku je trh vernostných aplikácií veľký (82,8 % ľudí ich používa), ale chýba jednotný „gastro cashback“ naprieč podnikmi. Prevládajú aplikácie jednotlivých podnikov (hello again, Bessa) alebo reťazcov (Burger King).
-- **Odporúčanie: začať v Rakúsku (Salzkammergut / Bad Ischl, potom Linz–Salzburg–Viedeň).** Predávať podnikom balík *noví hostia + evidencia dochádzky*. Slovensko riešiť až potom, prípadne cez partnerstvo, nie súboj s WEXO.
+- **Odporúčanie: začať v Rakúsku (Salzkammergut / Bad Ischl, potom Linz–Salzburg–Viedeň).** Predávať podnikom balík *noví hostia + evidencia dochádzky*. Slovensko riešiť potom, ideálne v spolupráci s WEXO.
 - Najväčšia hrozba nie je technika, ale **ekonomika jednej návštevy** (pozri bod 4).
 
 ## 2. Veľkosť trhu
@@ -28,14 +28,21 @@
 
 | Konkurent | Čo robí | Hrozba | Naša odpoveď |
 |---|---|---|---|
-| **WEXO** (Bratislava) | Cashback v € / BTC / zlate, sken bločku s AI (Scan&GO), partnerská appka, predaj cez resellerov; 220 000+ používateľov | **Vysoká na SK** | Nesúperiť priamo; špecializácia na gastro + dochádzka + AT. Zvážiť partnerstvo. [zdroj](https://wexopay.com/en), [zdroj](https://www.startitup.sk/?p=980647) |
 | hello again (AT) | White-label vernostné appky pre jednotlivé podniky | Stredná | Jedna appka pre všetky podniky = podnik získa *nových* hostí, nielen stálych |
 | Bessa (Villach) | Objednávanie + zbieranie bodov | Stredná | Bez integrácie pokladne, overenie cez bloček |
 | Burger King / reťazce | Vlastné programy | Nízka | Cielime nezávislé podniky |
 | Bankové programy (Tatra banka My Benefit, SLSP Moneyback) | Cashback pri platbe kartou u vybraných obchodníkov | Stredná | Môžu byť naopak **distribučný partner** |
 | Too Good To Go, TheFork | Zľavy / zvyšky jedla / rezervácie | Nízka | Iný problém zákazníka |
 
+### Spriaznené projekty (nie konkurencia)
+
+| Firma | Čo robí | Vzťah |
+|---|---|---|
+| **WEXO** (Bratislava) | Peňaženka a vlastná kryptomena, cashback v € / BTC / zlate, partnerská appka, sieť resellerov; 220 000+ používateľov ([zdroj](https://wexopay.com/en), [zdroj](https://www.startitup.sk/?p=980647)) | **Partner** – Snackpot ako gastro modul (dochádzka, happy hour, % cashback pre nových hostí); výplata cashbacku napr. aj do WEXO peňaženky |
+
 ## 4. Ekonomika jednej návštevy (kľúčové riziko)
+
+> ✅ **Zapracované v aplikácii (december 2026):** cashback v % z účtu, vyššie % pre nového hosťa, strop na návštevu, happy hour, poplatok 0,50 € za overenú návštevu.
 
 Pôvodný návrh: hosť dostane 2 €, Snackpot si vezme 1 € → **podnik zaplatí 3 €**.
 

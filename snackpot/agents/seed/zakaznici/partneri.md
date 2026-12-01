@@ -52,10 +52,10 @@ Ponuka: nástroj na podporu predaja v ich podnikoch (napr. happy hour na čapova
 | Zväz hotelov a reštaurácií SR | SK | členská sieť |
 | Bratislava Tourist Board | SK | kampane pre turistov |
 
-### 6. Konkurent ako partner
+### 6. Strategický partner
 | Firma | Možnosť |
 |---|---|
-| **WEXO** (SK) | Má 220 000+ používateľov a sieť resellerov. Snackpot by mohol byť ich gastro modul (dochádzka, happy hour) namiesto súperenia. |
+| **WEXO** (SK) | Nie konkurent – partner. 220 000+ používateľov a sieť resellerov. Snackpot ako ich gastro modul (percentuálny cashback pre nových hostí, happy hour, dochádzka); WEXO reselleri môžu predávať Snackpot podnikom a cashback sa môže vyplácať aj do WEXO peňaženky. |
 
 ## B. Predaj ľuďom (B2C) – firmy s veľkou základňou zákazníkov
 
@@ -78,4 +78,4 @@ Ponuka: nástroj na podporu predaja v ich podnikoch (napr. happy hour na čapova
 1. **Teraz (pred pilotom):** Tourismusverband Bad Ischl, 2–3 pivovarskí zástupcovia v regióne → pomôžu s prvými podnikmi.
 2. **Po pilote (mesiac 3–4):** ready2order (rakúska firma, cloud API) – integrácia.
 3. **Mesiac 6+:** Edenred / Pluxee (B2C dosah), banky, operátori.
-4. **Kedykoľvek:** rozhovor s WEXO o spolupráci na SK.
+4. **Hneď ako bude demo:** rozhovor s WEXO o spolupráci (reselleri na SK, výplata do WEXO peňaženky).

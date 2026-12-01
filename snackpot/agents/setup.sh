@@ -13,8 +13,10 @@ ant apply agents/snackpot-riaditel/agent.md agents/snackpot-riaditel/environment
 
 echo "== 3/4 Naplnenie pamäte východiskovými dokumentmi =="
 STORE_ID=$(jq -r '.resources["./agents/snackpot-riaditel/memory_store-snackpot.yaml"].id' claude-lock.json)
-find seed -type f -name '*.md' | while read -r f; do
-  path="/${f#seed/}"
+# východiskové dokumenty + prvý balík marketingových konceptov
+{ find seed -type f -name '*.md' | sed 's|^seed/|seed/ |'; find ../marketing/koncepty -type f -name '*.md' | sed 's|^../marketing/koncepty/|../marketing/koncepty/ marketing/koncepty/|'; } |
+while read -r src rel; do
+  if [ "$src" = "seed/" ]; then f="seed/$rel"; path="/$rel"; else f="$src${rel##*/}"; path="/$rel"; fi
   printf 'path: "%s"\ncontent: "@./%s"\n' "$path" "$f" \
     | ant beta:memory-stores:memories create --memory-store-id "$STORE_ID" >/dev/null \
     && echo "  + $path" || echo "  = $path (už existuje, preskočené)"
