@@ -1,0 +1,86 @@
+import { useEffect, useMemo } from 'react';
+import { haptic, money, useCountUp, type Strings } from '../ui';
+import type { Language } from '../data';
+
+export interface CelebrationData {
+  status: 'verified' | 'pending';
+  amount: number; // pripísaný cashback
+  percent: number | null;
+  bonuses: { note: string; amount: number }[];
+}
+
+const COLORS = ['#ffb627', '#ff6b4a', '#3fdc8f', '#7b5cff', '#ffffff'];
+
+/** Odmena po overení: konfety, vibrácia a narastajúca suma. */
+export function Celebration({ s, lang, data, onClose, onShare }: {
+  s: Strings;
+  lang: Language;
+  data: CelebrationData;
+  onClose: () => void;
+  onShare: () => void;
+}) {
+  const total = data.amount + data.bonuses.reduce((a, b) => a + b.amount, 0);
+  const shown = useCountUp(data.status === 'verified' ? total : 0, 900);
+  const pieces = useMemo(
+    () =>
+      Array.from({ length: data.status === 'verified' ? 60 : 0 }, (_, i) => ({
+        left: Math.random() * 100,
+        delay: Math.random() * 0.4,
+        t: 1.6 + Math.random() * 1.4,
+        dx: (Math.random() - 0.5) * 120,
+        rot: (Math.random() - 0.5) * 900,
+        color: COLORS[i % COLORS.length]
+      })),
+    [data.status]
+  );
+
+  useEffect(() => {
+    haptic(data.status === 'verified' ? [20, 60, 30, 60, 60] : 20);
+  }, [data.status]);
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/95 backdrop-blur-sm p-6" role="dialog" aria-modal="true">
+      {pieces.map((p, i) => (
+        <span
+          key={i}
+          className="confetti"
+          style={{
+            left: `${p.left}%`, background: p.color, animationDelay: `${p.delay}s`,
+            ['--t' as string]: `${p.t}s`, ['--dx' as string]: `${p.dx}px`, ['--rot' as string]: `${p.rot}deg`
+          }}
+        />
+      ))}
+      <div className="w-full max-w-sm text-center">
+        {data.status === 'verified' ? (
+          <>
+            <div className="text-muted font-semibold">{s.youGot}</div>
+            <div className="anim-pop text-6xl font-black text-money mt-1 tabular-nums">+{money(shown, lang)}</div>
+            {data.percent !== null && <div className="text-muted mt-1">{data.percent} % {s.back}</div>}
+            {data.bonuses.length > 0 && (
+              <div className="mt-6 space-y-2">
+                {data.bonuses.map((b, i) => (
+                  <div key={i} className="anim-rise bg-card border border-line rounded-2xl p-3 flex justify-between" style={{ animationDelay: `${0.5 + i * 0.15}s` }}>
+                    <span className="text-white font-semibold">🎁 {s.bonus}: {b.note}</span>
+                    <span className="text-money font-black">+{money(b.amount, lang)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="anim-pop text-6xl">🧾</div>
+            <div className="text-3xl font-black text-white mt-3">{s.pendingTitle}</div>
+            <p className="text-muted mt-2">{s.pendingText}</p>
+          </>
+        )}
+        <div className="mt-8 grid gap-3">
+          <button onClick={onClose} className="press h-14 rounded-2xl brand-grad text-ink font-black text-lg">{s.great}</button>
+          {data.status === 'verified' && (
+            <button onClick={onShare} className="press h-12 rounded-2xl bg-card2 text-white font-bold">{s.share}</button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

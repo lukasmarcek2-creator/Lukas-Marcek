@@ -7,7 +7,7 @@ const L = {
   sk: {
     invite: 'Pozvi kamaráta', inviteDesc: (b: number) => `Keď kamarát prvýkrát overí návštevu, obaja dostanete ${b} €.`,
     yourCode: 'Tvoj kód', share: 'Zdieľať pozvánku', haveCode: 'Máš kód od kamaráta?', apply: 'Použiť', applied: 'Kód kamaráta je uložený. Bonus príde po tvojej prvej overenej návšteve.',
-    streak: 'Séria', streakDesc: (n: number, b: number) => `Aspoň 1 návšteva každý týždeň. Každé ${n} týždne +${b} €.`, weeks: 'týždňov',
+    streak: 'Séria', streakDesc: (n: number, b: number) => `Aspoň 1 návšteva každý týždeň. Každé ${n} týždne +${b} €.`, weeks: (n: number) => (n === 1 ? 'týždeň' : n >= 2 && n <= 4 ? 'týždne' : 'týždňov'),
     discover: 'Gastro bingo', discoverDesc: 'Objavuj nové podniky:', venues: 'podnikov',
     month: 'Môj mesiac', monthShare: 'Zdieľať kartu', monthDesc: 'Pochváľ sa, koľko ti jedlo vrátilo.',
     tip: 'Nenašiel si svoj podnik?', tipDesc: 'Navrhni ho. Keď sa stane partnerom, získaš 10 € kredit.', tipBtn: 'Odoslať tip', tipPh: 'Názov podniku a mesto…', tipOk: 'Ďakujeme, tip sme prijali!',
@@ -16,7 +16,7 @@ const L = {
   de: {
     invite: 'Freund:in einladen', inviteDesc: (b: number) => `Wenn dein:e Freund:in den ersten Besuch bestätigt, bekommt ihr beide ${b} €.`,
     yourCode: 'Dein Code', share: 'Einladung teilen', haveCode: 'Code von Freund:in?', apply: 'Einlösen', applied: 'Code gespeichert. Der Bonus kommt nach deinem ersten bestätigten Besuch.',
-    streak: 'Serie', streakDesc: (n: number, b: number) => `Mindestens 1 Besuch pro Woche. Alle ${n} Wochen +${b} €.`, weeks: 'Wochen',
+    streak: 'Serie', streakDesc: (n: number, b: number) => `Mindestens 1 Besuch pro Woche. Alle ${n} Wochen +${b} €.`, weeks: (n: number) => (n === 1 ? 'Woche' : 'Wochen'),
     discover: 'Gastro-Bingo', discoverDesc: 'Entdecke neue Lokale:', venues: 'Lokale',
     month: 'Mein Monat', monthShare: 'Karte teilen', monthDesc: 'Zeig, wie viel dir dein Essen zurückgebracht hat.',
     tip: 'Dein Lokal fehlt?', tipDesc: 'Schlag es vor. Wird es Partner, bekommst du 10 € Guthaben.', tipBtn: 'Tipp senden', tipPh: 'Name des Lokals und Ort…', tipOk: 'Danke, Tipp erhalten!',
@@ -25,7 +25,7 @@ const L = {
   en: {
     invite: 'Invite a friend', inviteDesc: (b: number) => `When your friend verifies their first visit, you both get €${b}.`,
     yourCode: 'Your code', share: 'Share invite', haveCode: 'Got a friend’s code?', apply: 'Apply', applied: 'Code saved. The bonus arrives after your first verified visit.',
-    streak: 'Streak', streakDesc: (n: number, b: number) => `At least 1 visit every week. Every ${n} weeks +€${b}.`, weeks: 'weeks',
+    streak: 'Streak', streakDesc: (n: number, b: number) => `At least 1 visit every week. Every ${n} weeks +€${b}.`, weeks: (n: number) => (n === 1 ? 'week' : 'weeks'),
     discover: 'Food bingo', discoverDesc: 'Discover new places:', venues: 'places',
     month: 'My month', monthShare: 'Share card', monthDesc: 'Show off how much your food paid you back.',
     tip: 'Missing your favourite place?', tipDesc: 'Suggest it. Once it becomes a partner you get €10 credit.', tipBtn: 'Send tip', tipPh: 'Venue name and city…', tipOk: 'Thanks, tip received!',
@@ -94,6 +94,24 @@ async function shareOrDownload(blob: Blob | null, text: string, filename: string
   }
 }
 
+/** Ukazovateľ postupu k ďalšej odmene */
+function Progress({ value, max }: { value: number; max: number }) {
+  const w = Math.min(100, Math.round((value / Math.max(max, 1)) * 100));
+  return (
+    <div className="h-2 rounded-full bg-card2 overflow-hidden" role="progressbar" aria-valuenow={value} aria-valuemax={max}>
+      <div className="h-full brand-grad rounded-full transition-all duration-700" style={{ width: `${w}%` }} />
+    </div>
+  );
+}
+
+/** Zdieľanie karty „Môj mesiac“ – volá sa aj z oslavy po overení návštevy. */
+export async function shareMonthCard(lang: Language) {
+  const t = L[lang];
+  const m: Month = await api('/api/me/month');
+  const blob = await drawMonthCard(m, t.month);
+  await shareOrDownload(blob, `Snackpot – ${t.month}: +${(m.cashback + m.bonuses).toFixed(2)} € 🍽️ snackpot.eu`, `snackpot-${m.month}.png`);
+}
+
 export function MeTab({ lang, onStatus }: { lang: Language; onStatus: (s: { type: 'ok' | 'err'; text: string }) => void }) {
   const t = L[lang];
   const [me, setMe] = useState<Me | null>(null);
@@ -116,9 +134,7 @@ export function MeTab({ lang, onStatus }: { lang: Language; onStatus: (s: { type
 
   const shareMonth = async () => {
     try {
-      const m: Month = await api('/api/me/month');
-      const blob = await drawMonthCard(m, t.month);
-      await shareOrDownload(blob, `Snackpot – ${t.month}: +${(m.cashback + m.bonuses).toFixed(2)} € 🍽️ snackpot.eu`, `snackpot-${m.month}.png`);
+      await shareMonthCard(lang);
     } catch (e) {
       onStatus({ type: 'err', text: (e as Error).message });
     }
@@ -136,22 +152,22 @@ export function MeTab({ lang, onStatus }: { lang: Language; onStatus: (s: { type
     }
   };
 
-  const card = 'bg-slate-800/60 p-4 rounded-xl border border-slate-700 space-y-2';
+  const card = 'bg-card p-5 rounded-3xl border border-line space-y-3';
   const milestones = me ? Object.keys(me.bonusRules.discovery).map(Number) : [];
   const nextMilestone = me ? milestones.find((n) => n > me.venuesVisited) : undefined;
 
   return (
     <div className="space-y-3">
       <div className={card}>
-        <h3 className="font-extrabold text-amber-400 flex items-center gap-2"><Users className="w-4 h-4" /> {t.invite}</h3>
-        <p className="text-xs text-slate-300">{t.inviteDesc(me?.bonusRules.referral ?? 3)}</p>
-        <div className="flex items-center justify-between bg-slate-950 rounded-lg px-3 py-2">
-          <span className="text-[11px] text-slate-400">{t.yourCode}</span>
-          <span className="font-mono font-black text-lg tracking-widest text-teal-300">{me?.referralCode ?? '······'}</span>
+        <h3 className="font-extrabold text-gold flex items-center gap-2"><Users className="w-4 h-4" /> {t.invite}</h3>
+        <p className="text-xs text-muted">{t.inviteDesc(me?.bonusRules.referral ?? 3)}</p>
+        <div className="flex items-center justify-between bg-card2 rounded-2xl px-3 py-2">
+          <span className="text-xs text-muted">{t.yourCode}</span>
+          <span className="font-mono font-black text-lg tracking-widest brand-text">{me?.referralCode ?? '······'}</span>
         </div>
         <button
           onClick={() => me && shareOrDownload(null, t.inviteText(me.referralCode), '')}
-          className="w-full py-2.5 rounded-lg bg-amber-400 text-slate-950 font-black text-xs uppercase flex items-center justify-center gap-2"
+          className="w-full h-12 press rounded-2xl brand-grad text-ink font-black text-base flex items-center justify-center gap-2"
         >
           <Share2 className="w-4 h-4" /> {t.share}
         </button>
@@ -162,9 +178,9 @@ export function MeTab({ lang, onStatus }: { lang: Language; onStatus: (s: { type
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               placeholder={t.haveCode}
               maxLength={6}
-              className="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-white"
+              className="flex-1 bg-card2 border border-line rounded-2xl px-3 py-2 text-xs font-mono text-white"
             />
-            <button onClick={applyCode} disabled={code.length !== 6} className="px-3 rounded-lg bg-teal-500 text-slate-950 font-bold text-xs disabled:opacity-40">
+            <button onClick={applyCode} disabled={code.length !== 6} className="press px-4 rounded-2xl bg-money text-ink font-bold text-sm disabled:opacity-40">
               {t.apply}
             </button>
           </div>
@@ -174,16 +190,18 @@ export function MeTab({ lang, onStatus }: { lang: Language; onStatus: (s: { type
       <div className="grid grid-cols-2 gap-3">
         <div className={card}>
           <h3 className="font-extrabold text-orange-400 flex items-center gap-1.5 text-sm"><Flame className="w-4 h-4" /> {t.streak}</h3>
-          <div className="text-2xl font-black text-white">{me?.streakWeeks ?? 0} <span className="text-xs text-slate-400">{t.weeks}</span></div>
-          <p className="text-[10px] text-slate-400">{t.streakDesc(me?.bonusRules.streakEveryWeeks ?? 4, me?.bonusRules.streak ?? 2)}</p>
+          <div className="text-2xl font-black text-white">{me?.streakWeeks ?? 0} <span className="text-xs text-muted">{t.weeks(me?.streakWeeks ?? 0)}</span></div>
+          <Progress value={(me?.streakWeeks ?? 0) % (me?.bonusRules.streakEveryWeeks ?? 4)} max={me?.bonusRules.streakEveryWeeks ?? 4} />
+          <p className="text-xs text-muted">{t.streakDesc(me?.bonusRules.streakEveryWeeks ?? 4, me?.bonusRules.streak ?? 2)}</p>
         </div>
         <div className={card}>
-          <h3 className="font-extrabold text-teal-400 flex items-center gap-1.5 text-sm"><Map className="w-4 h-4" /> {t.discover}</h3>
+          <h3 className="font-extrabold text-money flex items-center gap-1.5 text-sm"><Map className="w-4 h-4" /> {t.discover}</h3>
           <div className="text-2xl font-black text-white">
             {me?.venuesVisited ?? 0}
-            {nextMilestone && <span className="text-xs text-slate-400"> / {nextMilestone}</span>}
+            {nextMilestone && <span className="text-xs text-muted"> / {nextMilestone}</span>}
           </div>
-          <p className="text-[10px] text-slate-400">
+          <Progress value={me?.venuesVisited ?? 0} max={nextMilestone ?? me?.venuesVisited ?? 1} />
+          <p className="text-xs text-muted">
             {t.discoverDesc}{' '}
             {milestones.map((n) => `${n} ${t.venues} +${me!.bonusRules.discovery[n]} €`).join(' · ')}
           </p>
@@ -191,23 +209,23 @@ export function MeTab({ lang, onStatus }: { lang: Language; onStatus: (s: { type
       </div>
 
       <div className={card}>
-        <h3 className="font-extrabold text-amber-400 flex items-center gap-2"><Share2 className="w-4 h-4" /> {t.month}</h3>
-        <p className="text-xs text-slate-300">{t.monthDesc}</p>
-        <button onClick={shareMonth} className="w-full py-2.5 rounded-lg bg-gradient-to-r from-amber-400 to-teal-400 text-slate-950 font-black text-xs uppercase">
+        <h3 className="font-extrabold text-gold flex items-center gap-2"><Share2 className="w-4 h-4" /> {t.month}</h3>
+        <p className="text-xs text-muted">{t.monthDesc}</p>
+        <button onClick={shareMonth} className="w-full h-12 press rounded-2xl brand-grad text-ink font-black text-base">
           {t.monthShare}
         </button>
       </div>
 
       <form onSubmit={sendTip} className={card}>
         <h3 className="font-extrabold text-purple-300 flex items-center gap-2"><Gift className="w-4 h-4" /> {t.tip}</h3>
-        <p className="text-xs text-slate-300">{t.tipDesc}</p>
+        <p className="text-xs text-muted">{t.tipDesc}</p>
         <input
           value={tip}
           onChange={(e) => setTip(e.target.value)}
           placeholder={t.tipPh}
-          className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"
+          className="w-full bg-card2 border border-line rounded-2xl px-3 py-2 text-xs text-white"
         />
-        <button type="submit" className="w-full py-2.5 rounded-lg bg-purple-400 text-slate-950 font-black text-xs uppercase">{t.tipBtn}</button>
+        <button type="submit" className="w-full h-12 press rounded-2xl bg-purple-400 text-ink font-black text-base">{t.tipBtn}</button>
       </form>
     </div>
   );

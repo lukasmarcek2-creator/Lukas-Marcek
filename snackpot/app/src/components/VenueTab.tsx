@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { BarChart3, Printer, Zap } from 'lucide-react';
 import { api, pct, type LiveVenue } from '../api';
+import { money } from '../ui';
 import type { Language } from '../data';
 
 const L = {
@@ -132,14 +133,13 @@ export function VenueTab({ lang, venue, onStatus }: {
     img.onload = () => w.print();
   };
 
-  const card = 'bg-slate-800/60 p-4 rounded-xl border border-slate-700 space-y-2';
+  const card = 'bg-card p-5 rounded-3xl border border-line space-y-3';
   const maxHour = stats ? Math.max(1, ...stats.byHour) : 1;
 
   return (
     <div className="space-y-3">
       <div className={card}>
-        <h3 className="font-extrabold text-sky-400">{t.title}: {venue.name}</h3>
-        <p className="text-xs text-slate-300">{t.rules(pct(venue.cashbackPercent), pct(venue.newGuestPercent), venue.maxCashback)}</p>
+        <p className="text-xs text-muted">{t.rules(pct(venue.cashbackPercent), pct(venue.newGuestPercent), venue.maxCashback)}</p>
         {!token ? (
           <div className="flex gap-2">
             <input
@@ -147,12 +147,12 @@ export function VenueTab({ lang, venue, onStatus }: {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={t.login}
-              className="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"
+              className="flex-1 bg-card2 border border-line rounded-2xl px-3 py-2 text-xs text-white"
             />
-            <button onClick={login} disabled={!input.trim()} className="px-3 rounded-lg bg-sky-400 text-slate-950 font-bold text-xs disabled:opacity-40">{t.loginBtn}</button>
+            <button onClick={login} disabled={!input.trim()} className="px-3 rounded-2xl bg-sky-400 text-ink font-bold text-xs disabled:opacity-40">{t.loginBtn}</button>
           </div>
         ) : (
-          <button onClick={logout} className="text-[11px] text-slate-400 underline">{t.logout}</button>
+          <button onClick={logout} className="text-xs text-muted underline">{t.logout}</button>
         )}
       </div>
 
@@ -166,49 +166,49 @@ export function VenueTab({ lang, venue, onStatus }: {
             </div>
           )}
           <div className={card}>
-            <h3 className="font-extrabold text-teal-400 flex items-center gap-2"><BarChart3 className="w-4 h-4" /> {t.days}</h3>
+            <h3 className="font-extrabold text-money flex items-center gap-2"><BarChart3 className="w-4 h-4" /> {t.days}</h3>
             <div className="grid grid-cols-3 gap-2 text-center">
               {[[t.visits, stats.visits], [t.newGuests, stats.newGuests], [t.returning, stats.returningGuests]].map(([label, n]) => (
-                <div key={String(label)} className="bg-slate-950 rounded-lg p-2">
+                <div key={String(label)} className="bg-card2 rounded-2xl p-2">
                   <div className="text-xl font-black text-white">{n}</div>
-                  <div className="text-[10px] text-slate-400">{label}</div>
+                  <div className="text-xs text-muted">{label}</div>
                 </div>
               ))}
             </div>
-            <div className="flex justify-between text-xs"><span className="text-slate-400">{t.revenue}</span><b className="text-emerald-400">{stats.revenue.toFixed(2)} €</b></div>
+            <div className="flex justify-between text-sm"><span className="text-muted">{t.revenue}</span><b className="text-money">{money(stats.revenue, lang)}</b></div>
             <div className="flex justify-between text-xs">
-              <span className="text-slate-400">{t.cost}</span>
-              <b className="text-amber-300">{(stats.cashbackCost + stats.fees).toFixed(2)} € ({pct(stats.costShare)} {t.share})</b>
+              <span className="text-muted">{t.cost}</span>
+              <b className="text-gold">{money(stats.cashbackCost + stats.fees, lang)} ({pct(stats.costShare).replace('.', lang === 'en' ? '.' : ',')} {t.share})</b>
             </div>
-            <div className="text-[10px] text-slate-400 pt-1">{t.byHour}</div>
+            <div className="text-xs text-muted pt-1">{t.byHour}</div>
             <div className="flex items-end gap-[2px] h-16">
               {stats.byHour.map((n, h) => (
                 <div key={h} title={`${h}:00 – ${n}`} className="flex-1 bg-teal-400/80 rounded-t" style={{ height: `${(n / maxHour) * 100}%`, minHeight: n ? 2 : 0 }} />
               ))}
             </div>
-            <div className="flex justify-between text-[9px] text-slate-500"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>
+            <div className="flex justify-between text-[9px] text-muted"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>
           </div>
 
           <div className={card}>
-            <h3 className="font-extrabold text-amber-400 flex items-center gap-2"><Zap className="w-4 h-4" /> {t.hh}</h3>
-            <p className="text-xs text-slate-300">{t.hhDesc}</p>
+            <h3 className="font-extrabold text-gold flex items-center gap-2"><Zap className="w-4 h-4" /> {t.hh}</h3>
+            <p className="text-xs text-muted">{t.hhDesc}</p>
             {hhToday ? (
               <div className="flex items-center justify-between">
                 <span className="text-sm font-bold text-amber-300">{t.hhActive(hhToday.from, hhToday.to, hhToday.multiplier)}</span>
-                <button onClick={() => setHappyHour(true)} className="px-3 py-1.5 rounded-lg bg-slate-700 text-xs font-bold">{t.hhOff}</button>
+                <button onClick={() => setHappyHour(true)} className="px-3 py-1.5 rounded-2xl bg-card2 text-xs font-bold">{t.hhOff}</button>
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-3 gap-2 text-[10px] text-slate-400">
-                  <label>{t.from}<input type="time" value={hh.from} onChange={(e) => setHh({ ...hh, from: e.target.value })} className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white" /></label>
-                  <label>{t.to}<input type="time" value={hh.to} onChange={(e) => setHh({ ...hh, to: e.target.value })} className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white" /></label>
+                <div className="grid grid-cols-3 gap-2 text-xs text-muted">
+                  <label>{t.from}<input type="time" value={hh.from} onChange={(e) => setHh({ ...hh, from: e.target.value })} className="w-full bg-card2 border border-line rounded px-2 py-1.5 text-xs text-white" /></label>
+                  <label>{t.to}<input type="time" value={hh.to} onChange={(e) => setHh({ ...hh, to: e.target.value })} className="w-full bg-card2 border border-line rounded px-2 py-1.5 text-xs text-white" /></label>
                   <label>{t.mult}
-                    <select value={hh.multiplier} onChange={(e) => setHh({ ...hh, multiplier: Number(e.target.value) })} className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white">
+                    <select value={hh.multiplier} onChange={(e) => setHh({ ...hh, multiplier: Number(e.target.value) })} className="w-full bg-card2 border border-line rounded px-2 py-1.5 text-xs text-white">
                       {[1.5, 2, 3].map((m) => <option key={m} value={m}>×{m}</option>)}
                     </select>
                   </label>
                 </div>
-                <button onClick={() => setHappyHour()} className="w-full py-2.5 rounded-lg bg-amber-400 text-slate-950 font-black text-xs uppercase">{t.hhOn}</button>
+                <button onClick={() => setHappyHour()} className="w-full h-12 press rounded-2xl brand-grad text-ink font-black text-base">{t.hhOn}</button>
               </>
             )}
           </div>
@@ -217,8 +217,8 @@ export function VenueTab({ lang, venue, onStatus }: {
 
       <div className={card}>
         <h3 className="font-extrabold text-purple-300 flex items-center gap-2"><Printer className="w-4 h-4" /> {t.stand}</h3>
-        <p className="text-xs text-slate-300">{t.standDesc}</p>
-        <button onClick={printStand} className="w-full py-2.5 rounded-lg bg-purple-400 text-slate-950 font-black text-xs uppercase">{t.print}</button>
+        <p className="text-xs text-muted">{t.standDesc}</p>
+        <button onClick={printStand} className="w-full h-12 press rounded-2xl bg-purple-400 text-ink font-black text-base">{t.print}</button>
       </div>
     </div>
   );

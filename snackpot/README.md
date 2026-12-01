@@ -14,6 +14,7 @@
 | [`ANALYZA-TRHU.md`](ANALYZA-TRHU.md) | Trh AT/SK, konkurencia (WEXO), ekonomika návštevy, ciele |
 | [`PARTNERI.md`](PARTNERI.md) | Firmy, ktoré môžu Snackpot predávať podnikom a ľuďom |
 | [`STORE-PRIPRAVA.md`](STORE-PRIPRAVA.md) | Google Play / App Store: postup, texty, deklarácie, checklist |
+| [`DIZAJN.md`](DIZAJN.md) | Dizajn appky podľa princípov top virálnych aplikácií |
 | [`VYLEPSENIA.md`](VYLEPSENIA.md) | Návrhy na virálny rast pre ľudí aj podniky |
 
 ## Hľadanie zákazníkov (growth)
