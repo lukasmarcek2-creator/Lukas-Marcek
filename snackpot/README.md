@@ -4,6 +4,7 @@
 
 | Priečinok | Čo obsahuje |
 |---|---|
+| [`PLAN.md`](PLAN.md) | **Plán od 10. 12. 2026** – nasadenie, ďalšie funkcie, spustenie |
 | [`app/`](app/) | Pôvodný zdrojový kód aplikácie (PWA: mapa, overenie návštevy, dochádzka, tipy na podniky) |
 | [`web/`](web/) | Marketingová webstránka – hostia (waitlist) + reštaurácie (prihláška do pilotu) |
 | [`growth/`](growth/) | Automatické hľadanie zákazníkov (reštaurácií) a príprava personalizovaných oslovení |
