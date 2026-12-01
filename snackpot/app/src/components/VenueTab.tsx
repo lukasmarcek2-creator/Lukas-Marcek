@@ -48,7 +48,7 @@ interface Stats {
   cashbackCost: number; fees: number; costShare: number; byHour: number[];
 }
 
-const STAND_URL = (venueId: string) => `https://www.snackpot.eu/?venue=${encodeURIComponent(venueId)}&src=stand`;
+const STAND_URL = (venueId: string) => `https://www.snackpot.eu/app/?venue=${encodeURIComponent(venueId)}&src=stand`;
 
 export function VenueTab({ lang, venue, onStatus }: {
   lang: Language;

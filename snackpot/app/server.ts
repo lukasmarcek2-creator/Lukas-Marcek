@@ -13,6 +13,8 @@ import { BONUS, activeHappyHour, computeReward, jackpotVenueId, localTime } from
 const ROOT = process.env.APP_ROOT || process.cwd();
 
 const app = express();
+app.set('trust proxy', true); // Cloud Run / reverse proxy
+app.disable('x-powered-by');
 app.use(express.json({ limit: '10mb' }));
 
 const store = new Store(process.env.DATA_FILE || path.join(ROOT, 'data', 'db.json'));
@@ -87,7 +89,9 @@ Pravidlá:
 
 // --- API pre používateľov ------------------------------------------------------
 
-app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
+app.get('/api/health', (_req, res) =>
+  res.json({ status: 'ok', version: process.env.APP_VERSION || 'dev', revision: process.env.K_REVISION || null })
+);
 
 const partners = () => VENUES.filter((v) => v.isPartner);
 const todaysJackpot = (now = new Date()) => jackpotVenueId(partners(), localTime(now).dateKey);
@@ -413,8 +417,13 @@ app.post('/api/admin/run-trial-jobs', async (req, res) => {
   res.json({ success: true, created: await runTrialJobs(store) });
 });
 
-// Production build frontendu
-app.use(express.static(path.join(ROOT, 'dist')));
+// Frontend: marketingový web na /, aplikácia (PWA) na /app/
+const WEB_DIR = process.env.WEB_DIR || path.join(ROOT, '..', 'web');
+app.use('/api', (_req, res) => res.status(404).json({ success: false, error: 'Neznámy endpoint.' }));
+app.use('/app', express.static(path.join(ROOT, 'dist'), { index: 'index.html', maxAge: '1h' }));
+// Staré odkazy na appku (napr. QR stojany ?venue=…) presmerovať do /app/
+app.get('/', (req, res, next) => (req.query.venue ? res.redirect(302, '/app/' + req.url.slice(1)) : next()));
+app.use('/', express.static(WEB_DIR, { maxAge: '10m' }));
 
 const PORT = Number(process.env.PORT || 3000);
 if (process.env.NODE_ENV !== 'test') {
