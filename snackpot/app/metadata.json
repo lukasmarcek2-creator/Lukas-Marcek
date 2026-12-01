@@ -1,0 +1,6 @@
+{
+  "name": "Snackpot — E-Kasa Cashback & Wallet",
+  "description": "Gamified gastro cashback PWA with e-Kasa/RKSV receipt QR verification, Gemini AI food compliance, GPS geofencing, and B2B staff Zeiterfassung.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

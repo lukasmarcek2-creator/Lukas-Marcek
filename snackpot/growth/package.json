@@ -1,0 +1,15 @@
+{
+  "name": "snackpot-growth",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Hľadanie B2B partnerov (gastro prevádzok) a príprava konceptov oslovení pre Snackpot.",
+  "scripts": {
+    "leads": "node find-leads.mjs",
+    "drafts": "node draft-outreach.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0"
+  }
+}

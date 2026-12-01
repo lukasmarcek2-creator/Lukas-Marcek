@@ -1,0 +1,26 @@
+{
+  "collections": {
+    "menu_items": {
+      "id": "string",
+      "venueId": "string",
+      "emoji": "string",
+      "category": "string",
+      "price": "number",
+      "names": { "sk": "string", "de": "string", "en": "string" },
+      "descs": { "sk": "string", "de": "string", "en": "string" }
+    },
+    "users": {
+      "uid": "string",
+      "walletBalance": "number",
+      "xp": "number",
+      "streak": "number"
+    },
+    "stempel_logs": {
+      "employeeId": "string",
+      "venueId": "string",
+      "action": "KOMMEN | GEHT",
+      "timestamp": "string",
+      "gpsVerified": "boolean"
+    }
+  }
+}

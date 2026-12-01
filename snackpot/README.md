@@ -1,0 +1,30 @@
+# Snackpot – firma okolo aplikácie
+
+| Priečinok | Čo obsahuje |
+|---|---|
+| [`app/`](app/) | Pôvodný zdrojový kód aplikácie (PWA: mapa, overenie návštevy, dochádzka, tipy na podniky) |
+| [`web/`](web/) | Marketingová webstránka – hostia (waitlist) + reštaurácie (prihláška do pilotu) |
+| [`growth/`](growth/) | Automatické hľadanie zákazníkov (reštaurácií) a príprava personalizovaných oslovení |
+| [`BIZNIS-PLAN.md`](BIZNIS-PLAN.md) | Obchodný model, ceny, marketing, právne veci, týždenný plán |
+
+## Hľadanie zákazníkov (growth)
+
+```bash
+cd snackpot/growth
+npm install
+node find-leads.mjs "Bratislava"          # → leads/bratislava.csv (zoradené podľa skóre)
+node draft-outreach.mjs leads/bratislava.json --top 20   # → leads/bratislava.drafts.md
+```
+
+- **find-leads** stiahne z OpenStreetMap všetky reštaurácie, kaviarne, bary a bistrá v meste,
+  vynechá existujúcich partnerov (`existing-partners.txt`) a reťazce posunie dole.
+- **draft-outreach** pripraví ku každému podniku text oslovenia. S `ANTHROPIC_API_KEY`
+  ho napíše Claude na mieru podniku, bez kľúča použije šablónu.
+- Úmyselne **nič neodosiela automaticky** – pozri „Právne“ v biznis pláne. CSV sa dá
+  importovať do Google Sheets / CRM (HubSpot Free, Pipedrive) a stĺpec `status` sledovať.
+
+## Webstránka
+
+`web/index.html` je jeden statický súbor – dá sa nasadiť na GitHub Pages, Netlify alebo Vercel.
+Pred spustením nastavte v ňom `CONTACT_EMAIL` (alebo formulár napojte na Formspree / vlastné API)
+a doplňte stránky *Ochrana osobných údajov* a *Obchodné podmienky*.
