@@ -12,6 +12,7 @@ import { Celebration, type CelebrationData } from './components/Celebration';
 import { VenueMap } from './components/VenueMap';
 import { MeTab, shareMonthCard } from './components/MeTab';
 import { VenueTab } from './components/VenueTab';
+import { DEMO, DEMO_PIN, DEMO_VENUE_CODE } from './demo';
 
 /** Kým sa nenačíta server, zobrazíme statické dáta bez živých informácií. */
 const STATIC_VENUES: LiveVenue[] = VENUES.map((v) => ({ ...v, happyHours: v.happyHours ?? [], happyHourNow: null, jackpot: false }));
@@ -102,13 +103,18 @@ export function App() {
             </button>
           </div>
         </header>
+        {DEMO && (
+          <div className="mx-4 mt-1 rounded-2xl bg-card border border-line px-3 py-2 text-xs text-muted">
+            Ukážka – podniky sú vymyslené, nič sa neukladá na server. Pre podniky: kód <b className="text-white">{DEMO_VENUE_CODE}</b>, PIN dochádzky <b className="text-white">{DEMO_PIN}</b>.
+          </div>
+        )}
         {me.pendingCount > 0 && <div className="px-4 -mt-1 text-right text-xs text-muted">{s.pending(me.pendingCount)}</div>}
 
         {tab === 'discover' && (
           <>
             <h1 className="px-4 mt-3 text-[32px] leading-tight font-black">{s.hello}</h1>
             <StoryRail s={s} venues={venues} onOpen={(v) => setSheetId(v.id)} />
-            <div className="px-4 mt-5">
+            <div className={`px-4 mt-5 ${DEMO ? 'hidden' : ''}`}>
               <Segmented value={view} onChange={setView} options={[['list', s.list], ['map', s.map]]} />
             </div>
             {view === 'map' ? (

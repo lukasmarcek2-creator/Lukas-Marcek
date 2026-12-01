@@ -9,6 +9,7 @@
     "start": "node build/server.cjs",
     "test": "NODE_ENV=test tsx --test tests/*.test.ts",
     "lint": "tsc --noEmit",
+    "build:demo": "VITE_DEMO=1 vite build --outDir dist-demo --emptyOutDir",
     "build:mobile": "VITE_API_BASE=${API_BASE:-https://www.snackpot.eu} vite build && cap sync",
     "android": "npm run build:mobile && cap open android",
     "ios": "npm run build:mobile && cap open ios"

@@ -5,6 +5,7 @@ import { distanceMeters } from '../data';
 import { haptic, venueEmoji, venueGradient, type Strings } from '../ui';
 import { QrScanner } from './QrScanner';
 import type { CelebrationData } from './Celebration';
+import { DEMO, DEMO_PHOTO, demoReceipt } from '../demo';
 
 type Step = 'venue' | 'photo' | 'qr' | 'send';
 
@@ -61,7 +62,7 @@ export function ScanFlow({ s, venues, initialVenueId, onClose, onDone }: {
     setSending(true);
     setError(null);
     try {
-      const position = gps ?? (await getPosition());
+      const position = gps ?? (DEMO ? {} : await getPosition());
       const d = await api('/api/verify-visit', { venueId: venue.id, imageBase64: photo, qrPayload: qr, ...position });
       onDone({
         status: d.status,
@@ -144,6 +145,9 @@ export function ScanFlow({ s, venues, initialVenueId, onClose, onDone }: {
                   </div>
                 )}
               </label>
+              {DEMO && !photo && (
+                <button onClick={() => { setPhoto(DEMO_PHOTO); setStep('qr'); }} className="press mt-4 w-full h-12 rounded-2xl bg-card2 text-white font-semibold">Použiť ukážkovú fotku</button>
+              )}
               {photo && <button onClick={() => setStep('qr')} className="press mt-4 w-full h-14 rounded-2xl brand-grad text-ink font-black text-lg">{s.next}</button>}
             </section>
           )}
@@ -169,6 +173,9 @@ export function ScanFlow({ s, venues, initialVenueId, onClose, onDone }: {
                 <button onClick={() => setManual(true)} className="press mt-4 w-full h-12 rounded-2xl bg-card2 text-white font-semibold flex items-center justify-center gap-2">
                   <Keyboard className="w-5 h-5" /> {s.manual}
                 </button>
+              )}
+              {DEMO && !qr && (
+                <button onClick={() => { setQr(demoReceipt()); setStep('send'); }} className="press mt-3 w-full h-12 rounded-2xl bg-card2 text-white font-semibold">Použiť ukážkový bloček (RKSV)</button>
               )}
               {manual && qr && <button onClick={() => setStep('send')} className="press mt-4 w-full h-14 rounded-2xl brand-grad text-ink font-black text-lg">{s.next}</button>}
             </section>
