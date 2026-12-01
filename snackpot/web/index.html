@@ -4,9 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Snackpot – Zarábaj jedlom</title>
-<meta name="description" content="Snackpot: cashback za každú overenú návštevu reštaurácie. Pre hostí odmena, pre podniky noví stáli zákazníci.">
+<!-- Kým nie je spustenie, stránku nechceme vo vyhľadávačoch. Pri spustení odstrániť. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Snackpot: cashback za každú overenú návštevu reštaurácie na Slovensku a v Rakúsku. Pre hostí odmena, pre podniky noví stáli zákazníci.">
+<link rel="canonical" href="https://www.snackpot.eu/">
+<link rel="alternate" hreflang="sk" href="https://www.snackpot.eu/?lang=sk">
+<link rel="alternate" hreflang="de" href="https://www.snackpot.eu/?lang=de">
+<meta property="og:url" content="https://www.snackpot.eu/">
 <meta property="og:title" content="Snackpot – Zarábaj jedlom">
 <meta property="og:description" content="Odfoť jedlo, naskenuj bloček, získaj cashback. Pre reštaurácie: platíte len za overenú návštevu.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍔</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -28,16 +35,20 @@
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 Inter, system-ui, sans-serif; }
   a { color: inherit; }
   .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
-  header { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; gap: 12px; }
   .logo { font-weight: 800; font-size: 22px; text-decoration: none; }
   .logo span { color: var(--brand); }
-  nav a { margin-left: 18px; text-decoration: none; color: var(--muted); font-weight: 600; }
+  nav { display: flex; align-items: center; gap: 18px; }
+  nav a { text-decoration: none; color: var(--muted); font-weight: 600; }
+  .lang { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .lang button { border: 0; background: transparent; color: var(--muted); padding: 6px 10px; font-weight: 700; }
+  .lang button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
   .hero { padding: 56px 0 40px; display: grid; gap: 32px; grid-template-columns: 1.2fr 1fr; align-items: center; }
   h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.05; margin: 0 0 16px; letter-spacing: -0.02em; }
   h1 em { font-style: normal; color: var(--brand); }
   .lead { font-size: 19px; color: var(--muted); margin: 0 0 28px; max-width: 34em; }
   .btns { display: flex; gap: 12px; flex-wrap: wrap; }
-  .btn { display: inline-block; padding: 14px 22px; border-radius: 12px; font-weight: 700; text-decoration: none; border: 2px solid var(--brand); }
+  .btn { display: inline-block; padding: 14px 22px; border-radius: 12px; font-weight: 700; text-decoration: none; border: 2px solid var(--brand); background: transparent; color: var(--text); }
   .btn.primary { background: var(--brand); color: var(--brand-ink); }
   .phone { background: var(--surface); border: 1px solid var(--line); border-radius: 28px; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,.08); }
   .wallet { background: var(--brand); color: var(--brand-ink); border-radius: 18px; padding: 18px; }
@@ -53,23 +64,29 @@
   .card .n { width: 36px; height: 36px; border-radius: 50%; background: var(--brand); color: var(--brand-ink); display: grid; place-items: center; font-weight: 800; margin-bottom: 12px; }
   .card h3 { margin: 0 0 6px; font-size: 19px; }
   .card p { margin: 0; color: var(--muted); }
-  .b2b { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .band { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .two { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: start; }
   .price { font-size: 40px; font-weight: 800; }
   .price small { font-size: 16px; color: var(--muted); font-weight: 600; }
   ul.check { list-style: none; padding: 0; margin: 16px 0 0; }
   ul.check li { padding: 6px 0 6px 28px; position: relative; }
   ul.check li::before { content: "✓"; position: absolute; left: 0; color: var(--accent); font-weight: 800; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 28px; }
+  .stats b { display: block; font-size: 30px; }
+  .stats span { color: var(--muted); font-size: 14px; }
   form { display: grid; gap: 12px; }
   input, select, textarea { width: 100%; padding: 13px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
+  label.consent { font-size: 14px; color: var(--muted); display: flex; gap: 8px; align-items: flex-start; }
+  label.consent input { width: auto; margin-top: 4px; }
   button { cursor: pointer; font: inherit; }
   details { border-bottom: 1px solid var(--line); padding: 14px 0; }
   summary { font-weight: 700; cursor: pointer; }
   details p { color: var(--muted); margin: 8px 0 0; }
   footer { padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
   @media (max-width: 820px) {
-    .hero, .two { grid-template-columns: 1fr !important; }
+    .hero, .two { grid-template-columns: 1fr; }
     .grid { grid-template-columns: 1fr; }
-    nav a:not(:last-child) { display: none; }
+    nav a.hide-sm { display: none; }
   }
 </style>
 </head>
@@ -78,122 +95,233 @@
   <header>
     <a class="logo" href="#">Snack<span>pot</span></a>
     <nav>
-      <a href="#ako">Ako to funguje</a>
-      <a href="#podniky">Pre podniky</a>
-      <a href="#faq">FAQ</a>
-      <a href="#kontakt" class="btn primary" style="padding:8px 14px;margin-left:18px">Chcem byť partner</a>
+      <a class="hide-sm" href="#ako" data-i18n="navHow"></a>
+      <a class="hide-sm" href="#podniky" data-i18n="navVenues"></a>
+      <a class="hide-sm" href="#faq">FAQ</a>
+      <div class="lang" role="group" aria-label="Jazyk / Sprache">
+        <button type="button" data-lang="sk">SK</button>
+        <button type="button" data-lang="de">DE</button>
+      </div>
     </nav>
   </header>
 
   <div class="hero">
     <div>
-      <h1>Jedz vonku. <em>Zarábaj</em> pri tom.</h1>
-      <p class="lead">Odfoť jedlo, naskenuj QR kód z bločku a získaj cashback do peňaženky v aplikácii. V partnerských podnikoch v Bratislave a čoskoro aj vo Viedni.</p>
+      <h1 data-i18n-html="heroTitle"></h1>
+      <p class="lead" data-i18n="heroLead"></p>
       <div class="btns">
-        <a class="btn primary" href="#waitlist">Chcem aplikáciu</a>
-        <a class="btn" href="#podniky">Mám reštauráciu</a>
+        <a class="btn primary" href="#waitlist" data-i18n="ctaApp"></a>
+        <a class="btn" href="#podniky" data-i18n="ctaVenue"></a>
       </div>
     </div>
-    <div class="phone" aria-label="Ukážka aplikácie">
-      <div class="wallet">Peňaženka<b>12,40 €</b>850 XP · séria 4 dni 🔥</div>
-      <div class="row"><span>🍔 Burger bistro</span><span class="plus">+2,50 €</span></div>
-      <div class="row"><span>☕ Kaviareň na rohu</span><span class="plus">+1,50 €</span></div>
+    <div class="phone" aria-hidden="true">
+      <div class="wallet"><span data-i18n="wallet"></span><b>12,40 €</b>850 XP · 🔥 4</div>
+      <div class="row"><span>🍔 Burger Bistro</span><span class="plus">+2,50 €</span></div>
+      <div class="row"><span>☕ Kaffeehaus</span><span class="plus">+1,50 €</span></div>
       <div class="row"><span>🍕 Pizzeria</span><span class="plus">+2,00 €</span></div>
-      <div class="row"><span>Happy hour 14:00–16:30</span><span class="plus">+50 %</span></div>
+      <div class="row"><span>Happy Hour 14:00–16:30</span><span class="plus">+50 %</span></div>
     </div>
   </div>
 </div>
 
 <section id="ako">
   <div class="wrap">
-    <h2>Ako to funguje</h2>
-    <p class="sub">Tri kroky, menej ako 30 sekúnd.</p>
+    <h2 data-i18n="howTitle"></h2>
+    <p class="sub" data-i18n="howSub"></p>
     <div class="grid">
-      <div class="card"><div class="n">1</div><h3>Nájdi podnik</h3><p>Na mape vidíš partnerské podniky v okolí a koľko v nich dostaneš späť.</p></div>
-      <div class="card"><div class="n">2</div><h3>Odfoť a naskenuj</h3><p>Fotka jedla priamo v aplikácii + QR kód z e-Kasa bločku. Overenie prebehne automaticky.</p></div>
-      <div class="card"><div class="n">3</div><h3>Získaj cashback</h3><p>Peniaze pribudnú v peňaženke. Za sériu návštev a tipy na nové podniky dostaneš bonusy.</p></div>
+      <div class="card"><div class="n">1</div><h3 data-i18n="s1t"></h3><p data-i18n="s1p"></p></div>
+      <div class="card"><div class="n">2</div><h3 data-i18n="s2t"></h3><p data-i18n="s2p"></p></div>
+      <div class="card"><div class="n">3</div><h3 data-i18n="s3t"></h3><p data-i18n="s3p"></p></div>
     </div>
   </div>
 </section>
 
-<section id="podniky" class="b2b">
-  <div class="wrap two" style="display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:start">
+<section id="podniky" class="band">
+  <div class="wrap two">
     <div>
-      <h2>Pre reštaurácie, kaviarne a bary</h2>
-      <p class="sub">Marketing, za ktorý platíte len vtedy, keď k vám reálne príde hosť.</p>
+      <h2 data-i18n="b2bTitle"></h2>
+      <p class="sub" data-i18n="b2bSub"></p>
       <ul class="check">
-        <li>Platíte iba za overenú návštevu – kontrola cez e-Kasa bloček, fotku a polohu</li>
-        <li>Sami si nastavíte výšku odmeny a happy hour bonusy na slabšie hodiny</li>
-        <li>Prehľad: koľko hostí vám aplikácia priviedla a koľko utratili</li>
-        <li>Bonus: evidencia dochádzky personálu cez QR + PIN priamo v prevádzke</li>
-        <li>Žiadna nová pokladňa, žiadna inštalácia</li>
+        <li data-i18n="b1"></li><li data-i18n="b2"></li><li data-i18n="b3"></li><li data-i18n="b4"></li><li data-i18n="b5"></li>
       </ul>
     </div>
     <div class="card">
-      <div style="color:var(--muted);font-weight:600">Pilot pre prvých 20 podnikov</div>
-      <div class="price">0 € <small>/ 3 mesiace</small></div>
-      <p style="margin:8px 0 0">Potom provízia z overenej návštevy, bez mesačného paušálu. Kedykoľvek môžete skončiť.</p>
-      <a class="btn primary" href="#kontakt" style="margin-top:18px">Prihlásiť podnik do pilotu</a>
+      <div style="color:var(--muted);font-weight:600" data-i18n="pilotLabel"></div>
+      <div class="price">0 € <small data-i18n="pilotPeriod"></small></div>
+      <p style="margin:8px 0 0" data-i18n="pilotText"></p>
+      <a class="btn primary" href="#kontakt" style="margin-top:18px" data-i18n="pilotCta"></a>
     </div>
   </div>
 </section>
 
-<section id="waitlist">
-  <div class="wrap two" style="display:grid;grid-template-columns:1fr 1fr;gap:40px">
+<section>
+  <div class="wrap">
+    <h2 data-i18n="calcTitle"></h2>
+    <p class="sub" data-i18n="calcSub"></p>
+    <div class="card two" style="grid-template-columns:1fr 1fr">
+      <form id="calc" onsubmit="return false">
+        <label><span data-i18n="calcGuests"></span> <b id="gOut">60</b>
+          <input type="range" id="guests" min="10" max="300" value="60"></label>
+        <label><span data-i18n="calcSpend"></span> <b id="sOut">18</b> €
+          <input type="range" id="spend" min="5" max="60" value="18"></label>
+        <label><span data-i18n="calcCost"></span> <b id="cOut">3</b> €
+          <input type="range" id="cost" min="1" max="8" step="0.5" value="3"></label>
+      </form>
+      <div>
+        <div class="stats" style="grid-template-columns:1fr;margin-top:0">
+          <div><b id="rev">–</b><span data-i18n="calcRevenue"></span></div>
+          <div><b id="fee">–</b><span data-i18n="calcFee"></span></div>
+        </div>
+        <p style="color:var(--muted);font-size:13px" data-i18n="calcNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="waitlist" class="band">
+  <div class="wrap two">
     <div>
-      <h2>Buď medzi prvými</h2>
-      <p class="sub">Prví používatelia dostanú 5 € štartovací kredit. Zadaj e-mail a dáme ti vedieť pri spustení.</p>
+      <h2 data-i18n="wlTitle"></h2>
+      <p class="sub" data-i18n="wlSub"></p>
     </div>
     <form data-kind="waitlist">
-      <input type="email" name="email" placeholder="tvoj@email.sk" required>
-      <select name="mesto"><option>Bratislava</option><option>Viedeň</option><option>Iné mesto</option></select>
-      <label style="font-size:14px;color:var(--muted)"><input type="checkbox" required style="width:auto"> Súhlasím so zasielaním informácií o spustení Snackpotu.</label>
-      <button class="btn primary" type="submit">Pridať sa na zoznam</button>
+      <input type="email" name="email" data-i18n-ph="phEmail" required>
+      <select name="city"><option>Bratislava</option><option>Wien</option><option>Bad Ischl / Salzkammergut</option><option data-i18n="otherCity"></option></select>
+      <label class="consent"><input type="checkbox" required><span data-i18n="consentWl"></span></label>
+      <button class="btn primary" type="submit" data-i18n="wlBtn"></button>
     </form>
   </div>
 </section>
 
-<section id="kontakt" class="b2b">
-  <div class="wrap two" style="display:grid;grid-template-columns:1fr 1fr;gap:40px">
+<section id="kontakt">
+  <div class="wrap two">
     <div>
-      <h2>Chcete byť partner?</h2>
-      <p class="sub">Nechajte nám kontakt a do 24 hodín sa ozveme. Radi sa zastavíme osobne a všetko ukážeme.</p>
+      <h2 data-i18n="ctTitle"></h2>
+      <p class="sub" data-i18n="ctSub"></p>
     </div>
     <form data-kind="partner">
-      <input name="podnik" placeholder="Názov podniku" required>
-      <input name="meno" placeholder="Vaše meno" required>
-      <input name="kontakt" placeholder="Telefón alebo e-mail" required>
-      <textarea name="sprava" rows="3" placeholder="Poznámka (nepovinné)"></textarea>
-      <button class="btn primary" type="submit">Odoslať</button>
+      <input name="venue" data-i18n-ph="phVenue" required>
+      <input name="name" data-i18n-ph="phName" required>
+      <input name="contact" data-i18n-ph="phContact" required>
+      <textarea name="note" rows="3" data-i18n-ph="phNote"></textarea>
+      <label class="consent"><input type="checkbox" required><span data-i18n="consentCt"></span></label>
+      <button class="btn primary" type="submit" data-i18n="ctBtn"></button>
     </form>
   </div>
 </section>
 
-<section id="faq">
+<section id="faq" class="band">
   <div class="wrap">
-    <h2>Časté otázky</h2>
-    <details><summary>Koľko dostanem späť?</summary><p>Každý podnik si určuje vlastnú odmenu, zvyčajne 1–3 € za návštevu. Výška je vždy vidieť na mape ešte pred návštevou.</p></details>
-    <details><summary>Ako viete, že som v podniku naozaj bol?</summary><p>Kombinujeme QR kód z e-Kasa bločku (každý bloček sa dá použiť iba raz), fotku jedla a polohu telefónu.</p></details>
-    <details><summary>Čo sa deje s mojimi fotkami a údajmi?</summary><p>Fotky slúžia iba na overenie návštevy. Údaje spracúvame podľa GDPR a nepredávame ich tretím stranám.</p></details>
-    <details><summary>Koľko to stojí podnik?</summary><p>Pilot je 3 mesiace zadarmo. Potom podnik platí len províziu z overených návštev – bez paušálu a bez viazanosti.</p></details>
+    <h2 data-i18n="faqTitle"></h2>
+    <details><summary data-i18n="q1"></summary><p data-i18n="a1"></p></details>
+    <details><summary data-i18n="q2"></summary><p data-i18n="a2"></p></details>
+    <details><summary data-i18n="q3"></summary><p data-i18n="a3"></p></details>
+    <details><summary data-i18n="q4"></summary><p data-i18n="a4"></p></details>
   </div>
 </section>
 
 <div class="wrap">
-  <footer>© 2026 Snackpot · <a href="#">Ochrana osobných údajov</a> · <a href="#">Obchodné podmienky</a></footer>
+  <footer>© 2026 Snackpot · snackpot.eu · <a href="#" data-i18n="privacy"></a> · <a href="#" data-i18n="terms"></a> · <a href="#" data-i18n="imprint"></a></footer>
 </div>
 
 <script>
-  // TODO: nastavte vlastný e-mail alebo endpoint (napr. Formspree / vlastné API /api/leads).
-  const CONTACT_EMAIL = 'TODO@vasadomena.sk';
-  document.querySelectorAll('form').forEach((form) => {
+  // TODO pri spustení: nastaviť endpoint formulárov (Formspree / vlastné API /api/leads)
+  // a odkazy na Ochranu osobných údajov, Obchodné podmienky a Impressum (v AT povinné).
+  const CONTACT_EMAIL = 'TODO@snackpot.eu';
+
+  const T = {
+    sk: {
+      navHow: 'Ako to funguje', navVenues: 'Pre podniky',
+      heroTitle: 'Jedz vonku. <em>Zarábaj</em> pri tom.',
+      heroLead: 'Odfoť jedlo, naskenuj QR kód z bločku a získaj cashback do peňaženky v aplikácii. V partnerských podnikoch na Slovensku a v Rakúsku.',
+      ctaApp: 'Chcem aplikáciu', ctaVenue: 'Mám reštauráciu', wallet: 'Peňaženka',
+      howTitle: 'Ako to funguje', howSub: 'Tri kroky, menej ako 30 sekúnd.',
+      s1t: 'Nájdi podnik', s1p: 'Na mape vidíš partnerské podniky v okolí a koľko v nich dostaneš späť.',
+      s2t: 'Odfoť a naskenuj', s2p: 'Fotka jedla priamo v aplikácii + QR kód z bločku (e-Kasa / RKSV). Overenie prebehne automaticky.',
+      s3t: 'Získaj cashback', s3p: 'Peniaze pribudnú v peňaženke. Za sériu návštev a tipy na nové podniky dostaneš bonusy.',
+      b2bTitle: 'Pre reštaurácie, kaviarne a bary', b2bSub: 'Marketing, za ktorý platíte len vtedy, keď k vám reálne príde hosť.',
+      b1: 'Platíte iba za overenú návštevu – kontrola bločku, fotky a polohy', b2: 'Výšku odmeny a happy hour na slabšie hodiny si nastavíte sami',
+      b3: 'Prehľad: koľko hostí vám aplikácia priviedla a koľko utratili', b4: 'Bonus: evidencia dochádzky personálu cez PIN priamo v prevádzke', b5: 'Žiadna nová pokladňa, žiadna inštalácia',
+      pilotLabel: 'Pilot pre prvých 20 podnikov', pilotPeriod: '/ 3 mesiace', pilotText: 'Potom poplatok len z overenej návštevy, bez mesačného paušálu. Kedykoľvek môžete skončiť.', pilotCta: 'Prihlásiť podnik do pilotu',
+      calcTitle: 'Koľko vám to prinesie?', calcSub: 'Orientačný výpočet – posuňte posúvače.',
+      calcGuests: 'Noví hostia cez Snackpot za mesiac:', calcSpend: 'Priemerná útrata hosťa:', calcCost: 'Cashback + poplatok za návštevu:',
+      calcRevenue: 'tržby od nových hostí za mesiac', calcFee: 'náklad na Snackpot za mesiac', calcNote: 'Ilustračný výpočet, nie záruka výsledku. Skutočné čísla ukáže pilot.',
+      wlTitle: 'Buď medzi prvými', wlSub: 'Prví používatelia dostanú štartovací kredit. Zadaj e-mail a dáme ti vedieť pri spustení.',
+      phEmail: 'tvoj@email.sk', otherCity: 'Iné mesto', consentWl: 'Súhlasím so zasielaním informácií o spustení Snackpotu.', wlBtn: 'Pridať sa na zoznam',
+      ctTitle: 'Chcete byť partner?', ctSub: 'Nechajte nám kontakt, ozveme sa do 24 hodín. Radi sa zastavíme osobne.',
+      phVenue: 'Názov podniku', phName: 'Vaše meno', phContact: 'Telefón alebo e-mail', phNote: 'Poznámka (nepovinné)',
+      consentCt: 'Súhlasím so spracovaním kontaktu na účel odpovede.', ctBtn: 'Odoslať',
+      faqTitle: 'Časté otázky',
+      q1: 'Koľko dostanem späť?', a1: 'Každý podnik si určuje vlastnú odmenu, zvyčajne 1–3 € za návštevu. Výšku vidíš na mape ešte pred návštevou.',
+      q2: 'Ako viete, že som v podniku naozaj bol?', a2: 'Kombinujeme QR kód z bločku (každý sa dá použiť iba raz a musí byť z daného podniku), fotku jedla a polohu telefónu.',
+      q3: 'Čo sa deje s mojimi fotkami a údajmi?', a3: 'Fotky slúžia iba na overenie návštevy. Údaje spracúvame podľa GDPR a nepredávame ich tretím stranám.',
+      q4: 'Koľko to stojí podnik?', a4: 'Pilot je 3 mesiace zadarmo. Potom podnik platí len za overené návštevy – bez paušálu a bez viazanosti.',
+      privacy: 'Ochrana osobných údajov', terms: 'Obchodné podmienky', imprint: 'Impressum', thanks: 'Ďakujeme! Ozveme sa čoskoro.'
+    },
+    de: {
+      navHow: "So funktioniert's", navVenues: 'Für Lokale',
+      heroTitle: 'Auswärts essen. <em>Geld</em> zurück bekommen.',
+      heroLead: 'Essen fotografieren, QR-Code vom Beleg scannen und Cashback in die App-Geldbörse bekommen. In Partnerlokalen in Österreich und der Slowakei.',
+      ctaApp: 'Ich will die App', ctaVenue: 'Ich habe ein Lokal', wallet: 'Geldbörse',
+      howTitle: "So funktioniert's", howSub: 'Drei Schritte, unter 30 Sekunden.',
+      s1t: 'Lokal finden', s1p: 'Auf der Karte siehst du Partnerlokale in der Nähe und wie viel du zurückbekommst.',
+      s2t: 'Fotografieren & scannen', s2p: 'Foto vom Essen in der App + QR-Code vom Beleg (RKSV / e-Kasa). Die Prüfung läuft automatisch.',
+      s3t: 'Cashback erhalten', s3p: 'Das Geld landet in deiner Geldbörse. Für Serien und Lokal-Tipps gibt es Boni.',
+      b2bTitle: 'Für Restaurants, Cafés und Bars', b2bSub: 'Marketing, das Sie nur zahlen, wenn wirklich ein Gast kommt.',
+      b1: 'Sie zahlen nur für geprüfte Besuche – Beleg, Foto und Standort werden kontrolliert', b2: 'Höhe der Belohnung und Happy Hour für ruhige Zeiten legen Sie selbst fest',
+      b3: 'Übersicht: wie viele Gäste die App gebracht hat und wie viel sie ausgegeben haben', b4: 'Bonus: Zeiterfassung fürs Personal per PIN direkt im Betrieb', b5: 'Keine neue Kassa, keine Installation',
+      pilotLabel: 'Pilot für die ersten 20 Lokale', pilotPeriod: '/ 3 Monate', pilotText: 'Danach nur eine Gebühr pro geprüftem Besuch, keine Monatspauschale. Jederzeit kündbar.', pilotCta: 'Lokal zum Pilot anmelden',
+      calcTitle: 'Was bringt Ihnen das?', calcSub: 'Grobe Rechnung – Regler verschieben.',
+      calcGuests: 'Neue Gäste über Snackpot pro Monat:', calcSpend: 'Durchschnittliche Konsumation:', calcCost: 'Cashback + Gebühr pro Besuch:',
+      calcRevenue: 'Umsatz durch neue Gäste pro Monat', calcFee: 'Kosten für Snackpot pro Monat', calcNote: 'Beispielrechnung, keine Garantie. Echte Zahlen zeigt der Pilot.',
+      wlTitle: 'Sei unter den Ersten', wlSub: 'Die ersten Nutzer:innen bekommen Startguthaben. E-Mail eintragen und wir melden uns zum Start.',
+      phEmail: 'deine@email.at', otherCity: 'Andere Stadt', consentWl: 'Ich möchte Infos zum Start von Snackpot per E-Mail erhalten.', wlBtn: 'Auf die Liste',
+      ctTitle: 'Partner werden?', ctSub: 'Hinterlassen Sie Ihren Kontakt, wir melden uns innerhalb von 24 Stunden – gerne auch persönlich.',
+      phVenue: 'Name des Lokals', phName: 'Ihr Name', phContact: 'Telefon oder E-Mail', phNote: 'Anmerkung (optional)',
+      consentCt: 'Ich stimme der Verarbeitung meines Kontakts zur Beantwortung zu.', ctBtn: 'Absenden',
+      faqTitle: 'Häufige Fragen',
+      q1: 'Wie viel bekomme ich zurück?', a1: 'Jedes Lokal bestimmt seine Belohnung selbst, meist 1–3 € pro Besuch. Du siehst sie schon vorher auf der Karte.',
+      q2: 'Woher wisst ihr, dass ich wirklich dort war?', a2: 'Wir kombinieren den QR-Code am Beleg (jeder nur einmal gültig und vom jeweiligen Lokal), das Foto vom Essen und den Standort.',
+      q3: 'Was passiert mit meinen Fotos und Daten?', a3: 'Fotos dienen nur der Prüfung des Besuchs. Daten werden DSGVO-konform verarbeitet und nicht an Dritte verkauft.',
+      q4: 'Was kostet es ein Lokal?', a4: 'Der Pilot ist 3 Monate gratis. Danach zahlt das Lokal nur für geprüfte Besuche – ohne Pauschale, ohne Bindung.',
+      privacy: 'Datenschutz', terms: 'AGB', imprint: 'Impressum', thanks: 'Danke! Wir melden uns bald.'
+    }
+  };
+
+  let lang = 'sk';
+  function setLang(l) {
+    lang = T[l] ? l : 'sk';
+    const d = T[lang];
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = d[el.dataset.i18n]; });
+    document.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = d[el.dataset.i18nHtml]; });
+    document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = d[el.dataset.i18nPh]; });
+    document.querySelectorAll('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    try { localStorage.setItem('snackpot-lang', lang); } catch {}
+  }
+  document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
+  let initial = new URLSearchParams(location.search).get('lang');
+  try { initial = initial || localStorage.getItem('snackpot-lang'); } catch {}
+  setLang(initial || ((navigator.language || '').startsWith('de') ? 'de' : 'sk'));
+
+  // Kalkulačka pre podniky
+  const fmt = (n) => new Intl.NumberFormat(lang === 'de' ? 'de-AT' : 'sk-SK', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
+  function calc() {
+    const g = +guests.value, s = +spend.value, c = +cost.value;
+    gOut.textContent = g; sOut.textContent = s; cOut.textContent = c;
+    rev.textContent = fmt(g * s); fee.textContent = fmt(g * c);
+  }
+  ['guests', 'spend', 'cost'].forEach((id) => document.getElementById(id).addEventListener('input', calc));
+  calc();
+
+  document.querySelectorAll('form[data-kind]').forEach((form) => {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const data = Object.fromEntries(new FormData(form));
-      const subject = form.dataset.kind === 'partner' ? `Partner: ${data.podnik}` : 'Waitlist Snackpot';
+      const subject = form.dataset.kind === 'partner' ? `Partner: ${data.venue}` : 'Waitlist Snackpot';
       const body = Object.entries(data).map(([k, v]) => `${k}: ${v}`).join('\n');
       window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      form.innerHTML = '<p class="plus">Ďakujeme! Ozveme sa čoskoro.</p>';
+      form.innerHTML = `<p class="plus">${T[lang].thanks}</p>`;
     });
   });
 </script>
