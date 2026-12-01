@@ -5,6 +5,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { BONUS, FEE_PER_VISIT, isNextWeek, localTime, referralCodeFor, type HappyHourOverride } from './rewards';
+import { inTrial, trialEnd, type PeriodStats, type VenueAccount } from './billing';
+
+export interface OutboxMessage {
+  id: string;
+  venueId: string;
+  kind: 'trial-report';
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  /** draft = pripravené na odoslanie; review = slabé výsledky, najprv posúdi človek; sent = odoslané */
+  status: 'draft' | 'review' | 'sent' | 'failed';
+  note?: string;
+  createdAt: string;
+  sentAt?: string;
+}
 
 export interface Visit {
   id: string;
@@ -71,11 +87,13 @@ interface Db {
   venueTips: { userId: string; text: string; createdAt: string }[];
   managers: { venueId: string; tokenHash: string }[];
   happyHourOverrides: Record<string, HappyHourOverride>;
+  venueAccounts: Record<string, VenueAccount>;
+  outbox: OutboxMessage[];
 }
 
 const empty = (): Db => ({
   users: {}, receiptHashes: {}, visits: [], bonuses: [], stempelLogs: [], staff: [],
-  venueTips: [], managers: [], happyHourOverrides: {}
+  venueTips: [], managers: [], happyHourOverrides: {}, venueAccounts: {}, outbox: []
 });
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -278,7 +296,9 @@ export class Store {
     for (const v of visits) byHour[localTime(new Date(v.createdAt)).hour]++;
     const revenue = round2(visits.reduce((s, v) => s + (v.amount ?? 0), 0));
     const cashbackCost = round2(visits.reduce((s, v) => s + v.venueCost, 0));
-    const fees = round2(visits.length * FEE_PER_VISIT);
+    const account = this.db.venueAccounts[venueId];
+    // počas skúšobnej doby sa poplatok za návštevu neúčtuje
+    const fees = round2(visits.filter((v) => !inTrial(account, new Date(v.createdAt))).length * FEE_PER_VISIT);
     return {
       days,
       visits: visits.length,
@@ -292,6 +312,68 @@ export class Store {
       costShare: revenue > 0 ? round2(((cashbackCost + fees) / revenue) * 100) : 0,
       byHour
     };
+  }
+
+  // --- účty podnikov, skúšobná doba, odchádzajúca pošta -----------------------------
+
+  setVenueAccount(a: VenueAccount) {
+    this.db.venueAccounts[a.venueId] = a;
+    this.save();
+  }
+
+  venueAccount(venueId: string): VenueAccount | undefined {
+    return this.db.venueAccounts[venueId];
+  }
+
+  venueAccounts(): VenueAccount[] {
+    return Object.values(this.db.venueAccounts);
+  }
+
+  /** Súhrn za obdobie (pre report na konci skúšobnej doby). */
+  periodStats(venueId: string, from: Date, to: Date): PeriodStats {
+    const visits = this.db.visits.filter((v) => {
+      const t = Date.parse(v.createdAt);
+      return v.venueId === venueId && v.status === 'verified' && t >= from.getTime() && t < to.getTime();
+    });
+    const sum = (list: Visit[], f: (v: Visit) => number) => round2(list.reduce((s, v) => s + f(v), 0));
+    const newOnes = visits.filter((v) => v.isNewGuest);
+    return {
+      visits: visits.length,
+      newGuests: newOnes.length,
+      uniqueGuests: new Set(visits.map((v) => v.userId)).size,
+      revenue: sum(visits, (v) => v.amount ?? 0),
+      revenueNewGuests: sum(newOnes, (v) => v.amount ?? 0),
+      cashbackCost: sum(visits, (v) => v.venueCost)
+    };
+  }
+
+  hasMessage(venueId: string, kind: OutboxMessage['kind']) {
+    return this.db.outbox.some((m) => m.venueId === venueId && m.kind === kind);
+  }
+
+  addMessage(m: OutboxMessage) {
+    this.db.outbox.push(m);
+    this.save();
+  }
+
+  outbox(status?: OutboxMessage['status']) {
+    return this.db.outbox.filter((m) => !status || m.status === status);
+  }
+
+  message(id: string) {
+    return this.db.outbox.find((m) => m.id === id);
+  }
+
+  updateMessage(id: string, patch: Partial<OutboxMessage>) {
+    const m = this.message(id);
+    if (m) Object.assign(m, patch);
+    this.save();
+    return m;
+  }
+
+  trialInfo(venueId: string) {
+    const a = this.db.venueAccounts[venueId];
+    return a ? { plan: a.plan, trialStart: a.trialStart, trialEnd: trialEnd(a).toISOString(), inTrial: inTrial(a, new Date()) } : null;
   }
 
   // --- personál, tipy ---------------------------------------------------------------

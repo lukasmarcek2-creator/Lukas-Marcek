@@ -13,6 +13,8 @@ const L = {
     hhOn: 'Zapnúť na dnes', hhOff: 'Zrušiť', hhActive: (f: string, t: string, m: number) => `Aktívna ${f}–${t}, ×${m}`,
     rules: (a: string, b: string, m: number) => `Cashback ${a} (prvá návšteva ${b}), max ${m} € na návštevu`,
     stand: 'QR stojan na stôl', standDesc: 'Vytlačte a položte na stoly. Hostia si stiahnu appku priamo pri vás.', print: 'Tlačiť stojan',
+    trial: (d: string, n: string, m: number) => `Skúšobná doba zadarmo do ${d}. Potom tarif ${n}: ${m} € mesačne + 0,50 € za overenú návštevu.`,
+    paid: (n: string, m: number) => `Tarif ${n}: ${m} € mesačne + 0,50 € za overenú návštevu.`,
     standHeadline: 'Peniaze späť za tento obed', standSub: 'Naskenujte, odfoťte jedlo a bloček – cashback ide do appky.'
   },
   de: {
@@ -23,6 +25,8 @@ const L = {
     hhOn: 'Für heute aktivieren', hhOff: 'Beenden', hhActive: (f: string, t: string, m: number) => `Aktiv ${f}–${t}, ×${m}`,
     rules: (a: string, b: string, m: number) => `Cashback ${a} (Erstbesuch ${b}), max. ${m} € pro Besuch`,
     stand: 'QR-Tischaufsteller', standDesc: 'Ausdrucken und auf die Tische stellen. Gäste laden die App direkt bei Ihnen.', print: 'Aufsteller drucken',
+    trial: (d: string, n: string, m: number) => `Kostenlose Testphase bis ${d}. Danach Tarif ${n}: ${m} € pro Monat + 0,50 € pro bestätigtem Besuch.`,
+    paid: (n: string, m: number) => `Tarif ${n}: ${m} € pro Monat + 0,50 € pro bestätigtem Besuch.`,
     standHeadline: 'Geld zurück für dieses Essen', standSub: 'Scannen, Essen und Beleg fotografieren – Cashback landet in der App.'
   },
   en: {
@@ -33,6 +37,8 @@ const L = {
     hhOn: 'Turn on for today', hhOff: 'Cancel', hhActive: (f: string, t: string, m: number) => `Active ${f}–${t}, ×${m}`,
     rules: (a: string, b: string, m: number) => `Cashback ${a} (first visit ${b}), max €${m} per visit`,
     stand: 'QR table stand', standDesc: 'Print it and put it on tables. Guests get the app right at your place.', print: 'Print stand',
+    trial: (d: string, n: string, m: number) => `Free trial until ${d}. Then plan ${n}: €${m} per month + €0.50 per verified visit.`,
+    paid: (n: string, m: number) => `Plan ${n}: €${m} per month + €0.50 per verified visit.`,
     standHeadline: 'Money back for this meal', standSub: 'Scan, snap your food and receipt – cashback goes to the app.'
   }
 };
@@ -56,6 +62,8 @@ export function VenueTab({ lang, venue, onStatus }: {
   });
   const [input, setInput] = useState('');
   const [stats, setStats] = useState<Stats | null>(null);
+  const [trial, setTrial] = useState<{ plan: string; trialEnd: string; inTrial: boolean } | null>(null);
+  const [plans, setPlans] = useState<Record<string, { name: string; monthly: number }>>({});
   const [hhToday, setHhToday] = useState<{ from: string; to: string; multiplier: number } | null>(null);
   const [hh, setHh] = useState({ from: '14:00', to: '17:00', multiplier: 2 });
   const auth = { authorization: `Bearer ${token}` };
@@ -66,6 +74,8 @@ export function VenueTab({ lang, venue, onStatus }: {
       const d = await api(`/api/venue/${venue.id}/stats`, undefined, auth);
       setStats(d.stats);
       setHhToday(d.happyHourToday);
+      setTrial(d.trial);
+      setPlans(d.plans ?? {});
     } catch (e) {
       setStats(null);
       onStatus({ type: 'err', text: (e as Error).message });
@@ -88,6 +98,8 @@ export function VenueTab({ lang, venue, onStatus }: {
     try {
       const d = await api(`/api/venue/${venue.id}/happy-hour`, cancel ? { cancel: true } : hh, auth);
       setHhToday(d.happyHourToday);
+      setTrial(d.trial);
+      setPlans(d.plans ?? {});
     } catch (e) {
       onStatus({ type: 'err', text: (e as Error).message });
     }
@@ -146,6 +158,13 @@ export function VenueTab({ lang, venue, onStatus }: {
 
       {stats && (
         <>
+          {trial && plans[trial.plan] && (
+            <div className="p-3 rounded-xl border border-emerald-500/40 bg-emerald-950/40 text-xs text-emerald-200">
+              {trial.inTrial
+                ? t.trial(new Date(trial.trialEnd).toLocaleDateString(lang), plans[trial.plan].name, plans[trial.plan].monthly)
+                : t.paid(plans[trial.plan].name, plans[trial.plan].monthly)}
+            </div>
+          )}
           <div className={card}>
             <h3 className="font-extrabold text-teal-400 flex items-center gap-2"><BarChart3 className="w-4 h-4" /> {t.days}</h3>
             <div className="grid grid-cols-3 gap-2 text-center">

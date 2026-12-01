@@ -5,6 +5,8 @@ import { GoogleGenAI } from '@google/genai';
 import { VENUES, distanceMeters } from './src/data';
 import { verifyReceipt } from './server/receipts';
 import { Store, type Visit } from './server/store';
+import { PLANS, TRIAL_MONTHS, type PlanId, type ReportLang } from './server/billing';
+import { autoSendEnabled, runTrialJobs, sendMessage, smtpMailer } from './server/trial-jobs';
 import { BONUS, activeHappyHour, computeReward, jackpotVenueId, localTime } from './server/rewards';
 
 // Funguje v dev (tsx, ESM) aj v produkcii (esbuild CJS bundle).
@@ -325,6 +327,8 @@ app.get('/api/venue/:id/stats', (req, res) => {
     success: true,
     venue: { id: venue.id, name: venue.name, cashbackPercent: venue.cashbackPercent, newGuestPercent: venue.newGuestPercent, maxCashback: venue.maxCashback },
     happyHourToday: store.happyHourOverride(venue.id),
+    trial: store.trialInfo(venue.id),
+    plans: PLANS,
     stats: store.venueStats(venue.id, days)
   });
 });
@@ -357,12 +361,70 @@ app.post('/api/admin/venue-token', (req, res) => {
   res.json({ success: true, venueId: venue.id, token: store.createManagerToken(venue.id) });
 });
 
+// --- Admin: účty podnikov, skúšobná doba, reporty --------------------------------
+
+// Zmluva s podnikom: tarif, začiatok 3-mesačnej skúšobnej doby, kontakt pre report
+app.post('/api/admin/venue-account', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const { venueId, plan = 'gastro', trialStart, contactName = '', contactEmail, lang = 'de' } = req.body ?? {};
+  if (!venueById(venueId)) return res.status(404).json({ success: false, error: 'Neznámy podnik.' });
+  if (!(plan in PLANS)) return res.status(400).json({ success: false, error: 'Neznámy tarif.' });
+  if (!['sk', 'de', 'en'].includes(lang)) return res.status(400).json({ success: false, error: 'Jazyk sk / de / en.' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(contactEmail || ''))) {
+    return res.status(400).json({ success: false, error: 'Neplatný e-mail podniku.' });
+  }
+  const start = trialStart ? new Date(trialStart) : new Date();
+  if (Number.isNaN(start.getTime())) return res.status(400).json({ success: false, error: 'Neplatný dátum.' });
+  store.setVenueAccount({
+    venueId, plan: plan as PlanId, trialStart: start.toISOString(),
+    contactName: String(contactName), contactEmail: String(contactEmail), lang: lang as ReportLang
+  });
+  res.json({ success: true, trialMonths: TRIAL_MONTHS, trial: store.trialInfo(venueId) });
+});
+
+app.get('/api/admin/outbox', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const status = req.query.status as Parameters<typeof store.outbox>[0];
+  res.json({ autoSend: autoSendEnabled(), smtp: Boolean(process.env.SMTP_URL), messages: store.outbox(status) });
+});
+
+// Náhľad reportu v prehliadači
+app.get('/api/admin/outbox/:id/preview', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const m = store.message(req.params.id);
+  if (!m) return res.status(404).send('Nenájdené');
+  res.type('html').send(m.html);
+});
+
+// Ručné odoslanie (aj pre reporty v stave 'review' po posúdení človekom)
+app.post('/api/admin/outbox/:id/send', async (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const m = store.message(req.params.id);
+  if (!m || m.status === 'sent') return res.status(404).json({ success: false, error: 'Správa neexistuje alebo už bola odoslaná.' });
+  try {
+    res.json({ success: true, message: await sendMessage(store, m, smtpMailer()) });
+  } catch (err) {
+    res.status(502).json({ success: false, error: (err as Error).message });
+  }
+});
+
+app.post('/api/admin/run-trial-jobs', async (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  res.json({ success: true, created: await runTrialJobs(store) });
+});
+
 // Production build frontendu
 app.use(express.static(path.join(ROOT, 'dist')));
 
 const PORT = Number(process.env.PORT || 3000);
 if (process.env.NODE_ENV !== 'test') {
   app.listen(PORT, () => console.log(`Snackpot Server running on http://localhost:${PORT}`));
+  // Reporty na konci skúšobnej doby – pri štarte a potom každých 6 hodín
+  const tick = () => runTrialJobs(store).catch((err) => console.error('Trial jobs:', err));
+  tick();
+  setInterval(tick, 6 * 36e5);
 }
+
+export { store };
 
 export { app };

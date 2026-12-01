@@ -17,6 +17,13 @@ Hostia dostanú cashback za overenú návštevu podniku; podnik platí len za ho
 
 Čísla sú predpoklady – overte ich v pilote (koľko návštev reálne aplikácia privedie).
 
+### Skúšobná doba a automatický report (zapracované v aplikácii)
+- **3 mesiace zadarmo:** žiadny mesačný paušál ani poplatok za návštevu. Podnik platí len cashback, ktorý si sám nastavil (% z účtu, so stropom).
+- **7 dní pred koncom** server automaticky pripraví e-mail v jazyku podniku (DE / SK / EN): overené návštevy, noví hostia, tržby od hostí Snackpotu, vrátený cashback, budúci mesačný poplatok a porovnanie typu „na každé 1 € poplatku pripadá X € tržieb“.
+- **Dobré výsledky** → e-mail sa odošle automaticky, ak je zapnuté `AUTO_SEND_TRIAL_REPORTS=true` a nastavené SMTP. Inak čaká na jedno kliknutie admina.
+- **Slabé výsledky** (menej ako 5 nových hostí, alebo tržby menej ako 5× vyššie než poplatok) → nič sa automaticky neposiela, najprv to posúdi človek. Podnik, ktorému sme nepomohli, nepresviedčame číslami, ktoré nesedia.
+- V e-maile je férová poznámka, že tržby nie sú zisk.
+
 ## 3. Najdôležitejšie riziko: problém „sliepka a vajce“
 Hostia nechcú aplikáciu bez podnikov, podniky nechcú platiť bez hostí. Riešenie:
 1. **Začať úzko** – jedna štvrť (Staré Mesto BA), 15–20 podnikov blízko seba.
