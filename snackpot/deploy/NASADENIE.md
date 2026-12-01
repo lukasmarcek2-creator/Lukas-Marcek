@@ -47,7 +47,7 @@ Jeden kontajner (`Dockerfile`) so všetkým:
 **Návrat na starú verziu** trvá pár sekúnd: `PROJECT=… REGION=… SERVICE=… ./deploy/rollback.sh`
 
 ## ⚠️ Pred prepnutím zváž
-1. **Dáta zo starej verzie sa neprenesú.** Stará verzia ukladá dáta do Firestore, nová do Cloud Storage. Ak už má niekto v starej verzii skutočný zostatok, povedz mi a pripravím prenos. Ak je stará verzia len prototyp (píše o sebe „Prototyp/Beta“), netreba nič.
+1. **Dáta zo starej verzie:** potvrdené majiteľom (december 2026) – v starej verzii nikto nemá skutočné zostatky, prenos dát netreba.
 2. **Prepnutím zmiznú zo snackpot.eu riskantné sľuby starej verzie**: výplata na IBAN cez SEPA, „kryptografická“ kontrola bločkov a „bis zu 15 %“. Nová verzia ich nemá.
 3. **Náklady:** Cloud Run sa pri nečinnosti vypne na nulu, takže pri pilote je to v rámci bezplatného limitu alebo pár eur mesačne. Cloud Storage a Scheduler stoja centy.
 4. **Natívne aplikácie** (Android/iOS) sa zostavujú s `API_BASE=https://www.snackpot.eu`, takže po prepnutí budú hneď fungovať.
