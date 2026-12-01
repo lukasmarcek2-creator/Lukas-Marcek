@@ -1,33 +1,76 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { MapPin, Camera, QrCode, Clock, Award, Sparkles, CheckCircle2, AlertCircle, Gift } from 'lucide-react';
 import { VENUES, TRANSLATIONS, Language, Venue } from './data';
 import { VenueMap } from './components/VenueMap';
 
 type Tab = 'radar' | 'verify' | 'stempel' | 'crowd';
 
+/** Anonymné ID zariadenia – server podľa neho vedie peňaženku. */
+function getDeviceId(): string {
+  try {
+    const saved = localStorage.getItem('snackpot-device-id');
+    if (saved) return saved;
+    const id = crypto.randomUUID();
+    localStorage.setItem('snackpot-device-id', id);
+    return id;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+const DEVICE_ID = getDeviceId();
+
+/** Skutočná poloha telefónu (nie súradnice podniku). */
+function getPosition(): Promise<{ userLat: number; userLng: number; accuracy: number }> {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error('Zariadenie nepodporuje GPS.'));
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ userLat: p.coords.latitude, userLng: p.coords.longitude, accuracy: p.coords.accuracy }),
+      () => reject(new Error('Povoľte prístup k polohe, inak návštevu nevieme overiť.')),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  });
+}
+
+async function api(path: string, body?: unknown) {
+  const res = await fetch(path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json', 'x-user-id': DEVICE_ID },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success === false) throw new Error(data.error || 'Server je nedostupný. Skúste to neskôr.');
+  return data;
+}
+
 export function App() {
   const [lang, setLang] = useState<Language>('sk');
   const [activeTab, setActiveTab] = useState<Tab>('radar');
-  const [wallet, setWallet] = useState<number>(12.40);
-  const [xp, setXp] = useState<number>(850);
+  const [wallet, setWallet] = useState<number>(0);
+  const [pendingCash, setPendingCash] = useState<number>(0);
+  const [xp, setXp] = useState<number>(0);
   const [selectedVenue, setSelectedVenue] = useState<Venue>(VENUES[0]);
 
   // Verify states
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
-  const [qrCodeText, setQrCodeText] = useState<string>('OKP-2026-88412-SK-EKASA');
+  const [qrCodeText, setQrCodeText] = useState<string>('');
   const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
 
   // Stempel states
   const [pin, setPin] = useState<string>('');
-  const [logs, setLogs] = useState([
-    { id: '1', employeeName: 'Peter M. (AlpenStube)', timestamp: '07:58:12', action: 'KOMMEN', gpsVerified: true }
-  ]);
+  const [logs, setLogs] = useState<{ id: string; employeeName: string; timestamp: string; action: string }[]>([]);
 
   // Crowdsourcing state
   const [suggestedVenue, setSuggestedVenue] = useState<string>('');
 
   const t = TRANSLATIONS[lang];
+
+  // Stav peňaženky vždy zo servera
+  useEffect(() => {
+    api('/api/me')
+      .then((d) => { setWallet(d.wallet); setPendingCash(d.pending); setXp(d.xp); })
+      .catch(() => {});
+  }, []);
 
   // GDPR Face-Blurring / Canvas compression simulation before upload
   const handleCapturePhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -45,41 +88,28 @@ export function App() {
     setLoading(true);
     setStatusMsg(null);
     try {
-      const response = await fetch('/api/verify-visit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          imageBase64: photoPreview,
-          qrPayload: qrCodeText,
-          userLat: selectedVenue.lat,
-          userLng: selectedVenue.lng,
-          venueLat: selectedVenue.lat,
-          venueLng: selectedVenue.lng,
-          rewardAmount: selectedVenue.reward || 2.0
-        })
+      const gps = await getPosition();
+      const data = await api('/api/verify-visit', {
+        venueId: selectedVenue.id,
+        imageBase64: photoPreview,
+        qrPayload: qrCodeText,
+        ...gps
       });
-
-      const data = await response.json();
-      if (!response.ok || !data.success) {
-        setStatusMsg({ type: 'err', text: data.error || 'Verifikácia zlyhala.' });
-      } else {
-        setWallet((prev) => +(prev + data.credited).toFixed(2));
-        setXp((prev) => prev + data.xpEarned);
-        setStatusMsg({
-          type: 'ok',
-          text: `Schválené! +${data.credited.toFixed(2)} € & +${data.xpEarned} XP (${data.message})`
-        });
-        setQrCodeText(`OKP-2026-${Math.floor(10000 + Math.random() * 90000)}-EKASA`);
-      }
-    } catch {
-      // Fallback if opened without backend server
-      const bonus = selectedVenue.reward || 2.0;
-      setWallet((prev) => +(prev + bonus).toFixed(2));
-      setXp((prev) => prev + 150);
+      setWallet(data.wallet);
+      setPendingCash(data.pending);
+      setXp(data.xp);
       setStatusMsg({
         type: 'ok',
-        text: `Offline Demo Overenie: +${bonus.toFixed(2)} € & +150 XP pripísané do peňaženky!`
+        text:
+          data.status === 'verified'
+            ? `Schválené! +${data.credited.toFixed(2)} € & +${data.xpEarned} XP (${data.message})`
+            : `Prijaté. ${data.pendingAmount.toFixed(2)} € čaká na overenie bločku (${data.message})`
       });
+      setQrCodeText('');
+      setPhotoPreview(null);
+    } catch (err) {
+      // Žiadne pripisovanie bez servera – peňaženku mení iba server.
+      setStatusMsg({ type: 'err', text: (err as Error).message });
     } finally {
       setLoading(false);
     }
@@ -90,42 +120,33 @@ export function App() {
       setStatusMsg({ type: 'err', text: 'Zadajte 4-miestny osobný PIN kód.' });
       return;
     }
-    const now = new Date().toLocaleTimeString('sk-SK');
     try {
-      const res = await fetch('/api/stempel', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          pin,
-          action,
-          userLat: selectedVenue.lat,
-          userLng: selectedVenue.lng,
-          venueLat: selectedVenue.lat,
-          venueLng: selectedVenue.lng
-        })
+      const gps = await getPosition();
+      const data = await api('/api/stempel', { venueId: selectedVenue.id, pin, action, ...gps });
+      setLogs(data.logs);
+      setStatusMsg({
+        type: 'ok',
+        text: `${action} zaznamenané o ${new Date(data.entry.timestamp).toLocaleTimeString('sk-SK')} (GPS overené).`
       });
-      const data = await res.json();
-      if (data.success && data.logs) {
-        setLogs(data.logs);
-      }
-    } catch {
-      setLogs((prev) => [
-        { id: String(Date.now()), employeeName: `Personál (PIN ••${pin.slice(-2)})`, timestamp: now, action, gpsVerified: true },
-        ...prev
-      ]);
+    } catch (err) {
+      setStatusMsg({ type: 'err', text: (err as Error).message });
     }
-    setStatusMsg({ type: 'ok', text: `${action} zaznamenané o ${now} (GPS overené < 50 m).` });
     setPin('');
   };
 
-  const handleSuggestVenue = (e: React.FormEvent) => {
+  const handleSuggestVenue = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!suggestedVenue.trim()) return;
-    setStatusMsg({
-      type: 'ok',
-      text: `Ďakujeme! Podnik "${suggestedVenue}" bol odoslaný do databázy. Po schválení získaš 10 € kredit na večeru!`
-    });
-    setSuggestedVenue('');
+    try {
+      await api('/api/venue-tip', { text: suggestedVenue });
+      setStatusMsg({
+        type: 'ok',
+        text: `Ďakujeme! Podnik "${suggestedVenue}" sme prijali. Keď sa stane partnerom, získaš 10 € kredit.`
+      });
+      setSuggestedVenue('');
+    } catch (err) {
+      setStatusMsg({ type: 'err', text: (err as Error).message });
+    }
   };
 
   return (
@@ -160,12 +181,15 @@ export function App() {
             <div>
               <span className="text-[11px] uppercase tracking-wider text-slate-400 block">{t.wallet}</span>
               <span className="text-xl font-extrabold text-teal-400">{wallet.toFixed(2)} €</span>
+              {pendingCash > 0 && (
+                <span className="block text-[10px] text-slate-400">+{pendingCash.toFixed(2)} € čaká na overenie</span>
+              )}
             </div>
             <div className="text-right">
               <span className="text-[11px] uppercase tracking-wider text-slate-400 flex items-center justify-end gap-1">
                 <Award className="w-3.5 h-3.5 text-amber-400" /> Burger Liga
               </span>
-              <span className="text-sm font-bold text-amber-400">{xp} XP • Séria 4 dni 🔥</span>
+              <span className="text-sm font-bold text-amber-400">{xp} XP</span>
             </div>
           </div>
         </header>
@@ -259,7 +283,7 @@ export function App() {
                           </span>
                         </div>
                         <p className="text-xs text-slate-400 mt-0.5">
-                          {venue.category} • {venue.distance}
+                          {venue.category}
                         </p>
                         {venue.happyHourBonus && (
                           <span className="inline-block mt-1.5 text-[10px] font-bold bg-amber-400/20 text-amber-300 px-2 py-0.5 rounded">
@@ -312,7 +336,7 @@ export function App() {
                   />
                 )}
                 <p className="text-[10px] text-slate-400 mt-2">
-                  🛡️ Hardvér-lock: Galéria je blokovaná. Automatické GDPR rozmazanie tvárí.
+                  📷 Fotka slúži iba na overenie návštevy a nezverejňuje sa.
                 </p>
               </div>
 
@@ -325,13 +349,13 @@ export function App() {
                   value={qrCodeText}
                   onChange={(e) => setQrCodeText(e.target.value)}
                   className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-teal-300"
-                  placeholder="Naskenovaný OKP / e-Kasa kód..."
+                  placeholder="Naskenovaný QR kód z bločku (e-Kasa / RKSV)..."
                 />
               </div>
 
               <button
                 onClick={handleVerifySubmit}
-                disabled={loading}
+                disabled={loading || !photoPreview || !qrCodeText.trim()}
                 className="w-full py-3.5 rounded-xl font-black text-sm uppercase tracking-wide bg-gradient-to-r from-amber-400 to-teal-400 text-slate-950 shadow-lg hover:opacity-95 transition disabled:opacity-50"
               >
                 {loading ? 'Overujem cez Gemini AI...' : t.btnVerify}
@@ -378,14 +402,14 @@ export function App() {
 
               <div className="bg-slate-800/40 rounded-xl border border-slate-800 overflow-hidden">
                 <div className="px-3 py-2 bg-slate-950 text-[11px] font-bold text-sky-400 uppercase">
-                  Dnešný log dochádzky (GPS Overené)
+                  Posledné záznamy dochádzky ({selectedVenue.name})
                 </div>
                 <table className="w-full text-left text-xs">
                   <tbody className="divide-y divide-slate-800">
                     {logs.map((l) => (
                       <tr key={l.id}>
                         <td className="p-2.5 font-medium text-slate-200">{l.employeeName}</td>
-                        <td className="p-2.5 font-mono text-slate-400">{l.timestamp}</td>
+                        <td className="p-2.5 font-mono text-slate-400">{new Date(l.timestamp).toLocaleTimeString('sk-SK')}</td>
                         <td
                           className={`p-2.5 font-bold ${
                             l.action === 'KOMMEN' ? 'text-emerald-400' : 'text-rose-400'

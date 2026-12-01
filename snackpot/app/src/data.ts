@@ -8,83 +8,79 @@ export interface Venue {
   reward: number;
   lat: number;
   lng: number;
-  distance: string;
   happyHourBonus?: string;
+  /** Kódy pokladníc e-Kasa (SK), ktoré patria tomuto podniku – vyplní sa pri onboardingu. */
+  ekasaCashRegisterCodes?: string[];
+  /** IČO prevádzkovateľa (SK) – na kontrolu, že bloček je z tohto podniku. */
+  ico?: string;
+  /** Kassen-ID z RKSV (AT) – vyplní sa pri onboardingu. */
+  rksvKassenIds?: string[];
 }
 
+// DEMO DÁTA – vymyslené podniky. Skutočné podniky sem patria až po podpise
+// partnerskej zmluvy (inak by šlo o klamlivé označenie „PARTNER“).
 export const VENUES: Venue[] = [
   {
-    id: 'v-1',
-    name: 'Fabrika The Beer Pub',
+    id: 'demo-1',
+    name: 'Demo Burger Bistro',
     category: 'Burger & Craft Beer',
     isPartner: true,
-    reward: 2.50,
+    reward: 2.5,
     lat: 48.1486,
     lng: 17.1077,
-    distance: '120 m',
-    happyHourBonus: '+50% (14:00–16:30)'
+    happyHourBonus: '+50% (14:00–16:30)',
+    ekasaCashRegisterCodes: ['88812345678900001'],
+    rksvKassenIds: []
   },
   {
-    id: 'v-2',
-    name: 'Urban House',
+    id: 'demo-2',
+    name: 'Demo Coffee House',
     category: 'Bistro & Specialty Coffee',
     isPartner: true,
-    reward: 1.50,
+    reward: 1.5,
     lat: 48.1452,
-    lng: 17.1065,
-    distance: '240 m'
+    lng: 17.1065
   },
   {
-    id: 'v-3',
-    name: 'Meštiansky Pivovar',
+    id: 'demo-3',
+    name: 'Demo Pivovar',
     category: 'Tradičná kuchyňa',
     isPartner: true,
-    reward: 3.00,
+    reward: 3.0,
     lat: 48.1471,
-    lng: 17.1092,
-    distance: '310 m'
+    lng: 17.1092
   },
   {
-    id: 'v-4',
-    name: 'Mondieu Laboratoire',
-    category: 'Raňajky & Dezerty',
+    id: 'demo-4',
+    name: 'Demo Wirtshaus Bad Ischl',
+    category: 'Österreichische Küche',
     isPartner: true,
-    reward: 1.20,
-    lat: 48.1438,
-    lng: 17.1081,
-    distance: '420 m'
+    reward: 2.0,
+    lat: 47.7113,
+    lng: 13.6212,
+    rksvKassenIds: ['DEMO-KASSA-1']
   },
   {
-    id: 'v-5',
-    name: 'Slovak Pub',
-    category: 'Slovenská klasika',
-    isPartner: true,
-    reward: 2.00,
-    lat: 48.1465,
-    lng: 17.1114,
-    distance: '510 m'
-  },
-  {
-    id: 'v-6',
-    name: 'La Pala Pizza',
+    id: 'demo-5',
+    name: 'Demo Pizzeria (nepartner)',
     category: 'Neapolská pizza',
     isPartner: false,
     reward: 0,
     lat: 48.1445,
-    lng: 17.1101,
-    distance: '650 m'
-  },
-  {
-    id: 'v-7',
-    name: 'Bukowski Bar',
-    category: 'Koktaily & Tapas',
-    isPartner: false,
-    reward: 0,
-    lat: 48.1459,
-    lng: 17.1048,
-    distance: '780 m'
+    lng: 17.1101
   }
 ];
+
+/** Vzdialenosť v metroch (Haversine). Používa ju server aj klient. */
+export function distanceMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371e3;
+  const p1 = (lat1 * Math.PI) / 180;
+  const p2 = (lat2 * Math.PI) / 180;
+  const dp = ((lat2 - lat1) * Math.PI) / 180;
+  const dl = ((lon2 - lon1) * Math.PI) / 180;
+  const a = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 export const TRANSLATIONS = {
   sk: {
@@ -94,7 +90,7 @@ export const TRANSLATIONS = {
     tabVerify: 'Overiť',
     tabStempel: 'Dochádzka',
     tabCrowd: 'Tip na podnik',
-    radarTitle: 'Gastro Radar (Bratislava – Staré Mesto)',
+    radarTitle: 'Gastro Radar',
     partnerBadge: 'PARTNER',
     nonPartnerBadge: 'TIP NA MAPU',
     verifyTitle: 'Dvojfázová AI & e-Kasa Verifikácia',
