@@ -1,58 +1,50 @@
-import React, { useEffect, useState } from 'react';
-import { MapPin, Camera, QrCode, Clock, Award, Sparkles, CheckCircle2, AlertCircle, Gift } from 'lucide-react';
-import { VENUES, TRANSLATIONS, Language, Venue } from './data';
+import React, { useEffect, useMemo, useState } from 'react';
+import { MapPin, Camera, QrCode, Clock, Award, Sparkles, CheckCircle2, AlertCircle, User, Store } from 'lucide-react';
+import { VENUES, TRANSLATIONS, Language } from './data';
 import { VenueMap } from './components/VenueMap';
+import { MeTab } from './components/MeTab';
+import { VenueTab } from './components/VenueTab';
+import { api, getPosition, pct, type LiveVenue } from './api';
 
-type Tab = 'radar' | 'verify' | 'stempel' | 'crowd';
+type Tab = 'radar' | 'verify' | 'me' | 'stempel' | 'venue';
 
-/** Anonymné ID zariadenia – server podľa neho vedie peňaženku. */
-function getDeviceId(): string {
-  try {
-    const saved = localStorage.getItem('snackpot-device-id');
-    if (saved) return saved;
-    const id = crypto.randomUUID();
-    localStorage.setItem('snackpot-device-id', id);
-    return id;
-  } catch {
-    return crypto.randomUUID();
+const EXTRA = {
+  sk: {
+    tabMe: 'Ja', tabVenue: 'Podnik', firstVisit: 'prvá návšteva', upTo: 'max', jackpot: 'JACKPOT dnes ×2',
+    rewardLine: (a: string, b: string, m: number) => `Cashback ${a} z účtu · prvá návšteva ${b} · max ${m} €`,
+    approved: (r: number, p: string) => `Schválené! +${r.toFixed(2)} € (${p} z účtu)`,
+    pendingMsg: 'Prijaté – bloček overíme dodatočne, potom pripíšeme cashback.',
+    bonus: 'Bonus', pendingN: (n: number) => `${n}× čaká na overenie`
+  },
+  de: {
+    tabMe: 'Ich', tabVenue: 'Lokal', firstVisit: 'Erstbesuch', upTo: 'max.', jackpot: 'JACKPOT heute ×2',
+    rewardLine: (a: string, b: string, m: number) => `Cashback ${a} vom Beleg · Erstbesuch ${b} · max. ${m} €`,
+    approved: (r: number, p: string) => `Bestätigt! +${r.toFixed(2)} € (${p} vom Beleg)`,
+    pendingMsg: 'Erhalten – der Beleg wird nachträglich geprüft, dann kommt das Cashback.',
+    bonus: 'Bonus', pendingN: (n: number) => `${n}× in Prüfung`
+  },
+  en: {
+    tabMe: 'Me', tabVenue: 'Venue', firstVisit: 'first visit', upTo: 'max', jackpot: 'JACKPOT today ×2',
+    rewardLine: (a: string, b: string, m: number) => `Cashback ${a} of the bill · first visit ${b} · max €${m}`,
+    approved: (r: number, p: string) => `Approved! +€${r.toFixed(2)} (${p} of the bill)`,
+    pendingMsg: 'Received – we will verify the receipt and then add the cashback.',
+    bonus: 'Bonus', pendingN: (n: number) => `${n}× being verified`
   }
-}
-const DEVICE_ID = getDeviceId();
+};
 
-/** Skutočná poloha telefónu (nie súradnice podniku). */
-function getPosition(): Promise<{ userLat: number; userLng: number; accuracy: number }> {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) return reject(new Error('Zariadenie nepodporuje GPS.'));
-    navigator.geolocation.getCurrentPosition(
-      (p) => resolve({ userLat: p.coords.latitude, userLng: p.coords.longitude, accuracy: p.coords.accuracy }),
-      () => reject(new Error('Povoľte prístup k polohe, inak návštevu nevieme overiť.')),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-    );
-  });
-}
-
-// V natívnej aplikácii beží frontend z capacitor://localhost, preto API potrebuje plnú adresu
-// (nastaví sa pri builde: VITE_API_BASE=https://www.snackpot.eu npm run build).
-const API_BASE = import.meta.env.VITE_API_BASE || '';
-
-async function api(path: string, body?: unknown) {
-  const res = await fetch(API_BASE + path, {
-    method: body ? 'POST' : 'GET',
-    headers: { 'Content-Type': 'application/json', 'x-user-id': DEVICE_ID },
-    body: body ? JSON.stringify(body) : undefined
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.success === false) throw new Error(data.error || 'Server je nedostupný. Skúste to neskôr.');
-  return data;
-}
+/** Kým sa nenačíta server, zobrazíme statické dáta bez živých informácií. */
+const STATIC_VENUES: LiveVenue[] = VENUES.map((v) => ({ ...v, happyHours: v.happyHours ?? [], happyHourNow: null, jackpot: false }));
 
 export function App() {
   const [lang, setLang] = useState<Language>('sk');
   const [activeTab, setActiveTab] = useState<Tab>('radar');
   const [wallet, setWallet] = useState<number>(0);
   const [pendingCash, setPendingCash] = useState<number>(0);
+  const [pendingCount, setPendingCount] = useState<number>(0);
   const [xp, setXp] = useState<number>(0);
-  const [selectedVenue, setSelectedVenue] = useState<Venue>(VENUES[0]);
+  const [venues, setVenues] = useState<LiveVenue[]>(STATIC_VENUES);
+  const [selectedId, setSelectedId] = useState<string>(VENUES[0].id);
+  const selectedVenue = useMemo(() => venues.find((v) => v.id === selectedId) ?? venues[0], [venues, selectedId]);
 
   // Verify states
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -64,19 +56,23 @@ export function App() {
   const [pin, setPin] = useState<string>('');
   const [logs, setLogs] = useState<{ id: string; employeeName: string; timestamp: string; action: string }[]>([]);
 
-  // Crowdsourcing state
-  const [suggestedVenue, setSuggestedVenue] = useState<string>('');
-
   const t = TRANSLATIONS[lang];
+  const x = EXTRA[lang];
 
-  // Stav peňaženky vždy zo servera
-  useEffect(() => {
+  const refreshMe = () =>
     api('/api/me')
-      .then((d) => { setWallet(d.wallet); setPendingCash(d.pending); setXp(d.xp); })
+      .then((d) => { setWallet(d.wallet); setPendingCash(d.pending); setPendingCount(d.pendingCount); setXp(d.xp); })
       .catch(() => {});
+
+  // Stav peňaženky a podnikov vždy zo servera
+  useEffect(() => {
+    refreshMe();
+    api('/api/venues').then((d) => setVenues(d.venues)).catch(() => {});
+    // QR stojan na stole otvorí appku rovno s vybraným podnikom
+    const fromStand = new URLSearchParams(location.search).get('venue');
+    if (fromStand) { setSelectedId(fromStand); setActiveTab('verify'); }
   }, []);
 
-  // GDPR Face-Blurring / Canvas compression simulation before upload
   const handleCapturePhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -102,15 +98,16 @@ export function App() {
       setWallet(data.wallet);
       setPendingCash(data.pending);
       setXp(data.xp);
+      const bonusText = (data.bonuses ?? [])
+        .map((b: { amount: number; note: string }) => ` · ${x.bonus}: ${b.note} +${b.amount.toFixed(2)} €`)
+        .join('');
       setStatusMsg({
         type: 'ok',
-        text:
-          data.status === 'verified'
-            ? `Schválené! +${data.credited.toFixed(2)} € & +${data.xpEarned} XP (${data.message})`
-            : `Prijaté. ${data.pendingAmount.toFixed(2)} € čaká na overenie bločku (${data.message})`
+        text: (data.status === 'verified' ? x.approved(data.credited, pct(data.percent)) : x.pendingMsg) + bonusText
       });
       setQrCodeText('');
       setPhotoPreview(null);
+      refreshMe();
     } catch (err) {
       // Žiadne pripisovanie bez servera – peňaženku mení iba server.
       setStatusMsg({ type: 'err', text: (err as Error).message });
@@ -138,19 +135,16 @@ export function App() {
     setPin('');
   };
 
-  const handleSuggestVenue = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!suggestedVenue.trim()) return;
-    try {
-      await api('/api/venue-tip', { text: suggestedVenue });
-      setStatusMsg({
-        type: 'ok',
-        text: `Ďakujeme! Podnik "${suggestedVenue}" sme prijali. Keď sa stane partnerom, získaš 10 € kredit.`
-      });
-      setSuggestedVenue('');
-    } catch (err) {
-      setStatusMsg({ type: 'err', text: (err as Error).message });
-    }
+  const tabs: { id: Tab; label: string; icon: React.ReactNode; color: string }[] = [
+    { id: 'radar', label: t.tabRadar, icon: <MapPin className="w-4 h-4" />, color: 'amber' },
+    { id: 'verify', label: t.tabVerify, icon: <Camera className="w-4 h-4" />, color: 'teal' },
+    { id: 'me', label: x.tabMe, icon: <User className="w-4 h-4" />, color: 'purple' },
+    { id: 'stempel', label: t.tabStempel, icon: <Clock className="w-4 h-4" />, color: 'sky' },
+    { id: 'venue', label: x.tabVenue, icon: <Store className="w-4 h-4" />, color: 'sky' }
+  ];
+  const activeColor: Record<string, string> = {
+    amber: 'border-amber-400 text-amber-400', teal: 'border-teal-400 text-teal-400',
+    purple: 'border-purple-400 text-purple-400', sky: 'border-sky-400 text-sky-400'
   };
 
   return (
@@ -160,9 +154,7 @@ export function App() {
         <header className="bg-gradient-to-r from-teal-900 via-emerald-900 to-slate-900 p-4 border-b border-teal-500/30">
           <div className="flex justify-between items-center">
             <div>
-              <h1 className="text-xl font-black tracking-tight text-amber-400 flex items-center gap-1.5">
-                👑 SNACKPOT
-              </h1>
+              <h1 className="text-xl font-black tracking-tight text-amber-400 flex items-center gap-1.5">👑 SNACKPOT</h1>
               <p className="text-[11px] text-teal-200 font-medium">{t.subtitle}</p>
             </div>
             <div className="flex gap-1">
@@ -185,13 +177,15 @@ export function App() {
             <div>
               <span className="text-[11px] uppercase tracking-wider text-slate-400 block">{t.wallet}</span>
               <span className="text-xl font-extrabold text-teal-400">{wallet.toFixed(2)} €</span>
-              {pendingCash > 0 && (
-                <span className="block text-[10px] text-slate-400">+{pendingCash.toFixed(2)} € čaká na overenie</span>
+              {(pendingCash > 0 || pendingCount > 0) && (
+                <span className="block text-[10px] text-slate-400">
+                  {pendingCash > 0 ? `+${pendingCash.toFixed(2)} € · ` : ''}{x.pendingN(pendingCount)}
+                </span>
               )}
             </div>
             <div className="text-right">
               <span className="text-[11px] uppercase tracking-wider text-slate-400 flex items-center justify-end gap-1">
-                <Award className="w-3.5 h-3.5 text-amber-400" /> Burger Liga
+                <Award className="w-3.5 h-3.5 text-amber-400" /> XP
               </span>
               <span className="text-sm font-bold text-amber-400">{xp} XP</span>
             </div>
@@ -199,43 +193,19 @@ export function App() {
         </header>
 
         {/* Navigation */}
-        <nav className="grid grid-cols-4 bg-slate-950 border-b border-slate-800 text-xs font-bold">
-          <button
-            onClick={() => { setActiveTab('radar'); setStatusMsg(null); }}
-            className={`py-3 flex flex-col items-center gap-1 border-b-2 transition ${
-              activeTab === 'radar' ? 'border-amber-400 text-amber-400 bg-slate-900/60' : 'border-transparent text-slate-400'
-            }`}
-          >
-            <MapPin className="w-4 h-4" />
-            {t.tabRadar}
-          </button>
-          <button
-            onClick={() => { setActiveTab('verify'); setStatusMsg(null); }}
-            className={`py-3 flex flex-col items-center gap-1 border-b-2 transition ${
-              activeTab === 'verify' ? 'border-teal-400 text-teal-400 bg-slate-900/60' : 'border-transparent text-slate-400'
-            }`}
-          >
-            <Camera className="w-4 h-4" />
-            {t.tabVerify}
-          </button>
-          <button
-            onClick={() => { setActiveTab('stempel'); setStatusMsg(null); }}
-            className={`py-3 flex flex-col items-center gap-1 border-b-2 transition ${
-              activeTab === 'stempel' ? 'border-sky-400 text-sky-400 bg-slate-900/60' : 'border-transparent text-slate-400'
-            }`}
-          >
-            <Clock className="w-4 h-4" />
-            {t.tabStempel}
-          </button>
-          <button
-            onClick={() => { setActiveTab('crowd'); setStatusMsg(null); }}
-            className={`py-3 flex flex-col items-center gap-1 border-b-2 transition ${
-              activeTab === 'crowd' ? 'border-purple-400 text-purple-400 bg-slate-900/60' : 'border-transparent text-slate-400'
-            }`}
-          >
-            <Gift className="w-4 h-4" />
-            {t.tabCrowd}
-          </button>
+        <nav className="grid grid-cols-5 bg-slate-950 border-b border-slate-800 text-[11px] font-bold">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => { setActiveTab(tab.id); setStatusMsg(null); }}
+              className={`py-3 flex flex-col items-center gap-1 border-b-2 transition ${
+                activeTab === tab.id ? `${activeColor[tab.color]} bg-slate-900/60` : 'border-transparent text-slate-400'
+              }`}
+            >
+              {tab.icon}
+              {tab.label}
+            </button>
+          ))}
         </nav>
 
         {/* Status Toast */}
@@ -263,14 +233,14 @@ export function App() {
               <h2 className="text-sm font-bold text-slate-200 mb-2 flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-amber-400" /> {t.radarTitle}
               </h2>
-              <VenueMap venues={VENUES} selectedVenue={selectedVenue} onSelectVenue={setSelectedVenue} />
+              <VenueMap venues={venues} selectedVenue={selectedVenue} onSelectVenue={(v) => setSelectedId(v.id)} />
 
               <div className="space-y-2.5">
-                {VENUES.map((venue) => (
+                {venues.map((venue) => (
                   <div
                     key={venue.id}
                     onClick={() => {
-                      setSelectedVenue(venue);
+                      setSelectedId(venue.id);
                       if (venue.isPartner) setActiveTab('verify');
                     }}
                     className={`p-3.5 rounded-xl border transition cursor-pointer ${
@@ -281,24 +251,30 @@ export function App() {
                   >
                     <div className="flex justify-between items-start">
                       <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-sm text-white">
-                            {venue.isPartner ? '👑' : '⚪'} {venue.name}
+                        <span className="font-bold text-sm text-white">
+                          {venue.isPartner ? '👑' : '⚪'} {venue.name}
+                        </span>
+                        <p className="text-xs text-slate-400 mt-0.5">{venue.category}</p>
+                        {venue.isPartner && (
+                          <p className="text-[10px] text-teal-300 mt-0.5">
+                            {pct(venue.newGuestPercent)} {x.firstVisit} · {x.upTo} {venue.maxCashback} €
+                          </p>
+                        )}
+                        {venue.happyHourNow && (
+                          <span className="inline-block mt-1.5 mr-1 text-[10px] font-bold bg-amber-400/20 text-amber-300 px-2 py-0.5 rounded">
+                            ⚡ Happy Hour ×{venue.happyHourNow.multiplier} → {venue.happyHourNow.until}
                           </span>
-                        </div>
-                        <p className="text-xs text-slate-400 mt-0.5">
-                          {venue.category}
-                        </p>
-                        {venue.happyHourBonus && (
-                          <span className="inline-block mt-1.5 text-[10px] font-bold bg-amber-400/20 text-amber-300 px-2 py-0.5 rounded">
-                            ⚡ Happy Hour {venue.happyHourBonus}
+                        )}
+                        {venue.jackpot && (
+                          <span className="inline-block mt-1.5 text-[10px] font-black bg-fuchsia-500/25 text-fuchsia-200 px-2 py-0.5 rounded">
+                            🎰 {x.jackpot}
                           </span>
                         )}
                       </div>
                       <div className="text-right">
                         {venue.isPartner ? (
                           <span className="inline-block bg-amber-400 text-slate-950 font-black text-xs px-2.5 py-1 rounded-lg">
-                            +{venue.reward.toFixed(2)} €
+                            {pct(venue.cashbackPercent * (venue.happyHourNow?.multiplier ?? 1))}
                           </span>
                         ) : (
                           <span className="text-[10px] uppercase font-semibold text-slate-500 border border-slate-700 px-2 py-0.5 rounded">
@@ -319,8 +295,12 @@ export function App() {
                 <div className="text-xs text-amber-400 font-bold uppercase">Vybraný podnik</div>
                 <div className="text-base font-extrabold text-white mt-0.5">{selectedVenue.name}</div>
                 <div className="text-xs text-teal-400 font-semibold">
-                  Odmena za návštevu: +{(selectedVenue.reward || 2.0).toFixed(2)} € + 150 XP
+                  {x.rewardLine(pct(selectedVenue.cashbackPercent), pct(selectedVenue.newGuestPercent), selectedVenue.maxCashback)}
                 </div>
+                {selectedVenue.happyHourNow && (
+                  <div className="text-xs text-amber-300 font-bold mt-1">⚡ Happy Hour ×{selectedVenue.happyHourNow.multiplier}</div>
+                )}
+                {selectedVenue.jackpot && <div className="text-xs text-fuchsia-300 font-black mt-1">🎰 {x.jackpot}</div>}
               </div>
 
               <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-700">
@@ -333,15 +313,9 @@ export function App() {
                   className="block w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-teal-500 file:text-slate-950 hover:file:bg-teal-400 cursor-pointer"
                 />
                 {photoPreview && (
-                  <img
-                    src={photoPreview}
-                    alt="Náhľad jedla"
-                    className="mt-3 w-full h-36 object-cover rounded-lg border border-slate-600"
-                  />
+                  <img src={photoPreview} alt="Náhľad jedla" className="mt-3 w-full h-36 object-cover rounded-lg border border-slate-600" />
                 )}
-                <p className="text-[10px] text-slate-400 mt-2">
-                  📷 Fotka slúži iba na overenie návštevy a nezverejňuje sa.
-                </p>
+                <p className="text-[10px] text-slate-400 mt-2">📷 Fotka slúži iba na overenie návštevy a nezverejňuje sa.</p>
               </div>
 
               <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-700">
@@ -359,26 +333,24 @@ export function App() {
 
               <button
                 onClick={handleVerifySubmit}
-                disabled={loading || !photoPreview || !qrCodeText.trim()}
+                disabled={loading || !photoPreview || !qrCodeText.trim() || !selectedVenue.isPartner}
                 className="w-full py-3.5 rounded-xl font-black text-sm uppercase tracking-wide bg-gradient-to-r from-amber-400 to-teal-400 text-slate-950 shadow-lg hover:opacity-95 transition disabled:opacity-50"
               >
-                {loading ? 'Overujem cez Gemini AI...' : t.btnVerify}
+                {loading ? '…' : t.btnVerify}
               </button>
             </div>
           )}
+
+          {activeTab === 'me' && <MeTab lang={lang} onStatus={setStatusMsg} />}
 
           {activeTab === 'stempel' && (
             <div className="space-y-4">
               <div className="bg-slate-800/70 p-4 rounded-xl border border-sky-500/30 text-center">
                 <h2 className="text-sm font-extrabold text-sky-400 uppercase">{t.stempelTitle}</h2>
                 <p className="text-xs text-slate-400 mt-1">{t.stempelDesc}</p>
+                <p className="text-xs text-white font-bold mt-2">{selectedVenue.name}</p>
 
-                <div className="my-4 mx-auto w-28 h-28 bg-white rounded-xl border-4 border-sky-400 flex flex-col items-center justify-center text-slate-950">
-                  <QrCode className="w-12 h-12" />
-                  <span className="text-[9px] font-black mt-1">QR-CODE GASTRO</span>
-                </div>
-
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">{t.pinLabel}</label>
+                <label className="block text-xs font-semibold text-slate-300 mt-4 mb-1.5">{t.pinLabel}</label>
                 <input
                   type="password"
                   maxLength={4}
@@ -389,65 +361,37 @@ export function App() {
                 />
 
                 <div className="grid grid-cols-2 gap-2.5 mt-4">
-                  <button
-                    onClick={() => handleStempel('KOMMEN')}
-                    className="py-2.5 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs uppercase hover:bg-emerald-400 transition"
-                  >
+                  <button onClick={() => handleStempel('KOMMEN')} className="py-2.5 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs uppercase hover:bg-emerald-400 transition">
                     {t.btnKommen}
                   </button>
-                  <button
-                    onClick={() => handleStempel('GEHT')}
-                    className="py-2.5 rounded-lg bg-rose-600 text-white font-black text-xs uppercase hover:bg-rose-500 transition"
-                  >
+                  <button onClick={() => handleStempel('GEHT')} className="py-2.5 rounded-lg bg-rose-600 text-white font-black text-xs uppercase hover:bg-rose-500 transition">
                     {t.btnGeht}
                   </button>
                 </div>
               </div>
 
-              <div className="bg-slate-800/40 rounded-xl border border-slate-800 overflow-hidden">
-                <div className="px-3 py-2 bg-slate-950 text-[11px] font-bold text-sky-400 uppercase">
-                  Posledné záznamy dochádzky ({selectedVenue.name})
+              {logs.length > 0 && (
+                <div className="bg-slate-800/40 rounded-xl border border-slate-800 overflow-hidden">
+                  <div className="px-3 py-2 bg-slate-950 text-[11px] font-bold text-sky-400 uppercase">
+                    Posledné záznamy dochádzky ({selectedVenue.name})
+                  </div>
+                  <table className="w-full text-left text-xs">
+                    <tbody className="divide-y divide-slate-800">
+                      {logs.map((l) => (
+                        <tr key={l.id}>
+                          <td className="p-2.5 font-medium text-slate-200">{l.employeeName}</td>
+                          <td className="p-2.5 font-mono text-slate-400">{new Date(l.timestamp).toLocaleTimeString('sk-SK')}</td>
+                          <td className={`p-2.5 font-bold ${l.action === 'KOMMEN' ? 'text-emerald-400' : 'text-rose-400'}`}>{l.action}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-                <table className="w-full text-left text-xs">
-                  <tbody className="divide-y divide-slate-800">
-                    {logs.map((l) => (
-                      <tr key={l.id}>
-                        <td className="p-2.5 font-medium text-slate-200">{l.employeeName}</td>
-                        <td className="p-2.5 font-mono text-slate-400">{new Date(l.timestamp).toLocaleTimeString('sk-SK')}</td>
-                        <td
-                          className={`p-2.5 font-bold ${
-                            l.action === 'KOMMEN' ? 'text-emerald-400' : 'text-rose-400'
-                          }`}
-                        >
-                          {l.action}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              )}
             </div>
           )}
 
-          {activeTab === 'crowd' && (
-            <form onSubmit={handleSuggestVenue} className="bg-slate-800/60 p-4 rounded-xl border border-purple-500/30 space-y-3">
-              <h2 className="text-base font-extrabold text-amber-400">{t.crowdTitle}</h2>
-              <p className="text-xs text-slate-300 leading-relaxed">{t.crowdDesc}</p>
-              <input
-                type="text"
-                value={suggestedVenue}
-                onChange={(e) => setSuggestedVenue(e.target.value)}
-                placeholder="Názov podniku a mesto (napr. Bistro St. Germain, BA)..."
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-xs text-white"
-              />
-              <button
-                type="submit"
-                className="w-full py-3 rounded-xl bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wide hover:bg-amber-300 transition"
-              >
-                {t.crowdBtn}
-              </button>
-            </form>
-          )}
+          {activeTab === 'venue' && <VenueTab lang={lang} venue={selectedVenue} onStatus={setStatusMsg} />}
         </main>
       </div>
     </div>

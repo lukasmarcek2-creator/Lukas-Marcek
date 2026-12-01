@@ -1,0 +1,51 @@
+import type { HappyHour, Venue } from './data';
+
+/** Anonymné ID zariadenia – server podľa neho vedie peňaženku. */
+function getDeviceId(): string {
+  try {
+    const saved = localStorage.getItem('snackpot-device-id');
+    if (saved) return saved;
+    const id = crypto.randomUUID();
+    localStorage.setItem('snackpot-device-id', id);
+    return id;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+export const DEVICE_ID = getDeviceId();
+
+/** Skutočná poloha telefónu (nie súradnice podniku). */
+export function getPosition(): Promise<{ userLat: number; userLng: number; accuracy: number }> {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error('Zariadenie nepodporuje GPS.'));
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ userLat: p.coords.latitude, userLng: p.coords.longitude, accuracy: p.coords.accuracy }),
+      () => reject(new Error('Povoľte prístup k polohe, inak návštevu nevieme overiť.')),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  });
+}
+
+// V natívnej aplikácii beží frontend z capacitor://localhost, preto API potrebuje plnú adresu
+// (nastaví sa pri builde: VITE_API_BASE=https://www.snackpot.eu npm run build).
+export const API_BASE = import.meta.env.VITE_API_BASE || '';
+
+export async function api(path: string, body?: unknown, headers: Record<string, string> = {}) {
+  const res = await fetch(API_BASE + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json', 'x-user-id': DEVICE_ID, ...headers },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success === false) throw new Error(data.error || 'Server je nedostupný. Skúste to neskôr.');
+  return data;
+}
+
+/** Podnik tak, ako ho posiela server – s aktuálnou happy hour a jackpotom. */
+export interface LiveVenue extends Venue {
+  happyHours: HappyHour[];
+  happyHourNow: { multiplier: number; until: string } | null;
+  jackpot: boolean;
+}
+
+export const pct = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)} %`;

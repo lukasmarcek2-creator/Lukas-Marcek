@@ -3,6 +3,8 @@
 // Firestore / Postgres (rovnaké funkcie, iná implementácia).
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
+import { BONUS, FEE_PER_VISIT, isNextWeek, localTime, referralCodeFor, type HappyHourOverride } from './rewards';
 
 export interface Visit {
   id: string;
@@ -11,8 +13,21 @@ export interface Visit {
   receiptHash: string;
   amount?: number;
   reward: number;
+  venueCost: number;
+  snackpotCost: number;
+  isNewGuest: boolean;
+  happyHour: boolean;
+  jackpot: boolean;
   status: 'verified' | 'pending' | 'rejected';
   reason: string;
+  createdAt: string;
+}
+
+export interface Bonus {
+  userId: string;
+  type: 'referral' | 'streak' | 'discovery';
+  amount: number;
+  note: string;
   createdAt: string;
 }
 
@@ -32,16 +47,39 @@ export interface Staff {
   salt: string;
 }
 
+export interface User {
+  wallet: number;
+  pending: number;
+  xp: number;
+  createdAt: string;
+  referralCode: string;
+  referredBy?: string; // userId pozývateľa
+  referralRewarded?: boolean;
+  streakWeeks: number;
+  lastStreakWeek?: string;
+  venuesVisited: string[];
+  discoveryRewarded: number[];
+}
+
 interface Db {
-  users: Record<string, { wallet: number; pending: number; xp: number; createdAt: string }>;
+  users: Record<string, User>;
   receiptHashes: Record<string, string>; // hash → visitId
   visits: Visit[];
+  bonuses: Bonus[];
   stempelLogs: StempelLog[];
   staff: Staff[];
   venueTips: { userId: string; text: string; createdAt: string }[];
+  managers: { venueId: string; tokenHash: string }[];
+  happyHourOverrides: Record<string, HappyHourOverride>;
 }
 
-const empty = (): Db => ({ users: {}, receiptHashes: {}, visits: [], stempelLogs: [], staff: [], venueTips: [] });
+const empty = (): Db => ({
+  users: {}, receiptHashes: {}, visits: [], bonuses: [], stempelLogs: [], staff: [],
+  venueTips: [], managers: [], happyHourOverrides: {}
+});
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 
 export class Store {
   private db: Db;
@@ -57,42 +95,122 @@ export class Store {
     fs.renameSync(tmp, this.file);
   }
 
-  user(id: string) {
+  user(id: string): User {
     if (!this.db.users[id]) {
-      this.db.users[id] = { wallet: 0, pending: 0, xp: 0, createdAt: new Date().toISOString() };
+      this.db.users[id] = {
+        wallet: 0, pending: 0, xp: 0, createdAt: new Date().toISOString(),
+        referralCode: referralCodeFor(id), streakWeeks: 0, venuesVisited: [], discoveryRewarded: []
+      };
       this.save();
     }
-    return this.db.users[id];
+    const u = this.db.users[id];
+    // doplnenie polí pre používateľov zo staršej verzie dát
+    u.referralCode ??= referralCodeFor(id);
+    u.streakWeeks ??= 0;
+    u.venuesVisited ??= [];
+    u.discoveryRewarded ??= [];
+    return u;
   }
 
   isReceiptUsed(hash: string) {
     return Boolean(this.db.receiptHashes[hash]);
   }
 
-  recordVisit(v: Visit) {
-    // Zamietnuté pokusy blok neblokujú (dá sa skúsiť znova v správnom podniku).
+  /** Prvá návšteva hosťa v podniku (zamietnuté pokusy sa nerátajú). */
+  isNewGuest(userId: string, venueId: string) {
+    return !this.db.visits.some((v) => v.userId === userId && v.venueId === venueId && v.status !== 'rejected');
+  }
+
+  // --- pozvanie kamaráta ---------------------------------------------------------
+
+  /** Nový používateľ zadá kód kamaráta – len raz a len pred prvou overenou návštevou. */
+  applyReferral(userId: string, code: string): string | null {
+    const u = this.user(userId);
+    if (u.referredBy) return 'Kód kamaráta ste už zadali.';
+    if (this.db.visits.some((v) => v.userId === userId && v.status === 'verified')) {
+      return 'Kód sa dá zadať len pred prvou návštevou.';
+    }
+    const inviterId = Object.keys(this.db.users).find((id) => this.db.users[id].referralCode === code.trim().toUpperCase());
+    if (!inviterId) return 'Neplatný kód.';
+    if (inviterId === userId) return 'Vlastný kód sa použiť nedá.';
+    u.referredBy = inviterId;
+    this.save();
+    return null;
+  }
+
+  // --- návštevy --------------------------------------------------------------------
+
+  /** Zapíše návštevu; pri overenej pripíše cashback a bonusy. Vráti udelené bonusy. */
+  recordVisit(v: Visit, now = new Date()): Bonus[] {
     if (v.status !== 'rejected') this.db.receiptHashes[v.receiptHash] = v.id;
     this.db.visits.push(v);
     const u = this.user(v.userId);
-    if (v.status === 'verified') {
-      u.wallet = +(u.wallet + v.reward).toFixed(2);
-      u.xp += 150;
-    } else if (v.status === 'pending') {
-      u.pending = +(u.pending + v.reward).toFixed(2);
-    }
+    let bonuses: Bonus[] = [];
+    if (v.status === 'verified') bonuses = this.credit(v, now);
+    else if (v.status === 'pending') u.pending = round2(u.pending + v.reward);
     this.save();
+    return bonuses;
   }
 
-  /** Admin: potvrdí alebo zamietne čakajúcu návštevu. */
-  resolvePending(visitId: string, approve: boolean, note = '') {
+  private addBonus(userId: string, type: Bonus['type'], amount: number, note: string, now: Date): Bonus {
+    const b = { userId, type, amount, note, createdAt: now.toISOString() };
+    this.db.bonuses.push(b);
+    const u = this.user(userId);
+    u.wallet = round2(u.wallet + amount);
+    return b;
+  }
+
+  private credit(v: Visit, now: Date): Bonus[] {
+    const u = this.user(v.userId);
+    const out: Bonus[] = [];
+    u.wallet = round2(u.wallet + v.reward);
+    u.xp += 150;
+
+    // séria – aspoň 1 overená návšteva každý týždeň
+    const week = localTime(now).weekKey;
+    if (u.lastStreakWeek !== week) {
+      u.streakWeeks = u.lastStreakWeek && isNextWeek(u.lastStreakWeek, week) ? u.streakWeeks + 1 : 1;
+      u.lastStreakWeek = week;
+      if (u.streakWeeks % BONUS.streakEveryWeeks === 0) {
+        out.push(this.addBonus(v.userId, 'streak', BONUS.streak, `Séria ${u.streakWeeks} týždňov`, now));
+      }
+    }
+
+    // objavovanie – počet rôznych podnikov
+    if (!u.venuesVisited.includes(v.venueId)) {
+      u.venuesVisited.push(v.venueId);
+      const n = u.venuesVisited.length;
+      if (BONUS.discovery[n] && !u.discoveryRewarded.includes(n)) {
+        u.discoveryRewarded.push(n);
+        out.push(this.addBonus(v.userId, 'discovery', BONUS.discovery[n], `${n} objavených podnikov`, now));
+      }
+    }
+
+    // kamarát – bonus obom po prvej overenej návšteve pozvaného
+    if (u.referredBy && !u.referralRewarded) {
+      u.referralRewarded = true;
+      out.push(this.addBonus(v.userId, 'referral', BONUS.referral, 'Bonus za pozvanie', now));
+      out.push(this.addBonus(u.referredBy, 'referral', BONUS.referral, 'Kamarát prišiel na prvú návštevu', now));
+    }
+    return out;
+  }
+
+  /** Admin: potvrdí (prípadne doplní sumu a odmenu) alebo zamietne čakajúcu návštevu. */
+  resolvePending(
+    visitId: string,
+    approve: boolean,
+    note = '',
+    recompute?: (amount: number, v: Visit) => Pick<Visit, 'reward' | 'venueCost' | 'snackpotCost'>,
+    amount?: number
+  ) {
     const v = this.db.visits.find((x) => x.id === visitId && x.status === 'pending');
     if (!v) return null;
     const u = this.user(v.userId);
-    u.pending = +(u.pending - v.reward).toFixed(2);
+    u.pending = round2(u.pending - v.reward);
     if (approve) {
+      if (typeof amount === 'number' && recompute) Object.assign(v, { amount }, recompute(amount, v));
       v.status = 'verified';
-      u.wallet = +(u.wallet + v.reward).toFixed(2);
-      u.xp += 150;
+      this.credit(v, new Date());
     } else {
       v.status = 'rejected';
       delete this.db.receiptHashes[v.receiptHash];
@@ -109,6 +227,74 @@ export class Store {
   visitsSince(userId: string, sinceMs: number) {
     return this.db.visits.filter((v) => v.userId === userId && v.status !== 'rejected' && Date.parse(v.createdAt) >= sinceMs);
   }
+
+  /** Štatistika pre zdieľateľnú kartu „Môj mesiac“. */
+  monthSummary(userId: string, now = new Date()) {
+    const month = localTime(now).dateKey.slice(0, 7);
+    const inMonth = (iso: string) => localTime(new Date(iso)).dateKey.startsWith(month);
+    const visits = this.db.visits.filter((v) => v.userId === userId && v.status === 'verified' && inMonth(v.createdAt));
+    const bonuses = this.db.bonuses.filter((b) => b.userId === userId && inMonth(b.createdAt));
+    return {
+      month,
+      visits: visits.length,
+      venues: new Set(visits.map((v) => v.venueId)).size,
+      cashback: round2(visits.reduce((s, v) => s + v.reward, 0)),
+      bonuses: round2(bonuses.reduce((s, b) => s + b.amount, 0)),
+      streakWeeks: this.user(userId).streakWeeks
+    };
+  }
+
+  // --- podnik: dashboard a happy hour ---------------------------------------------
+
+  createManagerToken(venueId: string): string {
+    const token = crypto.randomBytes(24).toString('base64url');
+    this.db.managers.push({ venueId, tokenHash: sha256(token) });
+    this.save();
+    return token;
+  }
+
+  isManager(venueId: string, token: string) {
+    const h = sha256(token);
+    return this.db.managers.some((m) => m.venueId === venueId && m.tokenHash === h);
+  }
+
+  happyHourOverride(venueId: string): HappyHourOverride | null {
+    return this.db.happyHourOverrides[venueId] ?? null;
+  }
+
+  setHappyHourOverride(venueId: string, o: HappyHourOverride | null) {
+    if (o) this.db.happyHourOverrides[venueId] = o;
+    else delete this.db.happyHourOverrides[venueId];
+    this.save();
+  }
+
+  /** Čo Snackpot priniesol podniku za posledných `days` dní. */
+  venueStats(venueId: string, days = 30, now = new Date()) {
+    const since = now.getTime() - days * 864e5;
+    const visits = this.db.visits.filter(
+      (v) => v.venueId === venueId && v.status === 'verified' && Date.parse(v.createdAt) >= since
+    );
+    const byHour = Array(24).fill(0);
+    for (const v of visits) byHour[localTime(new Date(v.createdAt)).hour]++;
+    const revenue = round2(visits.reduce((s, v) => s + (v.amount ?? 0), 0));
+    const cashbackCost = round2(visits.reduce((s, v) => s + v.venueCost, 0));
+    const fees = round2(visits.length * FEE_PER_VISIT);
+    return {
+      days,
+      visits: visits.length,
+      newGuests: visits.filter((v) => v.isNewGuest).length,
+      returningGuests: visits.filter((v) => !v.isNewGuest).length,
+      uniqueGuests: new Set(visits.map((v) => v.userId)).size,
+      happyHourVisits: visits.filter((v) => v.happyHour).length,
+      revenue,
+      cashbackCost,
+      fees,
+      costShare: revenue > 0 ? round2(((cashbackCost + fees) / revenue) * 100) : 0,
+      byHour
+    };
+  }
+
+  // --- personál, tipy ---------------------------------------------------------------
 
   staffFor(venueId: string) {
     return this.db.staff.filter((s) => s.venueId === venueId);

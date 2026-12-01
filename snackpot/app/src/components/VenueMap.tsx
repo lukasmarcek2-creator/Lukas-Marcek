@@ -43,7 +43,7 @@ export const VenueMap: React.FC<VenueMapProps> = ({ venues, selectedVenue, onSel
 
       const marker = window.L.marker([venue.lat, venue.lng], { icon }).addTo(map);
       marker.bindPopup(
-        `<b>${venue.name}</b><br/>${venue.isPartner ? `Cashback: +${venue.reward.toFixed(2)} €` : 'Nepartner'}`
+        `<b>${venue.name}</b><br/>${venue.isPartner ? `Cashback ${venue.cashbackPercent} % (1. návšteva ${venue.newGuestPercent} %)` : 'Nepartner'}`
       );
       marker.on('click', () => onSelectVenue(venue));
     });

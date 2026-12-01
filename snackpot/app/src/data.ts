@@ -1,14 +1,29 @@
 export type Language = 'sk' | 'de' | 'en';
 
+export interface HappyHour {
+  /** Dni v týždni 1 = pondelok … 7 = nedeľa */
+  days: number[];
+  from: string; // "14:00"
+  to: string; // "16:30"
+  /** Násobok percenta cashbacku, napr. 1.5 = +50 % */
+  multiplier: number;
+}
+
 export interface Venue {
   id: string;
   name: string;
   category: string;
   isPartner: boolean;
-  reward: number;
   lat: number;
   lng: number;
-  happyHourBonus?: string;
+  /** Cashback v % z účtu pre vracajúceho sa hosťa */
+  cashbackPercent: number;
+  /** Vyššie % pri prvej návšteve hosťa v tomto podniku (noví hostia sú to, za čo podnik platí najradšej) */
+  newGuestPercent: number;
+  /** Strop cashbacku za jednu návštevu v € – podnik nikdy nezaplatí viac */
+  maxCashback: number;
+  /** Pravidelné happy hours v slabých hodinách */
+  happyHours?: HappyHour[];
   /** Kódy pokladníc e-Kasa (SK), ktoré patria tomuto podniku – vyplní sa pri onboardingu. */
   ekasaCashRegisterCodes?: string[];
   /** IČO prevádzkovateľa (SK) – na kontrolu, že bloček je z tohto podniku. */
@@ -16,6 +31,8 @@ export interface Venue {
   /** Kassen-ID z RKSV (AT) – vyplní sa pri onboardingu. */
   rksvKassenIds?: string[];
 }
+
+const WEEKDAYS = [1, 2, 3, 4, 5];
 
 // DEMO DÁTA – vymyslené podniky. Skutočné podniky sem patria až po podpise
 // partnerskej zmluvy (inak by šlo o klamlivé označenie „PARTNER“).
@@ -25,10 +42,12 @@ export const VENUES: Venue[] = [
     name: 'Demo Burger Bistro',
     category: 'Burger & Craft Beer',
     isPartner: true,
-    reward: 2.5,
+    cashbackPercent: 5,
+    newGuestPercent: 10,
+    maxCashback: 5,
     lat: 48.1486,
     lng: 17.1077,
-    happyHourBonus: '+50% (14:00–16:30)',
+    happyHours: [{ days: WEEKDAYS, from: '14:00', to: '16:30', multiplier: 1.5 }],
     ekasaCashRegisterCodes: ['88812345678900001'],
     rksvKassenIds: []
   },
@@ -37,7 +56,9 @@ export const VENUES: Venue[] = [
     name: 'Demo Coffee House',
     category: 'Bistro & Specialty Coffee',
     isPartner: true,
-    reward: 1.5,
+    cashbackPercent: 6,
+    newGuestPercent: 12,
+    maxCashback: 3,
     lat: 48.1452,
     lng: 17.1065
   },
@@ -46,7 +67,9 @@ export const VENUES: Venue[] = [
     name: 'Demo Pivovar',
     category: 'Tradičná kuchyňa',
     isPartner: true,
-    reward: 3.0,
+    cashbackPercent: 4,
+    newGuestPercent: 8,
+    maxCashback: 6,
     lat: 48.1471,
     lng: 17.1092
   },
@@ -55,9 +78,12 @@ export const VENUES: Venue[] = [
     name: 'Demo Wirtshaus Bad Ischl',
     category: 'Österreichische Küche',
     isPartner: true,
-    reward: 2.0,
+    cashbackPercent: 5,
+    newGuestPercent: 10,
+    maxCashback: 6,
     lat: 47.7113,
     lng: 13.6212,
+    happyHours: [{ days: [2, 3, 4], from: '14:30', to: '17:00', multiplier: 2 }],
     rksvKassenIds: ['DEMO-KASSA-1']
   },
   {
@@ -65,7 +91,9 @@ export const VENUES: Venue[] = [
     name: 'Demo Pizzeria (nepartner)',
     category: 'Neapolská pizza',
     isPartner: false,
-    reward: 0,
+    cashbackPercent: 0,
+    newGuestPercent: 0,
+    maxCashback: 0,
     lat: 48.1445,
     lng: 17.1101
   }

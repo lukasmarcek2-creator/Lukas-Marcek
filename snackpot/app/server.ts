@@ -4,7 +4,8 @@ import path from 'path';
 import { GoogleGenAI } from '@google/genai';
 import { VENUES, distanceMeters } from './src/data';
 import { verifyReceipt } from './server/receipts';
-import { Store } from './server/store';
+import { Store, type Visit } from './server/store';
+import { BONUS, activeHappyHour, computeReward, jackpotVenueId, localTime } from './server/rewards';
 
 // Funguje v dev (tsx, ESM) aj v produkcii (esbuild CJS bundle).
 const ROOT = process.env.APP_ROOT || process.cwd();
@@ -86,11 +87,62 @@ Pravidlá:
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
 
+const partners = () => VENUES.filter((v) => v.isPartner);
+const todaysJackpot = (now = new Date()) => jackpotVenueId(partners(), localTime(now).dateKey);
+
+/** Odmena pre návštevu – percentá berie server z dát podniku, nikdy od klienta. */
+function rewardFor(amount: number, venue: (typeof VENUES)[number], isNewGuest: boolean, now = new Date()) {
+  return computeReward({
+    amount, venue, isNewGuest, now,
+    override: store.happyHourOverride(venue.id),
+    jackpotVenueId: todaysJackpot(now)
+  });
+}
+
+// Zoznam podnikov s aktuálnym stavom (happy hour, jackpot)
+app.get('/api/venues', (_req, res) => {
+  const now = new Date();
+  const t = localTime(now);
+  const jackpot = todaysJackpot(now);
+  res.json({
+    venues: VENUES.map((v) => ({
+      id: v.id, name: v.name, category: v.category, isPartner: v.isPartner, lat: v.lat, lng: v.lng,
+      cashbackPercent: v.cashbackPercent, newGuestPercent: v.newGuestPercent, maxCashback: v.maxCashback,
+      happyHours: v.happyHours ?? [],
+      happyHourNow: v.isPartner ? activeHappyHour(v, t, store.happyHourOverride(v.id)) : null,
+      jackpot: v.id === jackpot
+    }))
+  });
+});
+
 app.get('/api/me', (req, res) => {
   const uid = userId(req);
   if (!uid) return res.status(400).json({ success: false, error: 'Chýba ID zariadenia.' });
   const u = store.user(uid);
-  res.json({ success: true, wallet: u.wallet, pending: u.pending, xp: u.xp });
+  res.json({
+    success: true,
+    wallet: u.wallet, pending: u.pending, xp: u.xp,
+    pendingCount: store.pendingVisits().filter((v) => v.userId === uid).length,
+    referralCode: u.referralCode,
+    hasReferrer: Boolean(u.referredBy),
+    streakWeeks: u.streakWeeks,
+    venuesVisited: u.venuesVisited.length,
+    bonusRules: BONUS
+  });
+});
+
+app.get('/api/me/month', (req, res) => {
+  const uid = userId(req);
+  if (!uid) return res.status(400).json({ success: false, error: 'Chýba ID zariadenia.' });
+  res.json({ success: true, ...store.monthSummary(uid) });
+});
+
+app.post('/api/referral', (req, res) => {
+  const uid = userId(req);
+  if (!uid) return res.status(400).json({ success: false, error: 'Chýba ID zariadenia.' });
+  const err = store.applyReferral(uid, String(req.body?.code || ''));
+  if (err) return res.status(400).json({ success: false, error: err });
+  res.json({ success: true });
 });
 
 // 1. Overenie návštevy: GPS + fiškálny bloček (+ AI kontrola fotky jedla)
@@ -127,19 +179,28 @@ app.post('/api/verify-visit', async (req, res) => {
     if (!photo.ok) return res.status(422).json({ success: false, error: photo.note });
 
     const check = await verifyReceipt(qrPayload, venue);
-    // Odmenu určuje server podľa podniku – nikdy nie klient.
-    const visit = {
+    const now = new Date();
+    const isNewGuest = store.isNewGuest(uid, venue.id);
+    const amount = check.parsed?.amount;
+    // Bez sumy (napr. e-Kasa ešte neoverená) sa odmena dopočíta až pri overení.
+    const r = typeof amount === 'number' ? rewardFor(amount, venue, isNewGuest, now) : null;
+    const visit: Visit = {
       id: crypto.randomUUID(),
       userId: uid,
       venueId: venue.id,
       receiptHash,
-      amount: check.parsed?.amount,
-      reward: venue.reward,
+      amount,
+      reward: r?.reward ?? 0,
+      venueCost: r?.venueCost ?? 0,
+      snackpotCost: r?.snackpotCost ?? 0,
+      isNewGuest,
+      happyHour: r?.happyHour ?? false,
+      jackpot: r?.jackpot ?? false,
       status: check.status,
       reason: check.reason,
-      createdAt: new Date().toISOString()
+      createdAt: now.toISOString()
     };
-    store.recordVisit(visit);
+    const bonuses = store.recordVisit(visit, now);
     const u = store.user(uid);
 
     if (check.status === 'rejected') {
@@ -148,8 +209,14 @@ app.post('/api/verify-visit', async (req, res) => {
     return res.json({
       success: true,
       status: check.status,
-      credited: check.status === 'verified' ? venue.reward : 0,
-      pendingAmount: check.status === 'pending' ? venue.reward : 0,
+      amount,
+      percent: r?.percent ?? null,
+      isNewGuest,
+      happyHour: visit.happyHour,
+      jackpot: visit.jackpot,
+      credited: check.status === 'verified' ? visit.reward : 0,
+      pendingAmount: check.status === 'pending' ? visit.reward : 0,
+      bonuses: bonuses.filter((b) => b.userId === uid).map((b) => ({ type: b.type, amount: b.amount, note: b.note })),
       xpEarned: check.status === 'verified' ? 150 : 0,
       wallet: u.wallet,
       pending: u.pending,
@@ -211,7 +278,15 @@ app.get('/api/admin/pending', (req, res) => {
 
 app.post('/api/admin/pending/:id', (req, res) => {
   if (!requireAdmin(req, res)) return;
-  const v = store.resolvePending(req.params.id, Boolean(req.body?.approve), String(req.body?.note || ''));
+  const amount = req.body?.amount === undefined ? undefined : Number(req.body.amount);
+  if (amount !== undefined && !(amount > 0)) return res.status(400).json({ success: false, error: 'Neplatná suma.' });
+  const v = store.resolvePending(
+    req.params.id,
+    Boolean(req.body?.approve),
+    String(req.body?.note || ''),
+    (amt, visit) => rewardFor(amt, venueById(visit.venueId)!, visit.isNewGuest, new Date(visit.createdAt)),
+    amount
+  );
   if (!v) return res.status(404).json({ success: false, error: 'Návšteva nečaká na overenie.' });
   res.json({ success: true, visit: v });
 });
@@ -225,6 +300,61 @@ app.post('/api/admin/staff', (req, res) => {
   const salt = crypto.randomBytes(16).toString('hex');
   store.addStaff({ venueId, name: String(name), salt, pinHash: hashPin(salt, String(pin)) });
   res.json({ success: true });
+});
+
+// --- Podnik (Authorization: Bearer <token podniku>) ---------------------------------
+
+function requireManager(req: express.Request, res: express.Response) {
+  const venue = venueById(req.params.id);
+  const token = String(req.header('authorization') || '').replace(/^Bearer /, '');
+  if (!venue || !token || !store.isManager(venue.id, token)) {
+    res.status(401).json({ success: false, error: 'Neplatný prístupový kód podniku.' });
+    return null;
+  }
+  return venue;
+}
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+// Dashboard: čo Snackpot priniesol podniku
+app.get('/api/venue/:id/stats', (req, res) => {
+  const venue = requireManager(req, res);
+  if (!venue) return;
+  const days = Math.min(Math.max(Number(req.query.days) || 30, 1), 365);
+  res.json({
+    success: true,
+    venue: { id: venue.id, name: venue.name, cashbackPercent: venue.cashbackPercent, newGuestPercent: venue.newGuestPercent, maxCashback: venue.maxCashback },
+    happyHourToday: store.happyHourOverride(venue.id),
+    stats: store.venueStats(venue.id, days)
+  });
+});
+
+// Happy hour jedným klikom – platí len dnes
+app.post('/api/venue/:id/happy-hour', (req, res) => {
+  const venue = requireManager(req, res);
+  if (!venue) return;
+  if (req.body?.cancel) {
+    store.setHappyHourOverride(venue.id, null);
+    return res.json({ success: true, happyHourToday: null });
+  }
+  const { from, to } = req.body ?? {};
+  const multiplier = Number(req.body?.multiplier);
+  if (!HHMM.test(String(from)) || !HHMM.test(String(to)) || String(from) >= String(to)) {
+    return res.status(400).json({ success: false, error: 'Zadajte čas od–do (HH:MM).' });
+  }
+  if (!(multiplier >= 1.1 && multiplier <= 3)) {
+    return res.status(400).json({ success: false, error: 'Násobok musí byť 1,1 až 3.' });
+  }
+  const o = { dateKey: localTime(new Date()).dateKey, from: String(from), to: String(to), multiplier };
+  store.setHappyHourOverride(venue.id, o);
+  res.json({ success: true, happyHourToday: o });
+});
+
+app.post('/api/admin/venue-token', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const venue = venueById(req.body?.venueId);
+  if (!venue) return res.status(404).json({ success: false, error: 'Neznámy podnik.' });
+  res.json({ success: true, venueId: venue.id, token: store.createManagerToken(venue.id) });
 });
 
 // Production build frontendu

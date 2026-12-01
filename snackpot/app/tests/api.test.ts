@@ -15,6 +15,7 @@ const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 after(() => server.close());
 
 const USER = '11111111-1111-4111-8111-111111111111';
+let walletAfterFirst = 0;
 const post = (p: string, body: unknown, headers: Record<string, string> = {}) =>
   fetch(base + p, { method: 'POST', headers: { 'content-type': 'application/json', 'x-user-id': USER, ...headers }, body: JSON.stringify(body) });
 
@@ -36,8 +37,12 @@ test('bug 2+3: odmenu určuje server, nie klient; neplatný bloček nič neprip�
   assert.equal(bad.status, 422);
   const ok = await post('/api/verify-visit', { venueId: 'demo-4', qrPayload: freshRksv(), imageBase64: 'x', rewardAmount: 999, ...inWirtshaus });
   const data = await ok.json();
-  assert.equal(data.credited, 2);
-  assert.equal(data.wallet, 2);
+  // bloček 10 € → percento podniku (prvá návšteva), nikdy nie 999 od klienta
+  const base = Math.round(10 * data.percent) / 100;
+  assert.equal(data.isNewGuest, true);
+  assert.equal(data.credited, data.jackpot ? base * 2 : base);
+  assert.equal(data.wallet, data.credited);
+  walletAfterFirst = data.wallet;
 });
 
 test('bug 3: ten istý bloček sa nedá použiť dvakrát', async () => {
@@ -50,7 +55,7 @@ test('bug 3: ten istý bloček sa nedá použiť dvakrát', async () => {
 
 test('bug 4: dáta prežijú reštart (sú v súbore)', async () => {
   const saved = JSON.parse(fs.readFileSync(process.env.DATA_FILE!, 'utf8'));
-  assert.equal(saved.users[USER].wallet, 2);
+  assert.equal(saved.users[USER].wallet, walletAfterFirst);
 });
 
 test('dochádzka: náhodný PIN neprejde, PIN zamestnanca áno', async () => {
@@ -64,4 +69,45 @@ test('dochádzka: náhodný PIN neprejde, PIN zamestnanca áno', async () => {
 
 test('admin API bez tokenu je zamknuté', async () => {
   assert.equal((await fetch(base + '/api/admin/pending')).status, 401);
+});
+
+test('kamarát: kód sa dá použiť raz, bonus obom po prvej overenej návšteve', async () => {
+  const inviter = { 'x-user-id': '44444444-4444-4444-8444-444444444444' };
+  const friend = { 'x-user-id': '55555555-5555-4555-8555-555555555555' };
+  const code = (await (await fetch(base + '/api/me', { headers: inviter })).json()).referralCode;
+  assert.match(code, /^[A-Z2-9]{6}$/);
+  assert.equal((await post('/api/referral', { code: 'XXXXXX' }, friend)).status, 400);
+  assert.equal((await post('/api/referral', { code }, inviter)).status, 400); // vlastný kód
+  assert.equal((await post('/api/referral', { code }, friend)).status, 200);
+  assert.equal((await post('/api/referral', { code }, friend)).status, 400); // druhýkrát nie
+  const r = await (await post('/api/verify-visit', { venueId: 'demo-4', qrPayload: freshRksv(), imageBase64: 'x', ...inWirtshaus }, friend)).json();
+  assert.ok(r.bonuses.some((b: { type: string }) => b.type === 'referral'));
+  const inv = await (await fetch(base + '/api/me', { headers: inviter })).json();
+  assert.equal(inv.wallet, 3);
+});
+
+test('podnik: dashboard a happy hour len s prístupovým kódom podniku', async () => {
+  const admin = { authorization: 'Bearer test-admin-token' };
+  assert.equal((await fetch(base + '/api/venue/demo-4/stats')).status, 401);
+  const { token } = await (await post('/api/admin/venue-token', { venueId: 'demo-4' }, admin)).json();
+  const auth = { authorization: `Bearer ${token}` };
+  // kód iného podniku neplatí
+  assert.equal((await fetch(base + '/api/venue/demo-1/stats', { headers: auth })).status, 401);
+  const s = await (await fetch(base + '/api/venue/demo-4/stats', { headers: auth })).json();
+  assert.ok(s.stats.visits >= 3);
+  assert.ok(s.stats.newGuests >= 3);
+  assert.ok(s.stats.revenue > 0);
+  assert.equal((await post('/api/venue/demo-4/happy-hour', { from: '17:00', to: '14:00', multiplier: 2 }, auth)).status, 400);
+  assert.equal((await post('/api/venue/demo-4/happy-hour', { from: '00:00', to: '23:59', multiplier: 9 }, auth)).status, 400);
+  const hh = await (await post('/api/venue/demo-4/happy-hour', { from: '00:00', to: '23:59', multiplier: 2 }, auth)).json();
+  assert.equal(hh.happyHourToday.multiplier, 2);
+  const venues = (await (await fetch(base + '/api/venues')).json()).venues;
+  assert.equal(venues.find((v: { id: string }) => v.id === 'demo-4').happyHourNow.multiplier, 2);
+  await post('/api/venue/demo-4/happy-hour', { cancel: true }, auth);
+});
+
+test('mesačná karta sumarizuje overené návštevy', async () => {
+  const m = await (await fetch(base + '/api/me/month', { headers: { 'x-user-id': USER } })).json();
+  assert.equal(m.visits, 1);
+  assert.equal(m.cashback, walletAfterFirst);
 });
