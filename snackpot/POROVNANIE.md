@@ -29,7 +29,7 @@ Zdroj: verejná stránka www.snackpot.eu a jej JavaScript, načítané 1. 12. 20
 | B2B dashboard | dnešné návštevy, tržba, cashback, priemerný bloček | 30 dní: noví/vracajúci sa hostia, tržby, náklad v %, návštevy podľa hodín | ✅ (chýba „dnes“ a priemerný bloček) |
 | Happy hour z dashboardu | 2 h jedným klikom | ľubovoľný čas a násobok na dnes | ✅ |
 | **Kampane podniku** | „+ nová kampaň“ | nie | ❌ chýba |
-| **P&L export do PDF** | áno | nie | ❌ chýba |
+| P&L export do PDF | áno | nie | ➖ nepotrebné (rozhodnutie majiteľa) |
 | QR stojany na stôl | áno | áno | ✅ |
 | Dochádzka personálu | nie | áno (PIN + GPS) | ✅ navyše |
 | Skúšobná doba + report podniku | nie | 3 mesiace zadarmo + automatický report | ✅ navyše |
@@ -44,4 +44,4 @@ Zdroj: verejná stránka www.snackpot.eu a jej JavaScript, načítané 1. 12. 20
 ## Odporúčané poradie doplnenia
 1. ✅ **Hotové (december 2026):** Impressum + Datenschutz, PWA, filtre a vyhľadávanie, história peňaženky, CS + HU, objednávanie zo stola. Písmo a mapová knižnica sú navyše na vlastnom serveri (žiadne Google Fonts / unpkg).
 2. **Hneď po prepnutí:** ligy, questy, denná truhla, rebríček, Social Table, prihlásenie (Google / e-mail).
-3. **Samostatný projekt:** kampane, P&L PDF, návod a video, online platba objednávok.
+3. **Samostatný projekt:** kampane, návod a video, online platba objednávok.
