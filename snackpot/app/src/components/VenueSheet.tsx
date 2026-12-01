@@ -7,7 +7,9 @@ import { useHappyCountdown } from './VenueCard';
 const DAYS: Record<string, string[]> = {
   sk: ['Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne'],
   de: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
-  en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+  en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+  cs: ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'],
+  hu: ['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V']
 };
 
 /** Detail podniku ako spodný panel (bottom sheet). */

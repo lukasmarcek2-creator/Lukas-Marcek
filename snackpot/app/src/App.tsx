@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Flame, Globe, MapPin, ShieldCheck, ThumbsUp, X } from 'lucide-react';
+import { Flame, Globe, MapPin, Search, ShieldCheck, ThumbsUp, X } from 'lucide-react';
 import { VENUES, TRANSLATIONS, distanceMeters, type Language } from './data';
-import { api, getPosition, type LiveVenue } from './api';
-import { S, haptic, money, useCountUp } from './ui';
+import { API_BASE, api, getPosition, type LiveVenue } from './api';
+import { S, fold, haptic, money, useCountUp, venueKind, type VenueKind } from './ui';
 import { BottomNav, type NavTab } from './components/BottomNav';
 import { StoryRail } from './components/StoryRail';
 import { VenueCard } from './components/VenueCard';
@@ -12,6 +12,7 @@ import { Celebration, type CelebrationData } from './components/Celebration';
 import { VenueMap, type NearbyVenue } from './components/VenueMap';
 import { MeTab, shareMonthCard } from './components/MeTab';
 import { VenueTab } from './components/VenueTab';
+import { WalletCard } from './components/WalletCard';
 import { DEMO, DEMO_PIN, DEMO_VENUE_CODE } from './demo';
 
 /** Kým sa nenačíta server, zobrazíme statické dáta bez živých informácií. */
@@ -20,10 +21,10 @@ const STATIC_VENUES: LiveVenue[] = VENUES.map((v) => ({ ...v, happyHours: v.happ
 function initialLang(): Language {
   try {
     const saved = localStorage.getItem('snackpot-lang');
-    if (saved === 'sk' || saved === 'de' || saved === 'en') return saved;
+    if (saved === 'sk' || saved === 'de' || saved === 'en' || saved === 'cs' || saved === 'hu') return saved;
   } catch { /* bez úložiska */ }
   const n = navigator.language || '';
-  return n.startsWith('de') ? 'de' : n.startsWith('sk') || n.startsWith('cs') ? 'sk' : 'en';
+  return n.startsWith('de') ? 'de' : n.startsWith('sk') ? 'sk' : n.startsWith('cs') ? 'cs' : n.startsWith('hu') ? 'hu' : 'en';
 }
 
 /** Segmentový prepínač (Zoznam / Mapa, Prehľad / Dochádzka) */
@@ -58,6 +59,8 @@ export function App() {
   const [celebration, setCelebration] = useState<CelebrationData | null>(null);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [nearby, setNearby] = useState<NearbyVenue[]>([]);
+  const [filter, setFilter] = useState<'all' | 'happy' | VenueKind>('all');
+  const [query, setQuery] = useState('');
   const [myPos, setMyPos] = useState<{ lat: number; lng: number } | null>(null);
   const [nearbySheet, setNearbySheet] = useState<NearbyVenue | null>(null);
   const [wanted, setWanted] = useState<string[]>([]);
@@ -67,9 +70,18 @@ export function App() {
   const wallet = useCountUp(me.wallet);
   const sheetVenue = venues.find((v) => v.id === sheetId) ?? null;
   const partners = useMemo(() => venues.filter((v) => v.isPartner), [venues]);
+  const matches = (v: { name: string; category: string }, live?: LiveVenue) => {
+    if (query && !fold(`${v.name} ${v.category}`).includes(fold(query.trim()))) return false;
+    if (filter === 'all') return true;
+    if (filter === 'happy') return Boolean(live && (live.happyHourNow || live.jackpot));
+    return venueKind(v.category) === filter;
+  };
+  const shownVenues = venues.filter((v) => matches(v, v));
+  const shownPartners = shownVenues.filter((v) => v.isPartner);
+  const shownNearby = filter === 'happy' ? [] : nearby.filter((v) => matches(v));
   const nearbySorted = useMemo(
-    () => (myPos ? [...nearby].sort((a, b) => distanceMeters(myPos.lat, myPos.lng, a.lat, a.lng) - distanceMeters(myPos.lat, myPos.lng, b.lat, b.lng)) : nearby),
-    [nearby, myPos]
+    () => (myPos ? [...shownNearby].sort((a, b) => distanceMeters(myPos.lat, myPos.lng, a.lat, a.lng) - distanceMeters(myPos.lat, myPos.lng, b.lat, b.lng)) : shownNearby),
+    [shownNearby, myPos]
   );
   const wantHere = async (v: NearbyVenue) => {
     try {
@@ -98,6 +110,7 @@ export function App() {
     // QR stojan na stole otvorí skenovanie rovno v danom podniku
     const fromStand = new URLSearchParams(location.search).get('venue');
     if (fromStand) setScan({ venueId: fromStand });
+    else if (new URLSearchParams(location.search).get('scan')) setScan({ venueId: null });
     // poloha → skutočné podniky v okolí (OpenStreetMap)
     getPosition()
       .then((p) => {
@@ -148,14 +161,30 @@ export function App() {
             <div className={`px-4 mt-5 ${DEMO ? 'hidden' : ''}`}>
               <Segmented value={view} onChange={setView} options={[['list', s.list], ['map', s.map]]} />
             </div>
+            <div className="px-4 mt-3">
+              <label className="flex items-center gap-2 h-12 rounded-2xl bg-card border border-line px-4">
+                <Search className="w-5 h-5 text-muted shrink-0" />
+                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={s.searchPh} type="search"
+                  className="flex-1 min-w-0 bg-transparent outline-none text-white placeholder:text-muted" />
+              </label>
+            </div>
+            <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar px-4">
+              {([['all', s.filterAll], ['happy', s.filterHappy], ['cafe', s.filterCafe], ['restaurant', s.filterRestaurant], ['bar', s.filterBar], ['bakery', s.filterBakery]] as [typeof filter, string][]).map(([f, label]) => (
+                <button key={f} onClick={() => { haptic(6); setFilter(f); }} aria-pressed={filter === f}
+                  className={`press shrink-0 h-9 px-4 rounded-full text-sm font-bold border ${filter === f ? 'bg-white text-ink border-white' : 'bg-card text-white border-line'}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
             {view === 'map' ? (
               <div className="px-4 mt-4">
-                <VenueMap partners={partners} nearby={nearby} me={myPos} onSelectPartner={setSheetId} onSelectNearby={setNearbySheet} />
+                <VenueMap partners={shownPartners} nearby={shownNearby} me={myPos} onSelectPartner={setSheetId} onSelectNearby={setNearbySheet} />
                 <p className="mt-2 text-xs text-muted">{myPos ? s.osm : s.nearbyNoGps}</p>
               </div>
             ) : (
               <div className="px-4 mt-4 space-y-4">
-                {[...venues].sort((a, b) => Number(b.isPartner) - Number(a.isPartner) || Number(b.jackpot) - Number(a.jackpot)).map((v) => (
+                {shownVenues.length === 0 && <p className="text-muted text-center py-8">{s.noResults}</p>}
+                {[...shownVenues].sort((a, b) => Number(b.isPartner) - Number(a.isPartner) || Number(b.jackpot) - Number(a.jackpot)).map((v) => (
                   <VenueCard key={v.id} s={s} v={v} onOpen={() => setSheetId(v.id)} onScan={() => setScan({ venueId: v.id })} />
                 ))}
                 <section className="pt-4">
@@ -187,6 +216,7 @@ export function App() {
         {tab === 'rewards' && (
           <div className="px-4 mt-3">
             <h1 className="text-[32px] font-black mb-4">{s.navRewards}</h1>
+            <div className="mb-4"><WalletCard lang={lang} wallet={me.wallet} /></div>
             <MeTab lang={lang} onStatus={setToast} />
           </div>
         )}
@@ -210,8 +240,8 @@ export function App() {
             <h1 className="text-[32px] font-black">{s.profile}</h1>
             <div className="bg-card rounded-3xl border border-line p-5">
               <div className="flex items-center gap-2 font-bold"><Globe className="w-5 h-5 text-gold" /> {s.language}</div>
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {([['sk', 'Slovenčina'], ['de', 'Deutsch'], ['en', 'English']] as [Language, string][]).map(([l, name]) => (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {([['sk', 'Slovenčina'], ['de', 'Deutsch'], ['en', 'English'], ['cs', 'Čeština'], ['hu', 'Magyar']] as [Language, string][]).map(([l, name]) => (
                   <button key={l} onClick={() => setLang(l)}
                     className={`press h-12 rounded-2xl font-bold ${lang === l ? 'brand-grad text-ink' : 'bg-card2 text-white'}`}>{name}</button>
                 ))}
@@ -220,7 +250,10 @@ export function App() {
             <div className="bg-card rounded-3xl border border-line p-5 flex gap-3 text-sm text-muted">
               <ShieldCheck className="w-5 h-5 shrink-0 text-money" /> {s.privacy}
             </div>
-            <p className="text-center text-xs text-muted">snackpot.eu</p>
+            <p className="text-center text-sm text-muted space-x-4">
+              <a className="underline" href={`${API_BASE}/impressum`}>Impressum</a>
+              <a className="underline" href={`${API_BASE}/datenschutz#${lang === 'de' ? 'de' : lang === 'sk' || lang === 'cs' ? 'sk' : 'en'}`}>Datenschutz</a>
+            </p>
           </div>
         )}
       </div>

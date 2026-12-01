@@ -41,6 +41,30 @@ const L = {
     trial: (d: string, n: string, m: number) => `Free trial until ${d}. Then plan ${n}: €${m} per month + €0.50 per verified visit.`,
     paid: (n: string, m: number) => `Plan ${n}: €${m} per month + €0.50 per verified visit.`,
     standHeadline: 'Money back for this meal', standSub: 'Scan, snap your food and receipt – cashback goes to the app.'
+  },
+  cs: {
+    title: 'Pro podnik', login: 'Přístupový kód podniku', loginBtn: 'Přihlásit', logout: 'Odhlásit',
+    days: 'Posledních 30 dní', visits: 'Ověřené návštěvy', newGuests: 'Noví hosté', returning: 'Vracející se',
+    revenue: 'Tržby od hostů Snackpotu', cost: 'Cashback + poplatek', share: 'z tržeb', byHour: 'Návštěvy podle hodin',
+    hh: 'Happy hour dnes', hhDesc: 'Naplňte slabé hodiny – hosté v okolí uvidí vyšší cashback.', from: 'Od', to: 'Do', mult: 'Násobek',
+    hhOn: 'Zapnout na dnes', hhOff: 'Zrušit', hhActive: (f: string, t: string, m: number) => `Aktivní ${f}–${t}, ×${m}`,
+    rules: (a: string, b: string, m: number) => `Cashback ${a} (první návštěva ${b}), max ${m} € za návštěvu`,
+    stand: 'QR stojánek na stůl', standDesc: 'Vytiskněte a položte na stoly. Hosté si stáhnou appku přímo u vás.', print: 'Tisknout stojánek',
+    trial: (d: string, n: string, m: number) => `Zkušební doba zdarma do ${d}. Poté tarif ${n}: ${m} € měsíčně + 0,50 € za ověřenou návštěvu.`,
+    paid: (n: string, m: number) => `Tarif ${n}: ${m} € měsíčně + 0,50 € za ověřenou návštěvu.`,
+    standHeadline: 'Peníze zpět za tento oběd', standSub: 'Naskenujte, vyfoťte jídlo a účtenku – cashback jde do appky.'
+  },
+  hu: {
+    title: 'Vendéglátóhelyeknek', login: 'A hely hozzáférési kódja', loginBtn: 'Belépés', logout: 'Kilépés',
+    days: 'Elmúlt 30 nap', visits: 'Igazolt látogatások', newGuests: 'Új vendégek', returning: 'Visszatérők',
+    revenue: 'Bevétel Snackpot-vendégektől', cost: 'Cashback + díj', share: 'a bevételből', byHour: 'Látogatások óránként',
+    hh: 'Happy hour ma', hhDesc: 'Töltse fel a csendes órákat – a közeli vendégek magasabb cashbacket látnak.', from: 'Ettől', to: 'Eddig', mult: 'Szorzó',
+    hhOn: 'Bekapcsolás mára', hhOff: 'Leállítás', hhActive: (f: string, t: string, m: number) => `Aktív ${f}–${t}, ×${m}`,
+    rules: (a: string, b: string, m: number) => `Cashback ${a} (első látogatás ${b}), max. ${m} € látogatásonként`,
+    stand: 'QR asztali tábla', standDesc: 'Nyomtassa ki és tegye az asztalokra. A vendégek ott helyben letöltik az appot.', print: 'Tábla nyomtatása',
+    trial: (d: string, n: string, m: number) => `Ingyenes próbaidő eddig: ${d}. Utána ${n} csomag: havi ${m} € + 0,50 € igazolt látogatásonként.`,
+    paid: (n: string, m: number) => `${n} csomag: havi ${m} € + 0,50 € igazolt látogatásonként.`,
+    standHeadline: 'Pénz vissza ezért az ebédért', standSub: 'Szkennelje be, fotózza le az ételt és a blokkot – a cashback az appba megy.'
   }
 };
 

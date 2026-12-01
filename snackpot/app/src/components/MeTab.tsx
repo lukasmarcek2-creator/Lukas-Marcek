@@ -30,6 +30,24 @@ const L = {
     month: 'My month', monthShare: 'Share card', monthDesc: 'Show off how much your food paid you back.',
     tip: 'Missing your favourite place?', tipDesc: 'Suggest it. Once it becomes a partner you get €10 credit.', tipBtn: 'Send tip', tipPh: 'Venue name and city…', tipOk: 'Thanks, tip received!',
     inviteText: (c: string) => `I eat out and get money back with Snackpot. Enter my code ${c} – after the first visit we both get a bonus!`
+  },
+  cs: {
+    invite: 'Pozvi kamaráda', inviteDesc: (b: number) => `Až kamarád poprvé ověří návštěvu, oba dostanete ${b} €.`,
+    yourCode: 'Tvůj kód', share: 'Sdílet pozvánku', haveCode: 'Máš kód od kamaráda?', apply: 'Použít', applied: 'Kód kamaráda je uložen. Bonus přijde po tvé první ověřené návštěvě.',
+    streak: 'Série', streakDesc: (n: number, b: number) => `Aspoň 1 návštěva každý týden. Každé ${n} týdny +${b} €.`, weeks: (n: number) => (n === 1 ? 'týden' : n >= 2 && n <= 4 ? 'týdny' : 'týdnů'),
+    discover: 'Gastro bingo', discoverDesc: 'Objevuj nové podniky:', venues: 'podniků',
+    month: 'Můj měsíc', monthShare: 'Sdílet kartu', monthDesc: 'Pochlub se, kolik ti jídlo vrátilo.',
+    tip: 'Nenašel jsi svůj podnik?', tipDesc: 'Navrhni ho. Až se stane partnerem, získáš kredit 10 €.', tipBtn: 'Odeslat tip', tipPh: 'Název podniku a město…', tipOk: 'Děkujeme, tip jsme přijali!',
+    inviteText: (c: string) => `Jím venku a dostávám peníze zpět přes Snackpot. Zadej můj kód ${c} a po první návštěvě dostaneme oba bonus!`
+  },
+  hu: {
+    invite: 'Hívd meg a barátodat', inviteDesc: (b: number) => `Amikor a barátod először igazol egy látogatást, mindketten kaptok ${b} €-t.`,
+    yourCode: 'A kódod', share: 'Meghívó megosztása', haveCode: 'Van kódod egy baráttól?', apply: 'Beváltás', applied: 'A kódot elmentettük. A bónusz az első igazolt látogatásod után érkezik.',
+    streak: 'Sorozat', streakDesc: (n: number, b: number) => `Hetente legalább 1 látogatás. Minden ${n}. héten +${b} €.`, weeks: () => 'hét',
+    discover: 'Gasztro bingó', discoverDesc: 'Fedezz fel új helyeket:', venues: 'hely',
+    month: 'Az én hónapom', monthShare: 'Kártya megosztása', monthDesc: 'Mutasd meg, mennyit hozott vissza az evés.',
+    tip: 'Nem találod a helyedet?', tipDesc: 'Ajánld! Ha partner lesz, 10 € jóváírást kapsz.', tipBtn: 'Tipp küldése', tipPh: 'A hely neve és városa…', tipOk: 'Köszönjük, megkaptuk a tippet!',
+    inviteText: (c: string) => `Étteremben eszem és pénzt kapok vissza a Snackpottal. Add meg a kódomat: ${c} – az első látogatás után mindketten bónuszt kapunk!`
   }
 };
 

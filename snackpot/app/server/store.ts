@@ -246,6 +246,17 @@ export class Store {
     return this.db.visits.filter((v) => v.userId === userId && v.status !== 'rejected' && Date.parse(v.createdAt) >= sinceMs);
   }
 
+  /** História peňaženky: overené a čakajúce návštevy + bonusy, najnovšie navrchu. */
+  history(userId: string, limit = 50) {
+    const visits = this.db.visits
+      .filter((v) => v.userId === userId && v.status !== 'rejected')
+      .map((v) => ({ kind: 'visit' as const, at: v.createdAt, venueId: v.venueId, amount: v.reward, bill: v.amount ?? null, status: v.status, jackpot: v.jackpot, happyHour: v.happyHour, note: '' }));
+    const bonuses = this.db.bonuses
+      .filter((b) => b.userId === userId)
+      .map((b) => ({ kind: 'bonus' as const, at: b.createdAt, venueId: null, amount: b.amount, bill: null, status: 'verified' as const, jackpot: false, happyHour: false, note: b.note }));
+    return [...visits, ...bonuses].sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
+  }
+
   /** Štatistika pre zdieľateľnú kartu „Môj mesiac“. */
   monthSummary(userId: string, now = new Date()) {
     const month = localTime(now).dateKey.slice(0, 7);

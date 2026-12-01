@@ -77,6 +77,9 @@ const routes: [RegExp, string, Handler][] = [
     success: true, month: new Date().toISOString().slice(0, 7), visits: st.visits.length, venues: st.visited.length,
     cashback: r2(st.visits.reduce((a, v) => a + v.reward, 0)), bonuses: 0, streakWeeks: st.streakWeeks
   }]],
+  [/^\/api\/me\/history$/, 'GET', () => [200, { success: true, items: st.visits.slice().reverse().map((v) => ({
+    kind: 'visit', at: new Date(v.at).toISOString(), venueName: VENUES.find((x) => x.id === v.venueId)?.name ?? v.venueId,
+    amount: v.reward, bill: v.amount, status: 'verified', jackpot: v.venueId === JACKPOT, happyHour: false, note: '' })) }]],
   [/^\/api\/referral$/, 'POST', (b) => {
     if (String(b?.code).toUpperCase() === 'SNACK7') return [400, { success: false, error: 'Vlastný kód sa použiť nedá.' }];
     if (!/^[A-Z2-9]{6}$/.test(String(b?.code))) return [400, { success: false, error: 'Neplatný kód.' }];

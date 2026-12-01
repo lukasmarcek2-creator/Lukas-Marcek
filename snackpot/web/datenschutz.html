@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datenschutz – Snackpot</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="legal.css">
+</head>
+<body>
+<main class="wrap">
+  <a class="logo" href="/">Snack<span>pot</span></a>
+  <nav class="langs"><a href="#de">Deutsch</a><a href="#sk">Slovensky</a><a href="#en">English</a></nav>
+  {{LEGAL_NOTICE}}
+
+  <section id="de" lang="de">
+    <h1>Datenschutzerklärung</h1>
+    <p class="muted">Stand: Dezember 2026 · gemäß Art. 13 und 14 DSGVO</p>
+
+    <h2>1. Verantwortlicher</h2>
+    <p>{{LEGAL_NAME}}, {{LEGAL_ADDRESS}}, E-Mail: {{LEGAL_EMAIL}}</p>
+
+    <h2>2. Kurz gesagt</h2>
+    <ul>
+      <li>Du brauchst kein Konto. Die App erzeugt eine zufällige Geräte-ID; Name, E-Mail oder Telefonnummer fragen wir nicht ab.</li>
+      <li>Deinen Standort nutzen wir nur, wenn du die Karte öffnest oder einen Beleg scannst – gespeichert wird er nicht.</li>
+      <li>Das Essensfoto wird nur automatisch geprüft und nicht gespeichert.</li>
+      <li>Keine Werbe- oder Analyse-Cookies, kein Tracking, kein Verkauf von Daten.</li>
+    </ul>
+
+    <h2>3. Welche Daten wir wofür verarbeiten</h2>
+    <div class="scroll"><table>
+      <tr><th>Daten</th><th>Zweck</th><th>Rechtsgrundlage</th><th>Speicherdauer</th></tr>
+      <tr><td>Zufällige Geräte-ID, Guthaben, Bonusse, Einladungscode</td><td>Cashback-Programm (Geldbörse, Boni)</td><td>Vertrag, Art. 6 Abs. 1 lit. b</td><td>bis zur Löschung auf Anfrage</td></tr>
+      <tr><td>Beleg-Daten aus dem QR-Code (Kassen-ID, Belegnummer, Datum, Betrag), Prüfsumme des Belegs</td><td>Berechnung des Cashbacks, Schutz vor Mehrfachnutzung</td><td>Vertrag; berechtigtes Interesse (Betrugsschutz), lit. b und f</td><td>7 Jahre (steuerliche Aufbewahrung, § 132 BAO), dann Löschung</td></tr>
+      <tr><td>Standort (GPS) beim Scannen</td><td>Prüfung, dass du dich im Lokal befindest</td><td>Vertrag; berechtigtes Interesse (Betrugsschutz)</td><td>nicht gespeichert</td></tr>
+      <tr><td>Standort für die Karte (auf ca. 100 m gerundet)</td><td>Anzeige von Lokalen in der Nähe</td><td>Vertrag</td><td>nicht personenbezogen gespeichert; Ergebnisse 24 h im Zwischenspeicher</td></tr>
+      <tr><td>Foto des Essens</td><td>Automatische Prüfung, dass ein echtes Gericht fotografiert wurde</td><td>berechtigtes Interesse (Betrugsschutz)</td><td>nicht gespeichert; Übermittlung an Google (Gemini) nur zur Prüfung</td></tr>
+      <tr><td>Bestellungen am Tisch (Speisen, Tischnummer, Anmerkung)</td><td>Weitergabe der Bestellung an das Lokal</td><td>Vertrag</td><td>90 Tage</td></tr>
+      <tr><td>Lokal-Tipps, „Snackpot hier wünschen“</td><td>Gewinnung neuer Partnerlokale</td><td>berechtigtes Interesse</td><td>bis zur Löschung auf Anfrage</td></tr>
+      <tr><td>Zeiterfassung von Mitarbeitenden der Partnerlokale (Name, Kommen/Gehen, Zeit, Standortprüfung)</td><td>Arbeitszeitaufzeichnung für das Lokal</td><td>wir verarbeiten im Auftrag des Lokals (Art. 28 DSGVO)</td><td>nach Vorgabe des Lokals</td></tr>
+      <tr><td>Kontaktdaten von Partnerlokalen (Name, E-Mail)</td><td>Vertrag, Berichte, Abrechnung</td><td>Vertrag</td><td>Vertragsdauer + 7 Jahre</td></tr>
+      <tr><td>E-Mail auf der Warteliste</td><td>Information über den Start</td><td>Einwilligung, Art. 6 Abs. 1 lit. a (jederzeit widerrufbar)</td><td>bis zum Widerruf</td></tr>
+      <tr><td>Server-Protokolle (IP-Adresse, Zeit, Anfrage)</td><td>Sicherheit und Fehlersuche</td><td>berechtigtes Interesse</td><td>max. 30 Tage</td></tr>
+    </table></div>
+
+    <h2>4. Empfänger und Auftragsverarbeiter</h2>
+    <ul>
+      <li><b>Google Cloud</b> (Google Ireland Ltd.) – Hosting von Server und Daten in der Region {{HOSTING_REGION}}.</li>
+      <li><b>Google Gemini API</b> – automatische Prüfung des Essensfotos.</li>
+      <li><b>OpenStreetMap / Overpass API</b> (FOSSGIS e.V., Deutschland) – Abfrage von Lokalen in der Nähe. Es wird nur der gerundete Standort von unserem Server übermittelt, nicht deine IP-Adresse.</li>
+      <li><b>CARTO</b> – Kartenkacheln. Beim Anzeigen der Karte lädt dein Gerät die Kacheln direkt, dabei wird deine IP-Adresse übermittelt.</li>
+      <li><b>E-Mail-Anbieter</b> {{MAIL_PROVIDER}} – Versand von Berichten an Partnerlokale.</li>
+    </ul>
+    <p>Bei Übermittlungen in die USA stützen wir uns auf das EU-US Data Privacy Framework bzw. EU-Standardvertragsklauseln. Schriftarten und Kartenbibliothek werden von unserem eigenen Server geladen.</p>
+
+    <h2>5. Speicherung auf deinem Gerät</h2>
+    <p>Wir setzen keine Cookies. Im lokalen Speicher deines Browsers liegen nur: die zufällige Geräte-ID, die gewählte Sprache und – bei Lokalen – der Zugangscode. Die installierte App (PWA) speichert Programmdateien für schnelleres Laden.</p>
+
+    <h2>6. Deine Rechte</h2>
+    <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch. Schreib an {{LEGAL_EMAIL}} und nenne deinen Einladungscode aus der App, damit wir die Daten zuordnen können. Beschwerden: Österreichische Datenschutzbehörde (www.dsb.gv.at) bzw. Úrad na ochranu osobných údajov SR (dataprotection.gov.sk).</p>
+
+    <h2>7. Automatisierte Entscheidungen</h2>
+    <p>Ob ein Beleg Cashback bringt, prüft das System automatisch (Lokal, Datum, Mehrfachnutzung, Standort, Foto). Bei Ablehnung kannst du eine Prüfung durch einen Menschen verlangen: {{LEGAL_EMAIL}}.</p>
+  </section>
+
+  <section id="sk" lang="sk">
+    <h1>Ochrana osobných údajov</h1>
+    <p class="muted">Platné od decembra 2026 · podľa čl. 13 a 14 GDPR</p>
+    <h2>1. Prevádzkovateľ</h2>
+    <p>{{LEGAL_NAME}}, {{LEGAL_ADDRESS}}, e-mail: {{LEGAL_EMAIL}}</p>
+    <h2>2. Stručne</h2>
+    <ul>
+      <li>Nepotrebuješ účet. Appka vytvorí náhodné ID zariadenia; meno, e-mail ani telefón od teba nechceme.</li>
+      <li>Polohu používame len pri otvorení mapy alebo skenovaní bločku – neukladáme ju.</li>
+      <li>Fotka jedla sa iba automaticky skontroluje a neukladá sa.</li>
+      <li>Žiadne reklamné ani analytické cookies, žiadne sledovanie, žiadny predaj údajov.</li>
+    </ul>
+    <h2>3. Aké údaje a prečo</h2>
+    <div class="scroll"><table>
+      <tr><th>Údaje</th><th>Účel</th><th>Právny základ</th><th>Doba uchovávania</th></tr>
+      <tr><td>Náhodné ID zariadenia, zostatok, bonusy, kód na pozvanie</td><td>Cashbackový program</td><td>zmluva, čl. 6 ods. 1 písm. b</td><td>do vymazania na žiadosť</td></tr>
+      <tr><td>Údaje z QR kódu bločku (pokladnica, číslo, dátum, suma), kontrolný súčet bločku</td><td>Výpočet cashbacku, ochrana proti opakovanému použitiu</td><td>zmluva; oprávnený záujem (ochrana pred podvodmi)</td><td>7 rokov (daňová archivácia), potom výmaz</td></tr>
+      <tr><td>Poloha pri skenovaní</td><td>Overenie, že si v podniku</td><td>zmluva; oprávnený záujem</td><td>neukladá sa</td></tr>
+      <tr><td>Poloha pre mapu (zaokrúhlená na ~100 m)</td><td>Zobrazenie podnikov v okolí</td><td>zmluva</td><td>neukladá sa k osobe; výsledky 24 h v medzipamäti</td></tr>
+      <tr><td>Fotka jedla</td><td>Automatická kontrola, že ide o skutočné jedlo</td><td>oprávnený záujem</td><td>neukladá sa; posiela sa len na kontrolu do Google (Gemini)</td></tr>
+      <tr><td>Objednávky zo stola (jedlá, stôl, poznámka)</td><td>Odovzdanie objednávky podniku</td><td>zmluva</td><td>90 dní</td></tr>
+      <tr><td>Tipy na podniky, „Chcem tu Snackpot“</td><td>Získavanie nových partnerov</td><td>oprávnený záujem</td><td>do vymazania na žiadosť</td></tr>
+      <tr><td>Dochádzka zamestnancov partnerských podnikov</td><td>Evidencia pracovného času pre podnik</td><td>spracúvame v mene podniku (čl. 28 GDPR)</td><td>podľa pokynov podniku</td></tr>
+      <tr><td>Kontakty partnerských podnikov</td><td>Zmluva, reporty, fakturácia</td><td>zmluva</td><td>trvanie zmluvy + 7 rokov</td></tr>
+      <tr><td>E-mail na zozname čakateľov</td><td>Informácia o spustení</td><td>súhlas (kedykoľvek odvolateľný)</td><td>do odvolania</td></tr>
+      <tr><td>Serverové záznamy (IP, čas, požiadavka)</td><td>Bezpečnosť, riešenie chýb</td><td>oprávnený záujem</td><td>max. 30 dní</td></tr>
+    </table></div>
+    <h2>4. Príjemcovia</h2>
+    <p>Google Cloud (hosting v regióne {{HOSTING_REGION}}), Google Gemini API (kontrola fotky), OpenStreetMap/Overpass (FOSSGIS e.V. – len zaokrúhlená poloha z nášho servera), CARTO (mapové podklady – tvoje zariadenie ich sťahuje priamo, prenáša sa IP adresa), e-mailový poskytovateľ {{MAIL_PROVIDER}}. Prenos do USA na základe EU-US Data Privacy Framework alebo štandardných zmluvných doložiek. Písmo a mapová knižnica sa načítavajú z nášho servera.</p>
+    <h2>5. Tvoje práva</h2>
+    <p>Prístup, oprava, vymazanie, obmedzenie, prenosnosť, námietka. Napíš na {{LEGAL_EMAIL}} a uveď kód na pozvanie z appky. Sťažnosť môžeš podať na Úrad na ochranu osobných údajov SR alebo rakúsku Datenschutzbehörde. Pri zamietnutí bločku môžeš požiadať o posúdenie človekom.</p>
+  </section>
+
+  <section id="en" lang="en">
+    <h1>Privacy policy</h1>
+    <p>Controller: {{LEGAL_NAME}}, {{LEGAL_ADDRESS}}, {{LEGAL_EMAIL}}.</p>
+    <ul>
+      <li>No account needed – the app creates a random device ID. We do not ask for your name, email or phone number.</li>
+      <li>Location is used only for the map (rounded to ~100 m) and to verify you are at the venue when scanning; it is not stored.</li>
+      <li>The meal photo is checked automatically via Google Gemini and not stored.</li>
+      <li>Receipt data (register, number, date, amount) is kept for 7 years for tax purposes; table orders for 90 days.</li>
+      <li>No advertising or analytics cookies. Processors: Google Cloud ({{HOSTING_REGION}}), Google Gemini, OpenStreetMap/Overpass, CARTO map tiles, email provider {{MAIL_PROVIDER}}.</li>
+      <li>Your rights: access, rectification, erasure, restriction, portability, objection, human review of a rejected receipt – write to {{LEGAL_EMAIL}}. Complaints: Austrian Data Protection Authority (dsb.gv.at).</li>
+    </ul>
+    <p>The German version is legally binding.</p>
+  </section>
+</main>
+</body>
+</html>

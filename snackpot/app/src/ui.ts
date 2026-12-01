@@ -4,6 +4,7 @@ import type { Language } from './data';
 
 export const S = {
   sk: {
+    filterAll: 'Všetko', filterCafe: '☕ Kaviarne', filterRestaurant: '🍽️ Reštaurácie', filterBar: '🍻 Bary a puby', filterBakery: '🥐 Pekárne a cukrárne', filterHappy: '⚡ Happy hour', searchPh: 'Hľadať podnik', noResults: 'Nič sa nenašlo. Skús iný filter.',
     navDiscover: 'Objavuj', navRewards: 'Odmeny', navScan: 'Skenuj', navVenue: 'Podnik', navProfile: 'Profil',
     hello: 'Kde dnes ješ?', balance: 'Peňaženka', pending: (n: number) => `${n}× čaká na overenie`,
     now: 'Teraz', jackpot: 'Jackpot ×2', happyEnds: (t: string) => `končí o ${t}`, happyEndsIn: (m: string) => `ešte ${m}`,
@@ -21,6 +22,7 @@ export const S = {
     nearbyTitle: 'V okolí', nearbyHint: 'Zatiaľ nie partneri. Daj vedieť, kde chceš Snackpot.', wantHere: 'Chcem tu Snackpot', wanted: 'Zaznamenané – ozveme sa podniku', notPartnerYet: 'Zatiaľ nie je partner Snackpotu', nearbyNoGps: 'Povoľ polohu a uvidíš skutočné podniky okolo seba.', osm: 'Dáta o podnikoch: © OpenStreetMap'
   },
   de: {
+    filterAll: 'Alle', filterCafe: '☕ Cafés', filterRestaurant: '🍽️ Restaurants', filterBar: '🍻 Bars & Pubs', filterBakery: '🥐 Bäckereien & Konditoreien', filterHappy: '⚡ Happy Hour', searchPh: 'Lokal suchen', noResults: 'Nichts gefunden. Probier einen anderen Filter.',
     navDiscover: 'Entdecken', navRewards: 'Boni', navScan: 'Scannen', navVenue: 'Lokal', navProfile: 'Profil',
     hello: 'Wo isst du heute?', balance: 'Geldbörse', pending: (n: number) => `${n}× in Prüfung`,
     now: 'Jetzt', jackpot: 'Jackpot ×2', happyEnds: (t: string) => `endet um ${t}`, happyEndsIn: (m: string) => `noch ${m}`,
@@ -38,6 +40,7 @@ export const S = {
     nearbyTitle: 'In der Nähe', nearbyHint: 'Noch keine Partner. Sag uns, wo du Snackpot willst.', wantHere: 'Snackpot hier wünschen', wanted: 'Notiert – wir melden uns beim Lokal', notPartnerYet: 'Noch kein Snackpot-Partner', nearbyNoGps: 'Standort erlauben, um echte Lokale in deiner Nähe zu sehen.', osm: 'Lokaldaten: © OpenStreetMap'
   },
   en: {
+    filterAll: 'All', filterCafe: '☕ Cafés', filterRestaurant: '🍽️ Restaurants', filterBar: '🍻 Bars & pubs', filterBakery: '🥐 Bakeries & cake shops', filterHappy: '⚡ Happy hour', searchPh: 'Search for a place', noResults: 'Nothing found. Try another filter.',
     navDiscover: 'Discover', navRewards: 'Rewards', navScan: 'Scan', navVenue: 'Venue', navProfile: 'Profile',
     hello: 'Where are you eating today?', balance: 'Wallet', pending: (n: number) => `${n}× being verified`,
     now: 'Now', jackpot: 'Jackpot ×2', happyEnds: (t: string) => `ends at ${t}`, happyEndsIn: (m: string) => `${m} left`,
@@ -53,13 +56,51 @@ export const S = {
     profile: 'Profile', language: 'Language', tipTitle: 'Missing your favourite place?', tipText: 'Suggest it – once it becomes a partner you get €10 credit.', tipPh: 'Venue name and city', tipBtn: 'Send tip', tipOk: 'Thanks, tip received!',
     privacy: 'Photos are only used to verify visits. Location is only used for the map and while scanning.', version: 'Version',
     nearbyTitle: 'Nearby', nearbyHint: 'Not partners yet. Tell us where you want Snackpot.', wantHere: 'I want Snackpot here', wanted: 'Noted – we will reach out to the venue', notPartnerYet: 'Not a Snackpot partner yet', nearbyNoGps: 'Allow location to see real places around you.', osm: 'Venue data: © OpenStreetMap'
+  },
+  cs: {
+    filterAll: 'Vše', filterCafe: '☕ Kavárny', filterRestaurant: '🍽️ Restaurace', filterBar: '🍻 Bary a hospody', filterBakery: '🥐 Pekárny a cukrárny', filterHappy: '⚡ Happy hour', searchPh: 'Hledat podnik', noResults: 'Nic jsme nenašli. Zkus jiný filtr.',
+    navDiscover: 'Objevuj', navRewards: 'Odměny', navScan: 'Skenuj', navVenue: 'Podnik', navProfile: 'Profil',
+    hello: 'Kde dnes jíš?', balance: 'Peněženka', pending: (n: number) => `${n}× čeká na ověření`,
+    now: 'Teď', jackpot: 'Jackpot ×2', happyEnds: (t: string) => `končí v ${t}`, happyEndsIn: (m: string) => `ještě ${m}`,
+    list: 'Seznam', map: 'Mapa', firstVisit: 'při 1. návštěvě', max: (m: number) => `max ${m} €`, back: 'zpět z účtu',
+    notPartner: 'Zatím není partner', go: 'Skenovat zde', open: 'Detail',
+    scanTitle: 'Skenuj a vydělej', whereAreYou: 'Kde jsi?', nearest: 'nejblíž', locating: 'Hledám polohu…', noGps: 'Bez polohy – vyber podnik ze seznamu',
+    step1: 'Vyfoť jídlo', step1Hint: 'Fotka slouží jen k ověření návštěvy.', takePhoto: 'Otevřít fotoaparát', retake: 'Vyfotit znovu',
+    step2: 'Naskenuj QR z účtenky', step2Hint: 'Namiř kameru na QR kód na účtence.', manual: 'Zadat kód ručně', manualPh: 'Text QR kódu z účtenky',
+    camError: 'Kameru se nepodařilo spustit. Zadej kód ručně.', qrOk: 'QR kód načten',
+    step3: 'Odeslat k ověření', send: 'Získat cashback', sending: 'Ověřuji…', next: 'Dál',
+    youGot: 'Získal jsi', pendingTitle: 'Přijato!', pendingText: 'Účtenku ověříme dodatečně a cashback ti připíšeme.', bonus: 'Bonus', great: 'Super', share: 'Pochlubit se',
+    business: 'Pro podniky', dashboard: 'Přehled', timeclock: 'Docházka',
+    profile: 'Profil', language: 'Jazyk', tipTitle: 'Chybí tu tvůj oblíbený podnik?', tipText: 'Navrhni ho – až se stane partnerem, dostaneš kredit 10 €.', tipPh: 'Název podniku a město', tipBtn: 'Odeslat tip', tipOk: 'Děkujeme, tip jsme přijali!',
+    privacy: 'Fotky slouží jen k ověření návštěvy. Poloha se používá jen pro mapu a při skenování.', version: 'Verze',
+    nearbyTitle: 'V okolí', nearbyHint: 'Zatím nejsou partneři. Dej vědět, kde chceš Snackpot.', wantHere: 'Chci tu Snackpot', wanted: 'Zaznamenáno – ozveme se podniku', notPartnerYet: 'Zatím není partnerem Snackpotu', nearbyNoGps: 'Povol polohu a uvidíš skutečné podniky kolem sebe.', osm: 'Data o podnicích: © OpenStreetMap'
+  },
+  hu: {
+    filterAll: 'Összes', filterCafe: '☕ Kávézók', filterRestaurant: '🍽️ Éttermek', filterBar: '🍻 Bárok és pubok', filterBakery: '🥐 Pékségek és cukrászdák', filterHappy: '⚡ Happy hour', searchPh: 'Hely keresése', noResults: 'Nincs találat. Próbálj másik szűrőt.',
+    navDiscover: 'Felfedezés', navRewards: 'Jutalmak', navScan: 'Szkennelés', navVenue: 'Hely', navProfile: 'Profil',
+    hello: 'Hol eszel ma?', balance: 'Pénztárca', pending: (n: number) => `${n}× ellenőrzés alatt`,
+    now: 'Most', jackpot: 'Jackpot ×2', happyEnds: (t: string) => `vége: ${t}`, happyEndsIn: (m: string) => `még ${m}`,
+    list: 'Lista', map: 'Térkép', firstVisit: 'első látogatáskor', max: (m: number) => `max. ${m} €`, back: 'vissza a számlából',
+    notPartner: 'Még nem partner', go: 'Szkennelés itt', open: 'Részletek',
+    scanTitle: 'Szkennelj és keress', whereAreYou: 'Hol vagy?', nearest: 'legközelebb', locating: 'Helymeghatározás…', noGps: 'Helyadat nélkül – válassz a listából',
+    step1: 'Fotózd le az ételt', step1Hint: 'A fotó csak a látogatás ellenőrzésére szolgál.', takePhoto: 'Kamera megnyitása', retake: 'Új fotó',
+    step2: 'Szkenneld a blokk QR-kódját', step2Hint: 'Tartsd a kamerát a blokkon lévő QR-kódra.', manual: 'Kód kézi megadása', manualPh: 'A QR-kód szövege',
+    camError: 'A kamera nem indult el. Add meg a kódot kézzel.', qrOk: 'QR-kód beolvasva',
+    step3: 'Küldés ellenőrzésre', send: 'Cashback kérése', sending: 'Ellenőrzés…', next: 'Tovább',
+    youGot: 'Kaptál', pendingTitle: 'Megkaptuk!', pendingText: 'A blokkot utólag ellenőrizzük, és jóváírjuk a cashbacket.', bonus: 'Bónusz', great: 'Szuper', share: 'Megosztás',
+    business: 'Vendéglátóhelyeknek', dashboard: 'Áttekintés', timeclock: 'Munkaidő',
+    profile: 'Profil', language: 'Nyelv', tipTitle: 'Hiányzik a kedvenc helyed?', tipText: 'Ajánld – ha partner lesz, 10 € jóváírást kapsz.', tipPh: 'A hely neve és városa', tipBtn: 'Tipp küldése', tipOk: 'Köszönjük, megkaptuk a tippet!',
+    privacy: 'A fotók csak a látogatás ellenőrzésére szolgálnak. A helyadatot csak a térképhez és szkenneléskor használjuk.', version: 'Verzió',
+    nearbyTitle: 'A közelben', nearbyHint: 'Még nem partnerek. Mondd meg, hol szeretnél Snackpotot.', wantHere: 'Itt is legyen Snackpot', wanted: 'Rögzítve – felvesszük a kapcsolatot a hellyel', notPartnerYet: 'Még nem Snackpot-partner', nearbyNoGps: 'Engedélyezd a helyadatot, hogy lásd a valódi helyeket a közeledben.', osm: 'Helyadatok: © OpenStreetMap'
   }
 } satisfies Record<Language, Record<string, unknown>>;
 
 export type Strings = (typeof S)['sk'];
 
+export const LOCALE: Record<Language, string> = { sk: 'sk-SK', de: 'de-AT', en: 'en-IE', cs: 'cs-CZ', hu: 'hu-HU' };
+
 export const money = (n: number, lang: Language) =>
-  new Intl.NumberFormat(lang === 'de' ? 'de-AT' : lang === 'sk' ? 'sk-SK' : 'en-IE', { style: 'currency', currency: 'EUR' }).format(n);
+  new Intl.NumberFormat(LOCALE[lang], { style: 'currency', currency: 'EUR' }).format(n);
 
 /** Emoji „obálka“ podniku podľa kategórie */
 export function venueEmoji(category: string): string {
@@ -127,3 +168,18 @@ export function useCountUp(value: number, ms = 700): number {
 export const haptic = (pattern: number | number[] = 12) => {
   try { navigator.vibrate?.(pattern); } catch { /* nepodporované */ }
 };
+
+export type VenueKind = 'cafe' | 'restaurant' | 'bar' | 'bakery';
+
+/** Druh podniku podľa kategórie (partneri aj podniky z OpenStreetMap) */
+export function venueKind(category: string): VenueKind {
+  const c = category.toLowerCase();
+  if (/burger|pizz|kuchyn|kuchyň|küche|bistro|restaur|wirtshaus|gasthaus|kebab|sushi/.test(c)) return 'restaurant';
+  if (/bäck|back|bakery|pekár|pekár|cukrár|konditor|dessert|kuchen|cake|zmrzl|ice/.test(c)) return 'bakery';
+  if (/caf|coffee|kaffee|kavia|kavár|káv|kávéz/.test(c)) return 'cafe';
+  if (/\bbar\b|pub|beer|bier|piv|brau|bräu|koktail|cocktail|hospod/.test(c)) return 'bar';
+  return 'restaurant';
+}
+
+/** Vyhľadávanie bez ohľadu na diakritiku a veľké písmená */
+export const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');

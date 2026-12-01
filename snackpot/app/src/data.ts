@@ -1,4 +1,4 @@
-export type Language = 'sk' | 'de' | 'en';
+export type Language = 'sk' | 'de' | 'en' | 'cs' | 'hu';
 
 export interface HappyHour {
   /** Dni v týždni 1 = pondelok … 7 = nedeľa */
@@ -182,5 +182,19 @@ export const TRANSLATIONS = {
     crowdTitle: 'Missing your favorite spot? Get a free dinner!',
     crowdDesc: 'Suggest a restaurant. Once onboarded, you earn €10 dinner credit.',
     crowdBtn: 'Submit Venue Tip (+€10 Reward)'
+  },
+  cs: {
+    subtitle: 'Vydělávej jídlem', wallet: 'Peněženka', tabRadar: 'Radar', tabVerify: 'Ověřit', tabStempel: 'Docházka', tabCrowd: 'Tip',
+    radarTitle: 'Gastro radar', partnerBadge: 'PARTNER', nonPartnerBadge: 'TIP',
+    verifyTitle: 'Ověření návštěvy', verifyDesc: 'Vyfoť jídlo a naskenuj QR kód z účtenky.', step1Food: '1. Fotka jídla', step2Receipt: '2. QR kód z účtenky', btnVerify: 'Ověřit',
+    stempelTitle: 'Docházka personálu', stempelDesc: 'Přihlášení osobním PINem přímo na pracovišti. Poloha se ověřuje přes GPS.', pinLabel: 'Zadejte osobní 4místný PIN',
+    btnKommen: '🟢 Příchod', btnGeht: '🔴 Odchod', crowdTitle: 'Chybí tvůj podnik?', crowdDesc: 'Navrhni ho a získej kredit 10 €.', crowdBtn: 'Odeslat tip'
+  },
+  hu: {
+    subtitle: 'Egyél és keress', wallet: 'Pénztárca', tabRadar: 'Radar', tabVerify: 'Ellenőrzés', tabStempel: 'Munkaidő', tabCrowd: 'Tipp',
+    radarTitle: 'Gasztro radar', partnerBadge: 'PARTNER', nonPartnerBadge: 'TIPP',
+    verifyTitle: 'Látogatás ellenőrzése', verifyDesc: 'Fotózd le az ételt és szkenneld a blokk QR-kódját.', step1Food: '1. Étel fotója', step2Receipt: '2. A blokk QR-kódja', btnVerify: 'Ellenőrzés',
+    stempelTitle: 'Munkaidő-nyilvántartás', stempelDesc: 'Bejelentkezés személyes PIN-kóddal a munkahelyen. A helyzetet GPS ellenőrzi.', pinLabel: 'Adja meg a 4 jegyű PIN-kódját',
+    btnKommen: '🟢 Érkezés', btnGeht: '🔴 Távozás', crowdTitle: 'Hiányzik a helyed?', crowdDesc: 'Ajánld és kapj 10 € jóváírást.', crowdBtn: 'Tipp küldése'
   }
 };

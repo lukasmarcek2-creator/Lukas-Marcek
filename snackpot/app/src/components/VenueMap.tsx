@@ -1,11 +1,6 @@
 import { useEffect, useRef } from 'react';
+import L from 'leaflet';
 import type { LiveVenue } from '../api';
-
-declare global {
-  interface Window {
-    L: any;
-  }
-}
 
 export interface NearbyVenue {
   id: string;
@@ -30,14 +25,13 @@ export function VenueMap({ partners, nearby, me, onSelectPartner, onSelectNearby
   onSelectNearby: (v: NearbyVenue) => void;
 }) {
   const box = useRef<HTMLDivElement | null>(null);
-  const map = useRef<any>(null);
-  const layer = useRef<any>(null);
+  const map = useRef<L.Map | null>(null);
+  const layer = useRef<L.LayerGroup | null>(null);
   const centered = useRef(false);
 
   // mapa sa vytvorí raz
   useEffect(() => {
-    if (!box.current || !window.L || map.current) return;
-    const L = window.L;
+    if (!box.current || map.current) return;
     const first = me ?? partners[0] ?? { lat: 47.7113, lng: 13.6212 };
     map.current = L.map(box.current, { center: [first.lat, first.lng], zoom: 15, zoomControl: false, attributionControl: true });
     L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
@@ -58,16 +52,16 @@ export function VenueMap({ partners, nearby, me, onSelectPartner, onSelectNearby
 
   // značky sa prekreslia pri každej zmene (happy hour, jackpot, nové podniky v okolí)
   useEffect(() => {
-    const L = window.L;
-    if (!L || !layer.current) return;
-    layer.current.clearLayers();
+    if (!layer.current) return;
+    const group = layer.current;
+    group.clearLayers();
     for (const v of nearby) {
       const icon = L.divIcon({
         className: '',
         html: '<div style="width:14px;height:14px;border-radius:50%;background:#5b5b6b;border:2px solid #0b0b0f;box-shadow:0 0 0 1px #8e8e9c"></div>',
         iconSize: [14, 14]
       });
-      L.marker([v.lat, v.lng], { icon, title: v.name }).on('click', () => onSelectNearby(v)).addTo(layer.current);
+      L.marker([v.lat, v.lng], { icon, title: v.name }).on('click', () => onSelectNearby(v)).addTo(group);
     }
     for (const v of partners) {
       const pct = v.cashbackPercent * (v.happyHourNow?.multiplier ?? 1);
@@ -77,10 +71,10 @@ export function VenueMap({ partners, nearby, me, onSelectPartner, onSelectNearby
         html: `<div style="transform:translate(-50%,-100%);display:inline-flex;align-items:center;gap:4px;white-space:nowrap;padding:5px 9px;border-radius:999px;background:linear-gradient(135deg,#ffb627,#ff6b4a);color:#0b0b0f;font:800 13px Inter,system-ui,sans-serif;border:2px solid ${ring};box-shadow:0 4px 14px rgba(0,0,0,.5)">${v.jackpot ? '🎰 ' : v.happyHourNow ? '⚡ ' : ''}${esc(String(pct))} %</div>`,
         iconSize: [0, 0]
       });
-      L.marker([v.lat, v.lng], { icon, title: v.name, zIndexOffset: 1000 }).on('click', () => onSelectPartner(v.id)).addTo(layer.current);
+      L.marker([v.lat, v.lng], { icon, title: v.name, zIndexOffset: 1000 }).on('click', () => onSelectPartner(v.id)).addTo(group);
     }
     if (me) {
-      L.circleMarker([me.lat, me.lng], { radius: 8, color: '#ffffff', weight: 3, fillColor: '#2f80ff', fillOpacity: 1 }).addTo(layer.current);
+      L.circleMarker([me.lat, me.lng], { radius: 8, color: '#ffffff', weight: 3, fillColor: '#2f80ff', fillOpacity: 1 }).addTo(group);
     }
   }, [partners, nearby, me]);
 

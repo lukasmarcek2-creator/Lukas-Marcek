@@ -1,5 +1,6 @@
 import express from 'express';
 import crypto from 'crypto';
+import fs from 'fs';
 import path from 'path';
 import { GoogleGenAI } from '@google/genai';
 import { VENUES, distanceMeters } from './src/data';
@@ -142,6 +143,13 @@ app.get('/api/me/month', (req, res) => {
   const uid = userId(req);
   if (!uid) return res.status(400).json({ success: false, error: 'Chýba ID zariadenia.' });
   res.json({ success: true, ...store.monthSummary(uid) });
+});
+
+app.get('/api/me/history', (req, res) => {
+  const uid = userId(req);
+  if (!uid) return res.status(400).json({ success: false, error: 'Chýba ID zariadenia.' });
+  const name = (id: string | null) => (id ? VENUES.find((v) => v.id === id)?.name ?? id : null);
+  res.json({ success: true, items: store.history(uid).map((h) => ({ ...h, venueName: name(h.venueId) })) });
 });
 
 app.post('/api/referral', (req, res) => {
@@ -434,12 +442,43 @@ app.post('/api/admin/run-trial-jobs', async (req, res) => {
   res.json({ success: true, created: await runTrialJobs(store) });
 });
 
+// Impressum a Datenschutz: údaje prevádzkovateľa sa dosadia z nastavení (LEGAL_*),
+// aby osobné údaje neboli vo verejnom repozitári. Kým chýbajú, stránka to viditeľne povie.
+const LEGAL_KEYS = ['LEGAL_NAME', 'LEGAL_FORM', 'LEGAL_ADDRESS', 'LEGAL_EMAIL', 'LEGAL_PHONE', 'LEGAL_UID', 'LEGAL_REGISTER',
+  'LEGAL_AUTHORITY', 'LEGAL_CHAMBER', 'HOSTING_REGION', 'MAIL_PROVIDER'] as const;
+const escHtml = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+function renderLegal(file: string) {
+  let html = fs.readFileSync(file, 'utf8');
+  const missing = LEGAL_KEYS.filter((k) => !process.env[k]);
+  for (const k of LEGAL_KEYS) html = html.split(`{{${k}}}`).join(escHtml(process.env[k] || '[wird ergänzt]'));
+  const notice = ['LEGAL_NAME', 'LEGAL_ADDRESS', 'LEGAL_EMAIL'].some((k) => missing.includes(k as (typeof LEGAL_KEYS)[number]))
+    ? '<p class="notice">Die Angaben zum Betreiber werden derzeit ergänzt. · Údaje o prevádzkovateľovi doplňujeme.</p>'
+    : '';
+  return html.split('{{LEGAL_NOTICE}}').join(notice);
+}
+
 // Frontend: marketingový web na /, aplikácia (PWA) na /app/
 const WEB_DIR = process.env.WEB_DIR || path.join(ROOT, '..', 'web');
 app.use('/api', (_req, res) => res.status(404).json({ success: false, error: 'Neznámy endpoint.' }));
-app.use('/app', express.static(path.join(ROOT, 'dist'), { index: 'index.html', maxAge: '1h' }));
+app.use('/app', express.static(path.join(ROOT, 'dist'), {
+  index: 'index.html',
+  maxAge: '1h',
+  // service worker a manifest sa nesmú dlho cachovať, inak by sa nové verzie nedostali k ľuďom
+  setHeaders: (res, file) => {
+    if (/(sw\.js|manifest\.webmanifest|index\.html)$/.test(file)) res.setHeader('Cache-Control', 'no-cache');
+  }
+}));
 // Staré odkazy na appku (napr. QR stojany ?venue=…) presmerovať do /app/
 app.get('/', (req, res, next) => (req.query.venue ? res.redirect(302, '/app/' + req.url.slice(1)) : next()));
+for (const [route, file] of [['impressum', 'impressum.html'], ['datenschutz', 'datenschutz.html']]) {
+  app.get([`/${route}`, `/${file}`], (_req, res) => {
+    try {
+      res.type('html').send(renderLegal(path.join(WEB_DIR, file)));
+    } catch {
+      res.status(404).send('Not found');
+    }
+  });
+}
 app.use('/', express.static(WEB_DIR, { maxAge: '10m' }));
 
 const PORT = Number(process.env.PORT || 3000);
