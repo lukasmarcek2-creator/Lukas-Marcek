@@ -31,8 +31,12 @@ function getPosition(): Promise<{ userLat: number; userLng: number; accuracy: nu
   });
 }
 
+// V natívnej aplikácii beží frontend z capacitor://localhost, preto API potrebuje plnú adresu
+// (nastaví sa pri builde: VITE_API_BASE=https://www.snackpot.eu npm run build).
+const API_BASE = import.meta.env.VITE_API_BASE || '';
+
 async function api(path: string, body?: unknown) {
-  const res = await fetch(path, {
+  const res = await fetch(API_BASE + path, {
     method: body ? 'POST' : 'GET',
     headers: { 'Content-Type': 'application/json', 'x-user-id': DEVICE_ID },
     body: body ? JSON.stringify(body) : undefined
