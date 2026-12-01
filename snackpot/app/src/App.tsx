@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Flame, Globe, ShieldCheck } from 'lucide-react';
-import { VENUES, TRANSLATIONS, type Language } from './data';
+import { Flame, Globe, MapPin, ShieldCheck, ThumbsUp, X } from 'lucide-react';
+import { VENUES, TRANSLATIONS, distanceMeters, type Language } from './data';
 import { api, getPosition, type LiveVenue } from './api';
 import { S, haptic, money, useCountUp } from './ui';
 import { BottomNav, type NavTab } from './components/BottomNav';
@@ -9,7 +9,7 @@ import { VenueCard } from './components/VenueCard';
 import { VenueSheet } from './components/VenueSheet';
 import { ScanFlow } from './components/ScanFlow';
 import { Celebration, type CelebrationData } from './components/Celebration';
-import { VenueMap } from './components/VenueMap';
+import { VenueMap, type NearbyVenue } from './components/VenueMap';
 import { MeTab, shareMonthCard } from './components/MeTab';
 import { VenueTab } from './components/VenueTab';
 import { DEMO, DEMO_PIN, DEMO_VENUE_CODE } from './demo';
@@ -52,17 +52,40 @@ export function App() {
   const [tab, setTab] = useState<NavTab>('discover');
   const [venues, setVenues] = useState<LiveVenue[]>(STATIC_VENUES);
   const [me, setMe] = useState({ wallet: 0, pendingCount: 0, streakWeeks: 0 });
-  const [view, setView] = useState<'list' | 'map'>('list');
+  const [view, setView] = useState<'list' | 'map'>(DEMO ? 'list' : 'map');
   const [sheetId, setSheetId] = useState<string | null>(null);
   const [scan, setScan] = useState<{ venueId: string | null } | null>(null);
   const [celebration, setCelebration] = useState<CelebrationData | null>(null);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [nearby, setNearby] = useState<NearbyVenue[]>([]);
+  const [myPos, setMyPos] = useState<{ lat: number; lng: number } | null>(null);
+  const [nearbySheet, setNearbySheet] = useState<NearbyVenue | null>(null);
+  const [wanted, setWanted] = useState<string[]>([]);
   const [businessView, setBusinessView] = useState<'dashboard' | 'clock'>('dashboard');
   const [businessVenueId, setBusinessVenueId] = useState(VENUES[0].id);
 
   const wallet = useCountUp(me.wallet);
   const sheetVenue = venues.find((v) => v.id === sheetId) ?? null;
   const partners = useMemo(() => venues.filter((v) => v.isPartner), [venues]);
+  const nearbySorted = useMemo(
+    () => (myPos ? [...nearby].sort((a, b) => distanceMeters(myPos.lat, myPos.lng, a.lat, a.lng) - distanceMeters(myPos.lat, myPos.lng, b.lat, b.lng)) : nearby),
+    [nearby, myPos]
+  );
+  const wantHere = async (v: NearbyVenue) => {
+    try {
+      await api('/api/venue-tip', { text: `${v.name} (${v.category})`, osmId: v.id });
+      haptic([10, 30, 10]);
+      setWanted((w) => [...w, v.id]);
+      setToast({ type: 'ok', text: s.wanted });
+    } catch (e) {
+      setToast({ type: 'err', text: (e as Error).message });
+    }
+  };
+  const dist = (v: { lat: number; lng: number }) => {
+    if (!myPos) return '';
+    const d = distanceMeters(myPos.lat, myPos.lng, v.lat, v.lng);
+    return d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toLocaleString(lang, { maximumFractionDigits: 1 })} km`;
+  };
   const businessVenue = partners.find((v) => v.id === businessVenueId) ?? partners[0];
 
   const refresh = () => {
@@ -75,6 +98,14 @@ export function App() {
     // QR stojan na stole otvorí skenovanie rovno v danom podniku
     const fromStand = new URLSearchParams(location.search).get('venue');
     if (fromStand) setScan({ venueId: fromStand });
+    // poloha → skutočné podniky v okolí (OpenStreetMap)
+    getPosition()
+      .then((p) => {
+        setMyPos({ lat: p.userLat, lng: p.userLng });
+        return api(`/api/nearby?lat=${p.userLat}&lng=${p.userLng}`);
+      })
+      .then((d) => setNearby(d.venues ?? []))
+      .catch(() => {});
     const id = setInterval(refresh, 60_000); // happy hour / jackpot sa menia počas dňa
     return () => clearInterval(id);
   }, []);
@@ -119,13 +150,35 @@ export function App() {
             </div>
             {view === 'map' ? (
               <div className="px-4 mt-4">
-                <VenueMap venues={venues} selectedVenue={venues[0]} onSelectVenue={(v) => setSheetId(v.id)} />
+                <VenueMap partners={partners} nearby={nearby} me={myPos} onSelectPartner={setSheetId} onSelectNearby={setNearbySheet} />
+                <p className="mt-2 text-xs text-muted">{myPos ? s.osm : s.nearbyNoGps}</p>
               </div>
             ) : (
               <div className="px-4 mt-4 space-y-4">
                 {[...venues].sort((a, b) => Number(b.isPartner) - Number(a.isPartner) || Number(b.jackpot) - Number(a.jackpot)).map((v) => (
                   <VenueCard key={v.id} s={s} v={v} onOpen={() => setSheetId(v.id)} onScan={() => setScan({ venueId: v.id })} />
                 ))}
+                <section className="pt-4">
+                  <h2 className="text-xl font-black flex items-center gap-2"><MapPin className="w-5 h-5 text-muted" /> {s.nearbyTitle}</h2>
+                  <p className="text-sm text-muted">{myPos ? s.nearbyHint : s.nearbyNoGps}</p>
+                  {nearbySorted.length > 0 && (
+                    <ul className="mt-3 bg-card rounded-3xl border border-line divide-y divide-line">
+                      {nearbySorted.slice(0, 12).map((v) => (
+                        <li key={v.id} className="flex items-center gap-3 p-3">
+                          <button onClick={() => setNearbySheet(v)} className="flex-1 min-w-0 text-left">
+                            <span className="block font-semibold truncate">{v.name}</span>
+                            <span className="block text-xs text-muted truncate">{v.category}{myPos && ` · ${dist(v)}`}</span>
+                          </button>
+                          <button onClick={() => wantHere(v)} disabled={wanted.includes(v.id)} aria-label={s.wantHere}
+                            className="press shrink-0 h-10 px-3 rounded-full bg-card2 text-sm font-bold flex items-center gap-1.5 disabled:text-money">
+                            <ThumbsUp className="w-4 h-4" /> {wanted.includes(v.id) ? '✓' : s.wantHere}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {nearbySorted.length > 0 && <p className="mt-2 text-xs text-muted">{s.osm}</p>}
+                </section>
               </div>
             )}
           </>
@@ -183,6 +236,23 @@ export function App() {
       {sheetVenue && (
         <VenueSheet s={s} lang={lang} v={sheetVenue} onClose={() => setSheetId(null)}
           onScan={() => { setSheetId(null); setScan({ venueId: sheetVenue.id }); }} />
+      )}
+
+      {nearbySheet && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true">
+          <button aria-label="Zavrieť" onClick={() => setNearbySheet(null)} className="absolute inset-0 bg-black/60" />
+          <div className="anim-sheet relative w-full max-w-md bg-card rounded-t-[28px] border-t border-line p-5 safe-bottom space-y-3">
+            <button onClick={() => setNearbySheet(null)} aria-label="Zavrieť" className="press absolute top-3 right-3 w-9 h-9 rounded-full bg-card2 grid place-items-center"><X className="w-5 h-5" /></button>
+            <h2 className="text-2xl font-black pr-10">{nearbySheet.name}</h2>
+            <p className="text-muted">{nearbySheet.category}{myPos && ` · ${dist(nearbySheet)}`}</p>
+            <p className="rounded-2xl bg-card2 p-3 text-sm text-muted">{s.notPartnerYet}</p>
+            <button onClick={() => { wantHere(nearbySheet); setNearbySheet(null); }} disabled={wanted.includes(nearbySheet.id)}
+              className="press w-full h-14 rounded-2xl brand-grad text-ink font-black text-lg flex items-center justify-center gap-2 disabled:opacity-50">
+              <ThumbsUp className="w-5 h-5" /> {s.wantHere}
+            </button>
+            <p className="text-xs text-muted text-center">{s.osm}</p>
+          </div>
+        </div>
       )}
 
       {scan && (

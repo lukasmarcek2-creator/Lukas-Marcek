@@ -5,6 +5,7 @@ import { GoogleGenAI } from '@google/genai';
 import { VENUES, distanceMeters } from './src/data';
 import { verifyReceipt } from './server/receipts';
 import { Store, type Visit } from './server/store';
+import { fetchNearby } from './server/nearby';
 import { PLANS, TRIAL_MONTHS, type PlanId, type ReportLang } from './server/billing';
 import { autoSendEnabled, runTrialJobs, sendMessage, smtpMailer } from './server/trial-jobs';
 import { BONUS, activeHappyHour, computeReward, jackpotVenueId, localTime } from './server/rewards';
@@ -235,10 +236,26 @@ app.post('/api/verify-visit', async (req, res) => {
   }
 });
 
+// Skutočné podniky v okolí (OpenStreetMap) – na mapu ako „zatiaľ nie partner“
+app.get('/api/nearby', async (req, res) => {
+  const lat = Number(req.query.lat);
+  const lng = Number(req.query.lng);
+  if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180) || Number.isNaN(lat) || Number.isNaN(lng)) {
+    return res.status(400).json({ success: false, error: 'Chýba poloha.' });
+  }
+  try {
+    res.json({ success: true, venues: await fetchNearby(lat, lng) });
+  } catch (err) {
+    console.error('Nearby:', (err as Error).message);
+    res.json({ success: true, venues: [], note: 'Podniky v okolí sa nepodarilo načítať.' });
+  }
+});
+
 // 2. Tip na nový podnik (odmena až po schválení adminom)
 app.post('/api/venue-tip', (req, res) => {
   const uid = userId(req);
-  const text = String(req.body?.text || '').trim().slice(0, 200);
+  const osmId = String(req.body?.osmId || '').slice(0, 40);
+  const text = (String(req.body?.text || '').trim() + (osmId ? ` [${osmId}]` : '')).slice(0, 240);
   if (!uid || !text) return res.status(400).json({ success: false, error: 'Chýba názov podniku.' });
   store.addTip(uid, text);
   res.json({ success: true });

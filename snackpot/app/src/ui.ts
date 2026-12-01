@@ -17,7 +17,8 @@ export const S = {
     youGot: 'Získal si', pendingTitle: 'Prijaté!', pendingText: 'Bloček overíme dodatočne a cashback ti pripíšeme.', bonus: 'Bonus', great: 'Super', share: 'Pochváliť sa',
     business: 'Pre podniky', dashboard: 'Prehľad', timeclock: 'Dochádzka',
     profile: 'Profil', language: 'Jazyk', tipTitle: 'Chýba tu tvoj obľúbený podnik?', tipText: 'Navrhni ho – keď sa stane partnerom, dostaneš 10 € kredit.', tipPh: 'Názov podniku a mesto', tipBtn: 'Odoslať tip', tipOk: 'Ďakujeme, tip sme prijali!',
-    privacy: 'Fotky slúžia len na overenie návštevy. Poloha sa používa len počas skenovania.', version: 'Verzia'
+    privacy: 'Fotky slúžia len na overenie návštevy. Poloha sa používa len na mapu a pri skenovaní.', version: 'Verzia',
+    nearbyTitle: 'V okolí', nearbyHint: 'Zatiaľ nie partneri. Daj vedieť, kde chceš Snackpot.', wantHere: 'Chcem tu Snackpot', wanted: 'Zaznamenané – ozveme sa podniku', notPartnerYet: 'Zatiaľ nie je partner Snackpotu', nearbyNoGps: 'Povoľ polohu a uvidíš skutočné podniky okolo seba.', osm: 'Dáta o podnikoch: © OpenStreetMap'
   },
   de: {
     navDiscover: 'Entdecken', navRewards: 'Boni', navScan: 'Scannen', navVenue: 'Lokal', navProfile: 'Profil',
@@ -33,7 +34,8 @@ export const S = {
     youGot: 'Du bekommst', pendingTitle: 'Erhalten!', pendingText: 'Wir prüfen den Beleg nachträglich und schreiben dir das Cashback gut.', bonus: 'Bonus', great: 'Super', share: 'Teilen',
     business: 'Für Lokale', dashboard: 'Übersicht', timeclock: 'Zeiterfassung',
     profile: 'Profil', language: 'Sprache', tipTitle: 'Dein Lieblingslokal fehlt?', tipText: 'Schlag es vor – wird es Partner, bekommst du 10 € Guthaben.', tipPh: 'Name des Lokals und Ort', tipBtn: 'Tipp senden', tipOk: 'Danke, Tipp erhalten!',
-    privacy: 'Fotos dienen nur der Prüfung des Besuchs. Der Standort wird nur beim Scannen verwendet.', version: 'Version'
+    privacy: 'Fotos dienen nur der Prüfung des Besuchs. Der Standort wird nur für die Karte und beim Scannen verwendet.', version: 'Version',
+    nearbyTitle: 'In der Nähe', nearbyHint: 'Noch keine Partner. Sag uns, wo du Snackpot willst.', wantHere: 'Snackpot hier wünschen', wanted: 'Notiert – wir melden uns beim Lokal', notPartnerYet: 'Noch kein Snackpot-Partner', nearbyNoGps: 'Standort erlauben, um echte Lokale in deiner Nähe zu sehen.', osm: 'Lokaldaten: © OpenStreetMap'
   },
   en: {
     navDiscover: 'Discover', navRewards: 'Rewards', navScan: 'Scan', navVenue: 'Venue', navProfile: 'Profile',
@@ -49,7 +51,8 @@ export const S = {
     youGot: 'You got', pendingTitle: 'Received!', pendingText: 'We will verify the receipt and add your cashback.', bonus: 'Bonus', great: 'Great', share: 'Share',
     business: 'For venues', dashboard: 'Overview', timeclock: 'Timeclock',
     profile: 'Profile', language: 'Language', tipTitle: 'Missing your favourite place?', tipText: 'Suggest it – once it becomes a partner you get €10 credit.', tipPh: 'Venue name and city', tipBtn: 'Send tip', tipOk: 'Thanks, tip received!',
-    privacy: 'Photos are only used to verify visits. Location is only used while scanning.', version: 'Version'
+    privacy: 'Photos are only used to verify visits. Location is only used for the map and while scanning.', version: 'Version',
+    nearbyTitle: 'Nearby', nearbyHint: 'Not partners yet. Tell us where you want Snackpot.', wantHere: 'I want Snackpot here', wanted: 'Noted – we will reach out to the venue', notPartnerYet: 'Not a Snackpot partner yet', nearbyNoGps: 'Allow location to see real places around you.', osm: 'Venue data: © OpenStreetMap'
   }
 } satisfies Record<Language, Record<string, unknown>>;
 
