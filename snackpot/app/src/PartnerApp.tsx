@@ -13,6 +13,7 @@ import { LangPicker } from './components/LangPicker';
 import { OrdersPanel, ding } from './components/venue/OrdersPanel';
 import { MenuPanel, tableUrl } from './components/venue/MenuPanel';
 import { readVenueToken, writeVenueToken } from './components/venue/useVenueToken';
+import { CommandBox, FeedbackBox } from './components/venue/CommandBox';
 
 const SESSION = 'snackpot-partner';
 interface Session { id: string; name: string }
@@ -319,6 +320,10 @@ function Portal({ lang, session, onLogout }: { lang: Language; session: Session;
   const [shift, setShift] = useState(false);
   const lock = useRef<{ release: () => Promise<void> } | null>(null);
   const token = readVenueToken(session.id);
+  const [commands, setCommands] = useState(false);
+  const [menuKey, setMenuKey] = useState(0);
+  const [fb, setFb] = useState({ key: 0, text: '' });
+  useEffect(() => { api('/api/partner/config').then((d) => setCommands(Boolean(d.menuImport))).catch(() => {}); }, []);
 
   useEffect(() => {
     if (!status) return;
@@ -349,6 +354,13 @@ function Portal({ lang, session, onLogout }: { lang: Language; session: Session;
         {shift ? p.shiftOn : p.shift}
       </button>
       {!shift && <p className="mt-1 text-xs text-muted">{p.shiftInfo}</p>}
+      {commands && (
+        <div className="mt-4">
+          <CommandBox lang={lang} venueId={session.id} token={token}
+            onApplied={() => { setMenuKey((k) => k + 1); setTab('menu'); }}
+            onFeedback={(text) => { setFb((f) => ({ key: f.key + 1, text })); setTimeout(() => document.getElementById('feedback')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />
+        </div>
+      )}
       <div className="mt-4 flex gap-2" role="tablist">
         {(['orders', 'menu'] as const).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
@@ -359,7 +371,10 @@ function Portal({ lang, session, onLogout }: { lang: Language; session: Session;
       <div className="mt-4">
         {tab === 'orders'
           ? <OrdersPanel lang={lang} venueId={session.id} token={token} onStatus={setStatus} />
-          : <MenuPanel lang={lang} venueId={session.id} venueName={session.name} token={token} onStatus={setStatus} />}
+          : <MenuPanel key={menuKey} lang={lang} venueId={session.id} venueName={session.name} token={token} onStatus={setStatus} />}
+      </div>
+      <div className="mt-8">
+        <FeedbackBox key={fb.key} lang={lang} venueId={session.id} token={token} prefill={fb.text} />
       </div>
     </main>
   );

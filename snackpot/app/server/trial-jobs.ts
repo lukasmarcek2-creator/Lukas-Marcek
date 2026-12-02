@@ -12,7 +12,7 @@ import { REPORT_DAYS_BEFORE_END, buildTrialReport, renderTrialReportEmail, trial
 import type { OutboxMessage, Store } from './store';
 
 export interface Mailer {
-  send(m: { to: string; subject: string; text: string; html: string }): Promise<void>;
+  send(m: { to: string; subject: string; text: string; html: string; replyTo?: string }): Promise<void>;
 }
 
 /** SMTP podľa SMTP_URL (napr. smtps://user:heslo@smtp.websupport.sk:465). Bez nej sa nič neodošle. */
@@ -23,7 +23,7 @@ export function smtpMailer(): Mailer | null {
   const from = process.env.MAIL_FROM || 'Snackpot <partner@snackpot.eu>';
   return {
     async send(m) {
-      await transport.sendMail({ from, replyTo: process.env.MAIL_REPLY_TO || undefined, ...m });
+      await transport.sendMail({ from, ...m, replyTo: m.replyTo || process.env.MAIL_REPLY_TO || undefined });
     }
   };
 }

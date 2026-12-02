@@ -54,7 +54,9 @@ const RULES: Rule[] = [
   [/^Nepodporovaný súbor/, 'file_type'],
   [/^Súbor je príliš veľký/, 'file_big'],
   [/^V súbore sme nenašli položky/, 'import_empty'],
-  [/^Súbor sa nepodarilo prečítať/, 'import_failed']
+  [/^Súbor sa nepodarilo prečítať/, 'import_failed'],
+  [/^Chýba text/, 'text_missing'],
+  [/^Menu sa medzitým zmenilo/, 'menu_changed']
 ];
 
 export function errorCode(message: string): { code: string; params?: Record<string, string | number> } | null {

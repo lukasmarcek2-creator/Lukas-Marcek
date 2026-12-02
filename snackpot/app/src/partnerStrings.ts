@@ -63,7 +63,26 @@ const sk = {
   shiftInfo: 'Zapne zvuk pri novej objednávke a obrazovka nezhasne.',
   logout: 'Odhlásiť',
   noCashback: 'Cashback pre hostí zapneme po overení podniku a pokladnice. Objednávky fungujú hneď.',
-  forVenues: 'Pre podniky'
+  forVenues: 'Pre podniky',
+  cmdTitle: "Povedzte, čo zmeniť",
+  cmdPh: "napr. zdraž pivo o 20 centov, Kaiserschmarrn dnes nie je",
+  cmdSend: "Pripraviť zmeny",
+  cmdThinking: "Pripravujem návrh…",
+  cmdCheck: "Skontrolujte zmeny. Uložia sa až po potvrdení.",
+  cmdConfirm: "Potvrdiť a uložiť",
+  cmdCancel: "Zrušiť",
+  cmdNone: "Nenašiel som nič, čo by sa dalo zmeniť. Skúste to napísať inak.",
+  cmdDone: "Uložené.",
+  off: "nedostupné",
+  on: "znova dostupné",
+  drop: "zmazať",
+  add: "nové",
+  sendTeam: "Poslať ako otázku tímu Snackpot",
+  fbTitle: "Chýba vám funkcia alebo máte otázku?",
+  fbText: "Opíšte ju vlastnými slovami. Pošle sa priamo tímu Snackpot a odpovieme na váš e-mail.",
+  fbPh: "napr. potrebujem rozdeliť účet medzi hostí pri stole",
+  fbSend: "Odoslať",
+  fbThanks: "Ďakujeme! Správu sme dostali."
 };
 
 type PartnerStrings = typeof sk;
@@ -130,7 +149,26 @@ const de: PartnerStrings = {
   shiftInfo: 'Signalton bei neuer Bestellung, Bildschirm bleibt an.',
   logout: 'Abmelden',
   noCashback: 'Cashback für Gäste wird nach Prüfung von Lokal und Kassa aktiviert. Bestellungen funktionieren sofort.',
-  forVenues: 'Für Lokale'
+  forVenues: 'Für Lokale',
+  cmdTitle: "Sagen Sie, was sich ändern soll",
+  cmdPh: "z. B. Bier um 20 Cent teurer, Kaiserschmarrn heute aus",
+  cmdSend: "Änderungen vorbereiten",
+  cmdThinking: "Vorschlag wird erstellt…",
+  cmdCheck: "Bitte prüfen. Gespeichert wird erst nach Bestätigung.",
+  cmdConfirm: "Bestätigen und speichern",
+  cmdCancel: "Abbrechen",
+  cmdNone: "Keine passende Änderung gefunden. Bitte anders formulieren.",
+  cmdDone: "Gespeichert.",
+  off: "nicht verfügbar",
+  on: "wieder verfügbar",
+  drop: "löschen",
+  add: "neu",
+  sendTeam: "Als Frage an das Snackpot-Team senden",
+  fbTitle: "Fehlt Ihnen eine Funktion oder haben Sie eine Frage?",
+  fbText: "Beschreiben Sie es in eigenen Worten. Die Nachricht geht direkt an das Snackpot-Team, wir antworten per E-Mail.",
+  fbPh: "z. B. Rechnung am Tisch auf mehrere Gäste aufteilen",
+  fbSend: "Senden",
+  fbThanks: "Danke! Ihre Nachricht ist angekommen."
 };
 
 const en: PartnerStrings = {
@@ -195,7 +233,26 @@ const en: PartnerStrings = {
   shiftInfo: 'Sound on new orders, and the screen stays on.',
   logout: 'Sign out',
   noCashback: 'Guest cashback is enabled after we verify your venue and till. Ordering works right away.',
-  forVenues: 'For venues'
+  forVenues: 'For venues',
+  cmdTitle: "Tell us what to change",
+  cmdPh: "e.g. beer 20 cents more, Kaiserschmarrn sold out today",
+  cmdSend: "Prepare changes",
+  cmdThinking: "Preparing a proposal…",
+  cmdCheck: "Please check. Nothing is saved until you confirm.",
+  cmdConfirm: "Confirm and save",
+  cmdCancel: "Cancel",
+  cmdNone: "No matching change found. Please try different wording.",
+  cmdDone: "Saved.",
+  off: "unavailable",
+  on: "available again",
+  drop: "delete",
+  add: "new",
+  sendTeam: "Send as a question to the Snackpot team",
+  fbTitle: "Missing a feature or have a question?",
+  fbText: "Describe it in your own words. It goes straight to the Snackpot team and we reply by email.",
+  fbPh: "e.g. I need to split the bill between guests at a table",
+  fbSend: "Send",
+  fbThanks: "Thank you! We received your message."
 };
 
 const cs: PartnerStrings = {
@@ -260,7 +317,26 @@ const cs: PartnerStrings = {
   shiftInfo: 'Zvuk při nové objednávce a obrazovka nezhasne.',
   logout: 'Odhlásit',
   noCashback: 'Cashback pro hosty zapneme po ověření podniku a pokladny. Objednávky fungují hned.',
-  forVenues: 'Pro podniky'
+  forVenues: 'Pro podniky',
+  cmdTitle: "Řekněte, co změnit",
+  cmdPh: "např. zdraž pivo o 20 centů, Kaiserschmarrn dnes není",
+  cmdSend: "Připravit změny",
+  cmdThinking: "Připravuji návrh…",
+  cmdCheck: "Zkontrolujte změny. Uloží se až po potvrzení.",
+  cmdConfirm: "Potvrdit a uložit",
+  cmdCancel: "Zrušit",
+  cmdNone: "Nenašel jsem nic, co by šlo změnit. Zkuste to napsat jinak.",
+  cmdDone: "Uloženo.",
+  off: "nedostupné",
+  on: "opět dostupné",
+  drop: "smazat",
+  add: "nové",
+  sendTeam: "Poslat jako dotaz týmu Snackpot",
+  fbTitle: "Chybí vám funkce nebo máte dotaz?",
+  fbText: "Popište ji vlastními slovy. Pošle se přímo týmu Snackpot a odpovíme na váš e-mail.",
+  fbPh: "např. potřebuji rozdělit účet mezi hosty u stolu",
+  fbSend: "Odeslat",
+  fbThanks: "Děkujeme! Zprávu jsme dostali."
 };
 
 const hu: PartnerStrings = {
@@ -325,7 +401,26 @@ const hu: PartnerStrings = {
   shiftInfo: 'Hangjelzés új rendelésnél, és a képernyő nem kapcsol ki.',
   logout: 'Kijelentkezés',
   noCashback: 'A vendégek cashbackjét a hely és a pénztár ellenőrzése után kapcsoljuk be. A rendelés azonnal működik.',
-  forVenues: 'Helyeknek'
+  forVenues: 'Helyeknek',
+  cmdTitle: "Mondja el, mit változtassunk",
+  cmdPh: "pl. a sör legyen 20 centtel drágább, ma nincs Kaiserschmarrn",
+  cmdSend: "Változások előkészítése",
+  cmdThinking: "Javaslat készül…",
+  cmdCheck: "Ellenőrizze. Csak jóváhagyás után mentjük.",
+  cmdConfirm: "Jóváhagyás és mentés",
+  cmdCancel: "Mégse",
+  cmdNone: "Nem találtunk módosítható tételt. Fogalmazza meg másképp.",
+  cmdDone: "Mentve.",
+  off: "nem elérhető",
+  on: "újra elérhető",
+  drop: "törlés",
+  add: "új",
+  sendTeam: "Küldés kérdésként a Snackpot csapatnak",
+  fbTitle: "Hiányzik egy funkció, vagy kérdése van?",
+  fbText: "Írja le saját szavaival. Közvetlenül a Snackpot csapathoz kerül, e-mailben válaszolunk.",
+  fbPh: "pl. a számlát fel kell osztanom az asztalnál ülő vendégek között",
+  fbSend: "Küldés",
+  fbThanks: "Köszönjük! Megkaptuk az üzenetét."
 };
 
 export const PS: Record<Language, PartnerStrings> = { sk, de, en, cs, hu };

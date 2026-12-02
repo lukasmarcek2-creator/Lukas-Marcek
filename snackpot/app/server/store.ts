@@ -25,6 +25,16 @@ export interface OutboxMessage {
   sentAt?: string;
 }
 
+/** Otázky a nápady od podnikov pre tím Snackpot */
+export interface Feedback {
+  id: string;
+  venueId: string;
+  venueName: string;
+  text: string;
+  createdAt: string;
+  emailed: boolean;
+}
+
 export interface Visit {
   id: string;
   userId: string;
@@ -96,11 +106,12 @@ interface Db {
   tables: Record<string, Table[]>;
   orders: Order[];
   venues: RegisteredVenue[];
+  feedback: Feedback[];
 }
 
 const empty = (): Db => ({
   users: {}, receiptHashes: {}, visits: [], bonuses: [], stempelLogs: [], staff: [],
-  venueTips: [], managers: [], happyHourOverrides: {}, venueAccounts: {}, outbox: [], menus: {}, tables: {}, orders: [], venues: []
+  venueTips: [], managers: [], happyHourOverrides: {}, venueAccounts: {}, outbox: [], menus: {}, tables: {}, orders: [], venues: [], feedback: []
 });
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -425,6 +436,21 @@ export class Store {
     this.db.menus[v.id] ??= [];
     this.save();
     return v;
+  }
+
+  addFeedback(f: Feedback) {
+    this.db.feedback.push(f);
+    this.save();
+    return f;
+  }
+
+  markFeedbackEmailed(id: string) {
+    const f = this.db.feedback.find((x) => x.id === id);
+    if (f) { f.emailed = true; this.save(); }
+  }
+
+  feedback(venueId?: string): Feedback[] {
+    return this.db.feedback.filter((f) => !venueId || f.venueId === venueId).slice().reverse();
   }
 
   registeredVenues(): RegisteredVenue[] {

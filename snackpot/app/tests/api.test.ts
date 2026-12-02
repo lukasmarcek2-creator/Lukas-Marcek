@@ -160,3 +160,25 @@ test('registrácia prevádzky: kód, menu naraz, stoly, objednávka hosťa – b
   const visit = await post('/api/verify-visit', { venueId: id, qrPayload: freshRksv(), imageBase64: 'x', ...inWirtshaus });
   assert.equal(visit.status, 404);
 });
+
+test('príkazy a otázky podniku: príkaz bez AI je vypnutý, otázka sa uloží, overené zmeny sa uložia', async () => {
+  const reg = await (await post('/api/partner/register', { name: 'Feedback Bistro', email: 'f@example.at' })).json();
+  const id = reg.venue.id;
+  const auth = { authorization: `Bearer ${reg.token}` };
+  assert.equal((await post(`/api/venue/${id}/command`, { text: 'zdraž pivo' }, auth)).status, 503);
+  assert.equal((await post(`/api/venue/${id}/feedback`, { text: 'ok' })).status, 401);
+  assert.equal((await post(`/api/venue/${id}/feedback`, { text: 'Chýba mi rozdelenie účtu.' }, auth)).status, 200);
+  const mine = await (await fetch(`${base}/api/venue/${id}/feedback`, { headers: auth })).json();
+  assert.equal(mine.items[0].text, 'Chýba mi rozdelenie účtu.');
+  const all = await (await fetch(`${base}/api/admin/feedback`, { headers: { authorization: 'Bearer test-admin-token' } })).json();
+  assert.equal(all.items[0].venueName, 'Feedback Bistro');
+  // potvrdenie náhľadu (to isté, čo vráti /command)
+  const add = await (await post(`/api/venue/${id}/command/apply`, { actions: [{ type: 'add', name: 'Toast', category: 'Snacks', price: 5 }] }, auth)).json();
+  assert.equal(add.applied, 1);
+  const toast = add.items.find((m: { name: string }) => m.name === 'Toast');
+  const upd = await (await post(`/api/venue/${id}/command/apply`, { actions: [{ type: 'update', id: toast.id, price: 5.5, available: false }] }, auth)).json();
+  assert.deepEqual([upd.items[0].price, upd.items[0].available], [5.5, false]);
+  // zastaraný náhľad (položka už neexistuje) sa neuloží
+  await fetch(`${base}/api/venue/${id}/menu/${toast.id}`, { method: 'DELETE', headers: auth });
+  assert.equal((await post(`/api/venue/${id}/command/apply`, { actions: [{ type: 'update', id: toast.id, price: 6 }] }, auth)).status, 409);
+});

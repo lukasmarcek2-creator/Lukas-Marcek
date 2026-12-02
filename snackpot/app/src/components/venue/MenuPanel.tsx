@@ -118,7 +118,7 @@ export function MenuPanel({ lang, venueId, venueName, token, onStatus }: {
             <h4 className="text-sm font-bold text-muted mt-2">{c}</h4>
             <ul className="divide-y divide-line">
               {items.filter((i) => i.category === c).map((i) => (
-                <li key={i.id} className={`flex items-center gap-2 py-2 ${i.available ? '' : 'opacity-50'}`}>
+                <li key={i.id} className={`flex items-center gap-2 py-2 ${i.available ? '' : '[&_span]:line-through'}`}>
                   <span className="text-xl w-7 text-center">{i.emoji || '🍽️'}</span>
                   <span className="flex-1 min-w-0">
                     <span className="block font-semibold truncate">{i.name}</span>

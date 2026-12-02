@@ -8,6 +8,7 @@ import { verifyReceipt } from './server/receipts';
 import { Store, type Visit } from './server/store';
 import { fetchNearby } from './server/nearby';
 import { errorCode } from './server/errors';
+import { commandPrompt, parseCommandReply, planActions } from './server/commands';
 import { MENU_IMPORT_MAX_BYTES, MENU_IMPORT_PROMPT, MENU_IMPORT_TYPES, parseMenuDraft, rateLimiter, validateRegistration } from './server/venues';
 import { MAX_OPEN_ORDERS_PER_USER, buildLines, canTransition, safeEqual, validateMenuItem, type OrderStatus } from './server/orders';
 import { PLANS, TRIAL_MONTHS, type PlanId, type ReportLang } from './server/billing';
@@ -474,6 +475,90 @@ app.post('/api/venue/:id/menu/bulk', (req, res) => {
   }
   if (!items.length) return res.status(400).json({ success: false, error: 'Košík je prázdny.' });
   res.json({ success: true, items: store.addMenuItems(venue.id, items, Boolean(req.body?.replace)) });
+});
+
+// --- Príkazy pre menu a otázky tímu Snackpot -------------------------------------------
+
+const commandLimit = rateLimiter(60, 60 * 60_000);
+const feedbackLimit = rateLimiter(10, 60 * 60_000);
+
+/** Návrh zmien menu z vety. Nič neukladá – vráti náhľad na potvrdenie. */
+app.post('/api/venue/:id/command', async (req, res) => {
+  const venue = requireManager(req, res);
+  if (!venue) return;
+  if (!ai) return res.status(503).json({ success: false, error: 'Načítanie menu zo súboru nie je zapnuté.' });
+  const text = String(req.body?.text ?? '').trim().slice(0, 500);
+  if (!text) return res.status(400).json({ success: false, error: 'Chýba text.' });
+  if (!commandLimit(venue.id)) return res.status(429).json({ success: false, error: 'Príliš veľa pokusov. Skúste to o hodinu.' });
+  try {
+    const menu = store.menu(venue.id);
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: [{ role: 'user', parts: [{ text: commandPrompt(text, menu) }] }],
+      config: { responseMimeType: 'application/json' }
+    });
+    const r = parseCommandReply(response.text || '');
+    res.json({ success: true, changes: planActions(r.actions, menu, venue.id), reply: r.reply, notMenu: r.notMenu });
+  } catch (e) {
+    console.error('command', e);
+    res.status(502).json({ success: false, error: 'Súbor sa nepodarilo prečítať. Skúste ho znova alebo zadajte menu ručne.' });
+  }
+});
+
+/** Potvrdené zmeny: server ich znova overí voči aktuálnemu menu a až potom uloží. */
+app.post('/api/venue/:id/command/apply', (req, res) => {
+  const venue = requireManager(req, res);
+  if (!venue) return;
+  const raw = Array.isArray(req.body?.actions) ? req.body.actions : [];
+  const plan = planActions(raw, store.menu(venue.id), venue.id);
+  if (!plan.length || plan.length !== raw.length) {
+    return res.status(409).json({ success: false, error: 'Menu sa medzitým zmenilo. Zadajte príkaz znova.' });
+  }
+  for (const { action: a } of plan) {
+    if (a.type === 'delete') store.deleteMenuItem(venue.id, a.id);
+    else {
+      const { type: _t, ...patch } = a;
+      const existing = a.type === 'update' ? store.menu(venue.id).find((m) => m.id === a.id) : undefined;
+      const item = validateMenuItem(patch, venue.id, existing);
+      if (!('error' in item)) store.upsertMenuItem(item);
+    }
+  }
+  res.json({ success: true, items: store.menu(venue.id), applied: plan.length });
+});
+
+/** Otázka, nápad alebo chýbajúca funkcia – uloží sa a pošle e-mailom tímu Snackpot */
+app.post('/api/venue/:id/feedback', async (req, res) => {
+  const venue = requireManager(req, res);
+  if (!venue) return;
+  const text = String(req.body?.text ?? '').trim().slice(0, 2000);
+  if (text.length < 3) return res.status(400).json({ success: false, error: 'Chýba text.' });
+  if (!feedbackLimit(venue.id)) return res.status(429).json({ success: false, error: 'Príliš veľa pokusov. Skúste to o hodinu.' });
+  const f = store.addFeedback({ id: crypto.randomUUID(), venueId: venue.id, venueName: venue.name, text, createdAt: new Date().toISOString(), emailed: false });
+  const to = process.env.FEEDBACK_EMAIL || process.env.LEGAL_EMAIL;
+  const mailer = smtpMailer();
+  if (to && mailer) {
+    try {
+      const reply = store.registeredVenue(venue.id)?.email;
+      const body = `${text}\n\n— ${venue.name} (${venue.id})${reply ? `\nOdpovedať: ${reply}` : ''}`;
+      const esc = body.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+      await mailer.send({ to, subject: `Snackpot – otázka od podniku ${venue.name}`, text: body, html: `<p style="white-space:pre-wrap">${esc}</p>`, ...(reply ? { replyTo: reply } : {}) });
+      store.markFeedbackEmailed(f.id);
+    } catch (e) {
+      console.error('feedback mail', (e as Error).message);
+    }
+  }
+  res.json({ success: true });
+});
+
+app.get('/api/venue/:id/feedback', (req, res) => {
+  const venue = requireManager(req, res);
+  if (!venue) return;
+  res.json({ success: true, items: store.feedback(venue.id).map(({ text, createdAt }) => ({ text, createdAt })) });
+});
+
+app.get('/api/admin/feedback', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  res.json({ success: true, items: store.feedback() });
 });
 
 // --- Objednávanie zo stola: hostia ---------------------------------------------------
