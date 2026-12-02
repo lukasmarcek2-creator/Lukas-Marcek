@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseReceipt, verifyReceipt } from '../server/receipts';
+import { localReceiptTime, parseReceipt, verifyReceipt } from '../server/receipts';
 import { VENUES } from '../src/data';
 
 const now = new Date('2026-12-01T13:00:00');
@@ -33,4 +33,23 @@ test('e-Kasa online ID bez nakonfigurovaného overenia → čaká (nič sa nepri
 test('ľubovoľný text / iný QR kód je zamietnutý', async () => {
   assert.equal((await verifyReceipt('https://instagram.com/foo', sk, now)).status, 'rejected');
   assert.equal((await verifyReceipt('OKP-2026-88412-SK-EKASA', sk, now)).status, 'rejected');
+});
+
+test('čas na bločku je rakúsky miestny čas (zima +1 h, leto +2 h), nie UTC', () => {
+  assert.equal(localReceiptTime('2026-12-01T12:30:00').toISOString(), '2026-12-01T11:30:00.000Z');
+  assert.equal(localReceiptTime('2026-07-01T12:30:00').toISOString(), '2026-07-01T10:30:00.000Z');
+  // prechod na zimný čas (25. 10. 2026)
+  assert.equal(localReceiptTime('2026-10-25T04:00:00').toISOString(), '2026-10-25T03:00:00.000Z');
+});
+
+test('RKSV: bloček spred 5 minút (miestny čas) nie je „z budúcnosti“ ani na serveri v UTC', async () => {
+  const issued = new Date('2026-12-01T11:55:00Z'); // 12:55 vo Viedni
+  const r = await verifyReceipt(rksv('DEMO-KASSA-1', '2026-12-01T12:55:00'), at, new Date(issued.getTime() + 5 * 60_000));
+  assert.equal(r.status, 'verified', r.reason);
+});
+
+test('RKSV: upravený podpis neurobí z bločku nový (rovnaký kľúč)', () => {
+  const a = parseReceipt(rksv('DEMO-KASSA-1', '2026-12-01T12:30:00'));
+  const b = parseReceipt(rksv('DEMO-KASSA-1', '2026-12-01T12:30:00').replace('sigXYZ', 'sigINE'));
+  assert.equal(a?.uniqueKey, b?.uniqueKey);
 });

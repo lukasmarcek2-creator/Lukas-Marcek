@@ -69,6 +69,7 @@ function watch(p: Page, r: AgentResult, expected4xx: RegExp[] = []) {
 async function axe(p: Page, r: AgentResult, screen: string) {
   if (!AXE) return;
   try {
+    await p.waitForTimeout(900); // dobehnúť animácie (anim-rise), inak axe hlási falošný kontrast
     await p.addScriptTag({ content: AXE });
     const v = await p.evaluate(async () => {
       // @ts-expect-error axe je vložený skriptom
@@ -240,10 +241,11 @@ async function venueAfter(b: Browser, r: AgentResult, p: Page) {
   await step(r, 'hosť vidí vypredané', async () => {
     const g = await (await newCtx(b, 'Pixel 7', 'de')).newPage();
     await g.goto(venue.tables[0].url);
-    await g.getByText('Spinatknödel').waitFor();
-    const n = await g.getByText(OG('de').unavailable).count();
+    await g.getByText('Backhendl').first().waitFor();
+    const n = await g.getByText('Spinatknödel').count();
     await g.context().close();
-    if (!n) throw new Error('hosť nevidí „nicht verfügbar“');
+    if (n) throw new Error('vypredaná položka sa hosťovi stále ponúka');
+    return 'vypredaná položka je v menu hosťa skrytá';
   });
   await step(r, 'nová položka s alergénmi', async () => {
     await p.getByRole('button', { name: V.addItem }).click();
@@ -373,17 +375,23 @@ async function guestScan(b: Browser, r: AgentResult, kind: Journey, no: string) 
     await p.getByRole('button', { name: s.navScan }).click();
     await p.locator('main button', { hasText: 'Wirtshaus' }).click();
   });
-  await step(r, 'odfotiť jedlo (nahrať foto)', async () => { await p.setInputFiles('input[type=file]', PHOTO); await p.getByText(s.step2).waitFor(); });
   if (kind === 'scan-camera') {
-    await step(r, 'kamera nedostupná → ručne', async () => {
+    await step(r, 'odfotiť jedlo fotoaparátom v appke', async () => {
+      await p.getByRole('button', { name: s.shoot }).click({ timeout: 8000 });
+      await p.getByText(s.step2).waitFor();
+    });
+  } else {
+    await step(r, 'odfotiť jedlo (z galérie)', async () => { await p.setInputFiles('input[type=file]', PHOTO); await p.getByText(s.step2).waitFor(); });
+  }
+  if (kind === 'scan-camera') {
+    await step(r, 'QR kamera beží, kód zadaný ručne', async () => {
       const t = await p.getByText(s.camError).or(p.getByText(s.manual)).first().textContent({ timeout: 5000 });
       return `zobrazené: ${t?.trim().slice(0, 60)}`;
     });
   }
   const code = kind === 'fraud-old' ? receipt(no, 20 * 60) : kind === 'fraud-reuse' ? receipt('1000') : kind === 'fraud-resign' ? receipt('1001', 10, '24,50', 'sigUPRAVENY') : receipt(no);
   await step(r, 'zadať kód ručne', async () => {
-    await p.locator('textarea').or(p.getByRole('button', { name: s.manual })).first().waitFor();
-    if (!(await p.locator('textarea').count())) await p.getByRole('button', { name: s.manual }).click();
+    await manualEntry(p, s.manual);
     await p.fill('textarea', code);
     await p.getByRole('button', { name: s.next }).click();
   });
@@ -408,8 +416,7 @@ async function guestScan(b: Browser, r: AgentResult, kind: Journey, no: string) 
       await p.getByRole('button', { name: s.navScan }).click();
       await p.locator('main button', { hasText: 'Wirtshaus' }).click();
       await p.setInputFiles('input[type=file]', PHOTO);
-      await p.locator('textarea').or(p.getByRole('button', { name: s.manual })).first().waitFor();
-      if (!(await p.locator('textarea').count())) await p.getByRole('button', { name: s.manual }).click();
+      await manualEntry(p, s.manual);
       await p.fill('textarea', receipt(no + '9'));
       await p.getByRole('button', { name: s.next }).click();
       await p.getByRole('button', { name: s.send }).click();
@@ -429,6 +436,17 @@ async function guestScan(b: Browser, r: AgentResult, kind: Journey, no: string) 
     await gameJourney(p, r);
   }
   await ctx.close();
+}
+
+/** Kamera v headless prehliadači zlyhá a appka sama prepne na ručné zadanie – alebo treba kliknúť na tlačidlo. */
+async function manualEntry(p: Page, label: string) {
+  for (let i = 0; i < 40; i++) {
+    if (await p.locator('textarea').count()) return;
+    const b = p.getByRole('button', { name: label });
+    if (await b.count()) await b.click({ timeout: 1000 }).catch(() => {});
+    await p.waitForTimeout(250);
+  }
+  throw new Error('pole na ručné zadanie kódu sa neobjavilo');
 }
 
 async function gameJourney(p: Page, r: AgentResult) {
@@ -636,7 +654,8 @@ async function main() {
   srv.stderr.on('data', (d) => (srvLog += d));
   for (let i = 0; i < 50; i++) { try { await fetch(BASE + '/api/health'); break; } catch { await new Promise((r) => setTimeout(r, 200)); } }
 
-  const b = await chromium.launch();
+  // falošná kamera (testovací obraz) – overí fotenie priamo v appke
+  const b = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
   const started = Date.now();
   try {
     // bloček 1000/1001 použije najprv „poctivý“ hosť – podvodníci ho skúsia znova

@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { haptic, money, useCountUp, type Strings } from '../ui';
+import { bonusNote, haptic, money, useCountUp, type Strings } from '../ui';
 import { useDialog } from '../useDialog';
 import type { Language } from '../data';
 
@@ -62,7 +62,7 @@ export function Celebration({ s, lang, data, onClose, onShare }: {
               <div className="mt-6 space-y-2">
                 {data.bonuses.map((b, i) => (
                   <div key={i} className="anim-rise bg-card border border-line rounded-2xl p-3 flex justify-between" style={{ animationDelay: `${0.5 + i * 0.15}s` }}>
-                    <span className="text-white font-semibold">🎁 {s.bonus}: {b.note}</span>
+                    <span className="text-white font-semibold">🎁 {s.bonus}: {bonusNote(s, b.note)}</span>
                     <span className="text-money font-black">+{money(b.amount, lang)}</span>
                   </div>
                 ))}

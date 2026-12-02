@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { GoogleGenAI } from '@google/genai';
 import { VENUES, distanceMeters } from './src/data';
-import { verifyReceipt } from './server/receipts';
+import { parseReceipt, verifyReceipt } from './server/receipts';
 import { Store, type Visit } from './server/store';
 import { fetchNearby } from './server/nearby';
 import { errorCode } from './server/errors';
@@ -234,7 +234,8 @@ app.post('/api/verify-visit', async (req, res) => {
     const qrPayload = String(req.body?.qrPayload || '').trim();
     if (!qrPayload) return res.status(400).json({ success: false, error: 'Chýba QR kód z pokladničného bločku.' });
 
-    const receiptHash = crypto.createHash('sha256').update(qrPayload).digest('hex');
+    // jeden bloček = pokladnica + číslo dokladu (nie celý text QR, inak by stačilo zmeniť podpis)
+    const receiptHash = crypto.createHash('sha256').update(parseReceipt(qrPayload)?.uniqueKey ?? qrPayload).digest('hex');
     if (store.isReceiptUsed(receiptHash)) {
       return res.status(409).json({ success: false, error: 'Tento pokladničný doklad už bol použitý.' });
     }

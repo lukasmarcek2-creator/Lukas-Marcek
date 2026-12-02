@@ -150,25 +150,26 @@ export function App() {
     <div className="min-h-screen bg-ink text-white flex justify-center">
       <div className="w-full max-w-md pb-32">
         {/* Hlavička: peňaženka a séria – vždy na očiach */}
-        <header className="sticky top-0 z-30 bg-ink/85 backdrop-blur-xl px-4 pt-4 pb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2"><div className="text-2xl font-black tracking-tight">Snack<span className="brand-text">pot</span></div><BetaBadge label={OG(lang).beta} info={OG(lang).betaInfo} /></div>
-          <div className="flex items-center gap-2">
+        <header className="sticky top-0 z-30 bg-ink/85 backdrop-blur-xl px-4 pt-4 pb-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0"><div className="text-2xl font-black tracking-tight">Snack<span className="brand-text">pot</span></div><BetaBadge label={OG(lang).beta} info={OG(lang).betaInfo} /></div>
+          <div className="flex items-center gap-2 shrink-0">
             {me.streakWeeks > 0 && (
               <span className="flex items-center gap-1 rounded-full bg-card border border-line px-3 h-11 text-sm font-bold text-coral">
                 <Flame className="w-4 h-4" /> {me.streakWeeks}
               </span>
             )}
             <button onClick={() => setTab('rewards')} className="press rounded-full bg-card border border-line pl-3 pr-3.5 h-11 flex items-center gap-1.5">
-              <span className="text-xs text-muted">{s.balance}</span>
+              <span className="text-xs text-muted hidden min-[380px]:inline">{s.balance}</span>
+              <span className="sr-only min-[380px]:hidden">{s.balance}</span>
               <span className="font-black text-money tabular-nums">{money(wallet, lang)}</span>
             </button>
           </div>
         </header>
         {DEMO && (
           <div className="mx-4 mt-1 rounded-2xl bg-card border border-line px-3 py-2 text-xs text-muted">
-            Ukážka – podniky sú vymyslené, nič sa neukladá na server. Pre podniky: kód <b className="text-white">{DEMO_VENUE_CODE}</b>, PIN dochádzky <b className="text-white">{DEMO_PIN}</b>.
+            {s.demoInfo} <b className="text-white">{DEMO_VENUE_CODE}</b>, {s.demoPin} <b className="text-white">{DEMO_PIN}</b>.
             <button onClick={() => setOrdering({ venueId: 'demo-4', table: '5', code: 'demo' })} className="press mt-2 w-full h-10 rounded-xl bg-card2 text-white font-bold">
-              🍽️ Vyskúšať objednávku pri stole 5
+              🍽️ {s.demoOrder('5')}
             </button>
           </div>
         )}

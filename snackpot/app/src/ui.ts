@@ -15,7 +15,7 @@ export const S = {
     step1: 'Odfoť jedlo', step1Hint: 'Fotka slúži len na overenie návštevy.', takePhoto: 'Otvoriť fotoaparát', retake: 'Odfotiť znova',
     step2: 'Naskenuj QR z bločku', step2Hint: 'Namier kameru na QR kód na pokladničnom bločku.', manual: 'Zadať kód ručne', manualPh: 'Text QR kódu z bločku',
     camError: 'Kameru sa nepodarilo spustiť. Zadaj kód ručne.', qrOk: 'QR kód načítaný',
-    step3: 'Odoslať na overenie', send: 'Získať cashback', sending: 'Overujem…', next: 'Ďalej', backBtn: 'Späť', closeBtn: 'Zavrieť',
+    step3: 'Odoslať na overenie', send: 'Získať cashback', sending: 'Overujem…', next: 'Ďalej', bonusStreak: (n: number) => `Séria ${n} týždňov`, bonusDiscovery: (n: number) => `${n} objavených podnikov`, bonusReferral: 'Bonus za pozvanie', bonusFriend: 'Kamarát prišiel na prvú návštevu', demoInfo: 'Ukážka – podniky sú vymyslené, nič sa neukladá na server. Pre podniky: kód', demoPin: 'PIN dochádzky', demoOrder: (t: string) => `Vyskúšať objednávku pri stole ${t}`, demoPhoto: 'Použiť ukážkovú fotku', demoReceipt: 'Použiť ukážkový bloček (RKSV)', shoot: 'Odfotiť', gallery: 'Vybrať z galérie', camStarting: 'Spúšťam fotoaparát…', noCam: 'Fotoaparát sa nepodarilo spustiť. Povoľ ho v nastaveniach prehliadača alebo vyber fotku z galérie.', backBtn: 'Späť', closeBtn: 'Zavrieť',
     youGot: 'Získal si', pendingTitle: 'Prijaté!', pendingText: 'Bloček overíme dodatočne a cashback ti pripíšeme.', bonus: 'Bonus', great: 'Super', share: 'Pochváliť sa',
     business: 'Pre podniky', dashboard: 'Prehľad', timeclock: 'Dochádzka',
     profile: 'Profil', language: 'Jazyk', tipTitle: 'Chýba tu tvoj obľúbený podnik?', tipText: 'Navrhni ho – keď sa stane partnerom, dostaneš 10 € kredit.', tipPh: 'Názov podniku a mesto', tipBtn: 'Odoslať tip', tipOk: 'Ďakujeme, tip sme prijali!',
@@ -34,7 +34,7 @@ export const S = {
     step1: 'Essen fotografieren', step1Hint: 'Das Foto dient nur der Prüfung des Besuchs.', takePhoto: 'Kamera öffnen', retake: 'Neu aufnehmen',
     step2: 'QR-Code am Beleg scannen', step2Hint: 'Halte die Kamera auf den QR-Code am Kassenbon.', manual: 'Code manuell eingeben', manualPh: 'Text des QR-Codes',
     camError: 'Kamera konnte nicht starten. Bitte Code manuell eingeben.', qrOk: 'QR-Code erkannt',
-    step3: 'Zur Prüfung senden', send: 'Cashback holen', sending: 'Wird geprüft…', next: 'Weiter', backBtn: 'Zurück', closeBtn: 'Schließen',
+    step3: 'Zur Prüfung senden', send: 'Cashback holen', sending: 'Wird geprüft…', next: 'Weiter', bonusStreak: (n: number) => `${n} Wochen in Folge`, bonusDiscovery: (n: number) => `${n} Lokale entdeckt`, bonusReferral: 'Einladungsbonus', bonusFriend: 'Freund:in war zum ersten Mal da', demoInfo: 'Vorschau – die Lokale sind erfunden, nichts wird auf einem Server gespeichert. Für Lokale: Code', demoPin: 'Zeiterfassungs-PIN', demoOrder: (t: string) => `Bestellung an Tisch ${t} ausprobieren`, demoPhoto: 'Beispielfoto verwenden', demoReceipt: 'Beispielbeleg verwenden (RKSV)', shoot: 'Foto aufnehmen', gallery: 'Aus der Galerie wählen', camStarting: 'Kamera wird gestartet…', noCam: 'Die Kamera konnte nicht gestartet werden. Erlaube sie in den Browser-Einstellungen oder wähle ein Foto aus der Galerie.', backBtn: 'Zurück', closeBtn: 'Schließen',
     youGot: 'Du bekommst', pendingTitle: 'Erhalten!', pendingText: 'Wir prüfen den Beleg nachträglich und schreiben dir das Cashback gut.', bonus: 'Bonus', great: 'Super', share: 'Teilen',
     business: 'Für Lokale', dashboard: 'Übersicht', timeclock: 'Zeiterfassung',
     profile: 'Profil', language: 'Sprache', tipTitle: 'Dein Lieblingslokal fehlt?', tipText: 'Schlag es vor – wird es Partner, bekommst du 10 € Guthaben.', tipPh: 'Name des Lokals und Ort', tipBtn: 'Tipp senden', tipOk: 'Danke, Tipp erhalten!',
@@ -53,7 +53,7 @@ export const S = {
     step1: 'Snap your meal', step1Hint: 'The photo is only used to verify your visit.', takePhoto: 'Open camera', retake: 'Retake',
     step2: 'Scan the receipt QR', step2Hint: 'Point the camera at the QR code on your receipt.', manual: 'Enter code manually', manualPh: 'Text of the QR code',
     camError: 'Could not start the camera. Please enter the code manually.', qrOk: 'QR code captured',
-    step3: 'Send for verification', send: 'Get cashback', sending: 'Verifying…', next: 'Next', backBtn: 'Back', closeBtn: 'Close',
+    step3: 'Send for verification', send: 'Get cashback', sending: 'Verifying…', next: 'Next', bonusStreak: (n: number) => `${n}-week streak`, bonusDiscovery: (n: number) => `${n} venues discovered`, bonusReferral: 'Invite bonus', bonusFriend: 'Your friend made their first visit', demoInfo: 'Preview – the venues are made up, nothing is stored on a server. For venues: code', demoPin: 'time clock PIN', demoOrder: (t: string) => `Try ordering at table ${t}`, demoPhoto: 'Use sample photo', demoReceipt: 'Use sample receipt (RKSV)', shoot: 'Take photo', gallery: 'Choose from gallery', camStarting: 'Starting camera…', noCam: 'The camera could not be started. Allow it in your browser settings or choose a photo from the gallery.', backBtn: 'Back', closeBtn: 'Close',
     youGot: 'You got', pendingTitle: 'Received!', pendingText: 'We will verify the receipt and add your cashback.', bonus: 'Bonus', great: 'Great', share: 'Share',
     business: 'For venues', dashboard: 'Overview', timeclock: 'Timeclock',
     profile: 'Profile', language: 'Language', tipTitle: 'Missing your favourite place?', tipText: 'Suggest it – once it becomes a partner you get €10 credit.', tipPh: 'Venue name and city', tipBtn: 'Send tip', tipOk: 'Thanks, tip received!',
@@ -72,7 +72,7 @@ export const S = {
     step1: 'Vyfoť jídlo', step1Hint: 'Fotka slouží jen k ověření návštěvy.', takePhoto: 'Otevřít fotoaparát', retake: 'Vyfotit znovu',
     step2: 'Naskenuj QR z účtenky', step2Hint: 'Namiř kameru na QR kód na účtence.', manual: 'Zadat kód ručně', manualPh: 'Text QR kódu z účtenky',
     camError: 'Kameru se nepodařilo spustit. Zadej kód ručně.', qrOk: 'QR kód načten',
-    step3: 'Odeslat k ověření', send: 'Získat cashback', sending: 'Ověřuji…', next: 'Dál', backBtn: 'Zpět', closeBtn: 'Zavřít',
+    step3: 'Odeslat k ověření', send: 'Získat cashback', sending: 'Ověřuji…', next: 'Dál', bonusStreak: (n: number) => `Série ${n} týdnů`, bonusDiscovery: (n: number) => `${n} objevených podniků`, bonusReferral: 'Bonus za pozvání', bonusFriend: 'Kamarád přišel na první návštěvu', demoInfo: 'Ukázka – podniky jsou smyšlené, nic se neukládá na server. Pro podniky: kód', demoPin: 'PIN docházky', demoOrder: (t: string) => `Vyzkoušet objednávku u stolu ${t}`, demoPhoto: 'Použít ukázkovou fotku', demoReceipt: 'Použít ukázkovou účtenku (RKSV)', shoot: 'Vyfotit', gallery: 'Vybrat z galerie', camStarting: 'Spouštím fotoaparát…', noCam: 'Fotoaparát se nepodařilo spustit. Povol ho v nastavení prohlížeče nebo vyber fotku z galerie.', backBtn: 'Zpět', closeBtn: 'Zavřít',
     youGot: 'Získal jsi', pendingTitle: 'Přijato!', pendingText: 'Účtenku ověříme dodatečně a cashback ti připíšeme.', bonus: 'Bonus', great: 'Super', share: 'Pochlubit se',
     business: 'Pro podniky', dashboard: 'Přehled', timeclock: 'Docházka',
     profile: 'Profil', language: 'Jazyk', tipTitle: 'Chybí tu tvůj oblíbený podnik?', tipText: 'Navrhni ho – až se stane partnerem, dostaneš kredit 10 €.', tipPh: 'Název podniku a město', tipBtn: 'Odeslat tip', tipOk: 'Děkujeme, tip jsme přijali!',
@@ -91,7 +91,7 @@ export const S = {
     step1: 'Fotózd le az ételt', step1Hint: 'A fotó csak a látogatás ellenőrzésére szolgál.', takePhoto: 'Kamera megnyitása', retake: 'Új fotó',
     step2: 'Szkenneld a blokk QR-kódját', step2Hint: 'Tartsd a kamerát a blokkon lévő QR-kódra.', manual: 'Kód kézi megadása', manualPh: 'A QR-kód szövege',
     camError: 'A kamera nem indult el. Add meg a kódot kézzel.', qrOk: 'QR-kód beolvasva',
-    step3: 'Küldés ellenőrzésre', send: 'Cashback kérése', sending: 'Ellenőrzés…', next: 'Tovább', backBtn: 'Vissza', closeBtn: 'Bezárás',
+    step3: 'Küldés ellenőrzésre', send: 'Cashback kérése', sending: 'Ellenőrzés…', next: 'Tovább', bonusStreak: (n: number) => `${n} hetes sorozat`, bonusDiscovery: (n: number) => `${n} felfedezett hely`, bonusReferral: 'Meghívási bónusz', bonusFriend: 'A barátod először járt itt', demoInfo: 'Bemutató – a helyek kitaláltak, semmi sem kerül szerverre. Helyeknek: kód', demoPin: 'jelenléti PIN', demoOrder: (t: string) => `Rendelés kipróbálása a(z) ${t}. asztalnál`, demoPhoto: 'Mintafotó használata', demoReceipt: 'Mintablokk használata (RKSV)', shoot: 'Fotó készítése', gallery: 'Választás a galériából', camStarting: 'Kamera indítása…', noCam: 'Nem sikerült elindítani a kamerát. Engedélyezd a böngésző beállításaiban, vagy válassz fotót a galériából.', backBtn: 'Vissza', closeBtn: 'Bezárás',
     youGot: 'Kaptál', pendingTitle: 'Megkaptuk!', pendingText: 'A blokkot utólag ellenőrizzük, és jóváírjuk a cashbacket.', bonus: 'Bónusz', great: 'Szuper', share: 'Megosztás',
     business: 'Vendéglátóhelyeknek', dashboard: 'Áttekintés', timeclock: 'Munkaidő',
     profile: 'Profil', language: 'Nyelv', tipTitle: 'Hiányzik a kedvenc helyed?', tipText: 'Ajánld – ha partner lesz, 10 € jóváírást kapsz.', tipPh: 'A hely neve és városa', tipBtn: 'Tipp küldése', tipOk: 'Köszönjük, megkaptuk a tippet!',
@@ -202,4 +202,14 @@ export function initialLang(): Language {
 export function rememberLang(l: Language) {
   try { localStorage.setItem('snackpot-lang', l); } catch { /* bez úložiska */ }
   document.documentElement.lang = l;
+}
+
+/** Bonusy ukladá server po slovensky – tu ich preložíme do jazyka hosťa. */
+export function bonusNote(s: Strings, note: string): string {
+  let m: RegExpMatchArray | null;
+  if ((m = note.match(/^Séria (\d+) týždňov/))) return s.bonusStreak(Number(m[1]));
+  if ((m = note.match(/^(\d+) objavených podnikov/))) return s.bonusDiscovery(Number(m[1]));
+  if (note === 'Bonus za pozvanie') return s.bonusReferral;
+  if (note === 'Kamarát prišiel na prvú návštevu') return s.bonusFriend;
+  return note;
 }

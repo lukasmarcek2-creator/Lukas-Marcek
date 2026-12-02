@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Clock, Gift, Receipt } from 'lucide-react';
 import { api } from '../api';
-import { LOCALE, money, useCountUp } from '../ui';
+import { LOCALE, S, bonusNote, money, useCountUp } from '../ui';
 import type { Language } from '../data';
 
 const L = {
@@ -52,7 +52,7 @@ export function WalletCard({ lang, wallet }: { lang: Language; wallet: number })
               </span>
               <span className="flex-1 min-w-0">
                 <span className="block font-semibold truncate">
-                  {it.kind === 'bonus' ? `${t.bonus}: ${it.note}` : it.venueName}
+                  {it.kind === 'bonus' ? `${t.bonus}: ${bonusNote(S[lang], it.note)}` : it.venueName}
                   {it.jackpot && ' 🎰'}{it.happyHour && ' ⚡'}
                 </span>
                 <span className="block text-xs text-muted">

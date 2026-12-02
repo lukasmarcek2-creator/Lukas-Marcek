@@ -88,7 +88,7 @@ export const VENUES: Venue[] = [
   },
   {
     id: 'demo-5',
-    name: 'Demo Pizzeria (nepartner)',
+    name: 'Demo Pizzeria',
     category: 'Neapolská pizza',
     isPartner: false,
     cashbackPercent: 0,

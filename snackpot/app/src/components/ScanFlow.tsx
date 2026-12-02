@@ -4,6 +4,7 @@ import { api, getPosition, pct, type LiveVenue } from '../api';
 import { distanceMeters } from '../data';
 import { haptic, venueEmoji, venueGradient, type Strings } from '../ui';
 import { QrScanner } from './QrScanner';
+import { CameraCapture } from './CameraCapture';
 import type { CelebrationData } from './Celebration';
 import { DEMO, DEMO_PHOTO, demoReceipt } from '../demo';
 
@@ -47,14 +48,6 @@ export function ScanFlow({ s, venues, initialVenueId, onClose, onDone }: {
     setError(null);
     if (idx <= 0 || (step === 'photo' && initialVenueId)) onClose();
     else setStep(steps[idx - 1]);
-  };
-
-  const onPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const r = new FileReader();
-    r.onload = () => { setPhoto(r.result as string); haptic(10); setStep('qr'); };
-    r.readAsDataURL(f);
   };
 
   const submit = async () => {
@@ -132,21 +125,18 @@ export function ScanFlow({ s, venues, initialVenueId, onClose, onDone }: {
             <section className="anim-rise">
               <h1 className="text-3xl font-black text-white">{s.step1}</h1>
               <p className="text-muted mt-1">{s.step1Hint}</p>
-              <label className="press mt-6 block cursor-pointer">
-                <input type="file" accept="image/*" capture="environment" onChange={onPhoto} className="sr-only" />
-                {photo ? (
-                  <img src={photo} alt="" className="w-full aspect-square object-cover rounded-3xl" />
-                ) : (
-                  <div className="w-full aspect-square rounded-3xl border-2 border-dashed border-line bg-card grid place-items-center">
-                    <div className="text-center">
-                      <div className="mx-auto w-20 h-20 rounded-full brand-grad grid place-items-center text-ink"><Camera className="w-9 h-9" /></div>
-                      <div className="mt-4 font-bold text-white">{s.takePhoto}</div>
-                    </div>
-                  </div>
-                )}
-              </label>
+              {photo ? (
+                <>
+                  <img src={photo} alt="" className="mt-6 w-full aspect-square object-cover rounded-3xl" />
+                  <button onClick={() => setPhoto(null)} className="press mt-3 w-full h-12 rounded-2xl bg-card2 text-white font-semibold flex items-center justify-center gap-2">
+                    <Camera className="w-5 h-5" /> {s.retake}
+                  </button>
+                </>
+              ) : (
+                <CameraCapture s={s} onPhoto={(d) => { setPhoto(d); haptic(10); setStep('qr'); }} />
+              )}
               {DEMO && !photo && (
-                <button onClick={() => { setPhoto(DEMO_PHOTO); setStep('qr'); }} className="press mt-4 w-full h-12 rounded-2xl bg-card2 text-white font-semibold">Použiť ukážkovú fotku</button>
+                <button onClick={() => { setPhoto(DEMO_PHOTO); setStep('qr'); }} className="press mt-4 w-full h-12 rounded-2xl bg-card2 text-white font-semibold">{s.demoPhoto}</button>
               )}
               {photo && <button onClick={() => setStep('qr')} className="press mt-4 w-full h-14 rounded-2xl brand-grad text-ink font-black text-lg">{s.next}</button>}
             </section>
@@ -175,7 +165,7 @@ export function ScanFlow({ s, venues, initialVenueId, onClose, onDone }: {
                 </button>
               )}
               {DEMO && !qr && (
-                <button onClick={() => { setQr(demoReceipt()); setStep('send'); }} className="press mt-3 w-full h-12 rounded-2xl bg-card2 text-white font-semibold">Použiť ukážkový bloček (RKSV)</button>
+                <button onClick={() => { setQr(demoReceipt()); setStep('send'); }} className="press mt-3 w-full h-12 rounded-2xl bg-card2 text-white font-semibold">{s.demoReceipt}</button>
               )}
               {manual && qr && <button onClick={() => setStep('send')} className="press mt-4 w-full h-14 rounded-2xl brand-grad text-ink font-black text-lg">{s.next}</button>}
             </section>

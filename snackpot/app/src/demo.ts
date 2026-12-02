@@ -1,6 +1,7 @@
 // UKÁŽKOVÝ REŽIM (VITE_DEMO=1): server je nahradený simuláciou v prehliadači.
 // Používa sa len na predvedenie appky bez backendu – nič sa neposiela na server.
 import { DEMO_MENUS, VENUES } from './data';
+import { errorCode } from '../server/errors';
 
 export const DEMO = import.meta.env.VITE_DEMO === '1';
 export const DEMO_VENUE_CODE = 'demo';
@@ -8,7 +9,9 @@ export const DEMO_PIN = '1234';
 
 /** Ukážkový bloček RKSV s čerstvým dátumom (pokladňa podniku Demo Wirtshaus) */
 export function demoReceipt(): string {
-  const d = new Date(Date.now() - 10 * 60e3).toISOString().slice(0, 19);
+  // RKSV nesie miestny rakúsky čas
+  const d = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Vienna', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    .format(new Date(Date.now() - 10 * 60e3)).replace(' ', 'T');
   return `_R1-AT1_DEMO-KASSA-1_Beleg-${Math.floor(Math.random() * 1e5)}_${d}_24,50_6,80_0,00_0,00_0,00_U_Z_S_sig${Math.random().toString(36).slice(2)}`;
 }
 
@@ -124,7 +127,7 @@ const routes: [RegExp, string, Handler][] = [
       commissionRate: 0.05, stats: demoStats(id) }];
   }],
   [/^\/api\/venue\/([\w-]+)\/happy-hour$/, 'POST', (b, h, url) => {
-    if ((h.authorization || '') !== `Bearer ${DEMO_VENUE_CODE}`) return [401, { success: false, error: 'Neplatný kód podniku.' }];
+    if ((h.authorization || '') !== `Bearer ${DEMO_VENUE_CODE}`) return [401, { success: false, error: 'Neplatný prístupový kód podniku.' }];
     const id = url.pathname.split('/')[3];
     if (b?.cancel) { delete HAPPY[id]; return [200, { success: true, happyHourToday: null }]; }
     if (!/^\d\d:\d\d$/.test(b?.from) || !/^\d\d:\d\d$/.test(b?.to) || b.from >= b.to) return [400, { success: false, error: 'Zadajte čas od–do (HH:MM).' }];
@@ -133,7 +136,7 @@ const routes: [RegExp, string, Handler][] = [
   }],
   [/^\/api\/stempel$/, 'POST', (b) => {
     if (String(b?.pin) !== DEMO_PIN) return [403, { success: false, error: `Neplatný PIN. V ukážke použite ${DEMO_PIN}.` }];
-    const entry = { id: String(Date.now()), venueId: b.venueId, employeeName: 'Anna (ukážka)', action: b.action === 'GEHT' ? 'GEHT' : 'KOMMEN', timestamp: new Date().toISOString() };
+    const entry = { id: String(Date.now()), venueId: b.venueId, employeeName: 'Anna (Demo)', action: b.action === 'GEHT' ? 'GEHT' : 'KOMMEN', timestamp: new Date().toISOString() };
     st.logs.unshift(entry); save();
     return [200, { success: true, entry, logs: st.logs.filter((l) => l.venueId === b.venueId).slice(0, 10) }];
   }]
@@ -183,16 +186,16 @@ routes.push(
     ? [200, { success: true, orders: ORDERS.filter((o) => o.venueId === url.pathname.split('/')[3]).map(advance) }]
     : [401, { success: false, error: `Neplatný kód. V ukážke použite „${DEMO_VENUE_CODE}“.` }]],
   [/^\/api\/venue\/([\w-]+)\/orders\/(\w+)$/, 'POST', (b, h, url) => {
-    if (!venueAuth(h)) return [401, { success: false, error: 'Neplatný kód podniku.' }];
+    if (!venueAuth(h)) return [401, { success: false, error: 'Neplatný prístupový kód podniku.' }];
     const o = ORDERS.find((x) => x.id === url.pathname.split('/')[5]);
     if (!o) return [404, { success: false, error: 'Objednávka neexistuje.' }];
     o.status = b.status; o.userId = 'venue'; // obsluha prevzala riadenie
     return [200, { success: true, order: o }];
   }],
   [/^\/api\/venue\/([\w-]+)\/menu$/, 'GET', (_b, h, url) => venueAuth(h)
-    ? [200, { success: true, items: MENUS[url.pathname.split('/')[3]] ?? [] }] : [401, { success: false, error: 'Neplatný kód podniku.' }]],
+    ? [200, { success: true, items: MENUS[url.pathname.split('/')[3]] ?? [] }] : [401, { success: false, error: 'Neplatný prístupový kód podniku.' }]],
   [/^\/api\/venue\/([\w-]+)\/menu$/, 'POST', (b, h, url) => {
-    if (!venueAuth(h)) return [401, { success: false, error: 'Neplatný kód podniku.' }];
+    if (!venueAuth(h)) return [401, { success: false, error: 'Neplatný prístupový kód podniku.' }];
     const id = url.pathname.split('/')[3];
     const list = (MENUS[id] ??= []);
     const ex = list.find((m) => m.id === b.id);
@@ -201,15 +204,15 @@ routes.push(
     return [200, { success: true, item: ex ?? list[list.length - 1] }];
   }],
   [/^\/api\/venue\/([\w-]+)\/menu\/([\w-]+)$/, 'DELETE', (_b, h, url) => {
-    if (!venueAuth(h)) return [401, { success: false, error: 'Neplatný kód podniku.' }];
+    if (!venueAuth(h)) return [401, { success: false, error: 'Neplatný prístupový kód podniku.' }];
     const id = url.pathname.split('/')[3];
     MENUS[id] = (MENUS[id] ?? []).filter((m) => m.id !== url.pathname.split('/')[5]);
     return [200, { success: true }];
   }],
   [/^\/api\/venue\/([\w-]+)\/tables$/, 'GET', (_b, h, url) => venueAuth(h)
-    ? [200, { success: true, tables: TABLES[url.pathname.split('/')[3]] ?? [] }] : [401, { success: false, error: 'Neplatný kód podniku.' }]],
+    ? [200, { success: true, tables: TABLES[url.pathname.split('/')[3]] ?? [] }] : [401, { success: false, error: 'Neplatný prístupový kód podniku.' }]],
   [/^\/api\/venue\/([\w-]+)\/tables$/, 'POST', (b, h, url) => {
-    if (!venueAuth(h)) return [401, { success: false, error: 'Neplatný kód podniku.' }];
+    if (!venueAuth(h)) return [401, { success: false, error: 'Neplatný prístupový kód podniku.' }];
     TABLES[url.pathname.split('/')[3]] = (b.labels as string[]).map((label) => ({ label, code: 'demo' }));
     return [200, { success: true, tables: TABLES[url.pathname.split('/')[3]] }];
   }]
@@ -226,6 +229,9 @@ export function installDemoApi() {
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     const route = routes.find(([re, m]) => m === method && re.test(url.pathname));
     const [status, data] = route ? route[2](body, headers, url) : [404, { success: false, error: 'Neznámy endpoint.' }];
+    // rovnako ako skutočný server: k textu chyby pridať kód, appka ho preloží do jazyka hosťa
+    const d = data as { error?: unknown; code?: string };
+    if (typeof d.error === 'string' && !d.code) Object.assign(d, errorCode(d.error) ?? {});
     await new Promise((r) => setTimeout(r, 250)); // pocit skutočnej siete
     return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
   };

@@ -30,6 +30,25 @@ const EKASA_VERIFY_URL = process.env.EKASA_VERIFY_URL || '';
 
 // --- Rozpoznanie formátu ------------------------------------------------------
 
+/**
+ * Čas na bločku je miestny čas pokladnice (AT aj SK = Europe/Vienna / Europe/Bratislava, rovnaké pásmo).
+ * Server beží v UTC, preto ho nesmieme čítať ako UTC – inak by čerstvý bloček vyzeral 1–2 h „z budúcnosti“.
+ */
+export function localReceiptTime(wall: string, tz = 'Europe/Vienna'): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(wall);
+  if (!m) return new Date(NaN);
+  const asUtc = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] ?? 0));
+  const offset = (t: number) => {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      .formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - t;
+  };
+  // dva kroky kvôli prechodu letný/zimný čas
+  let t = asUtc - offset(asUtc);
+  t = asUtc - offset(t);
+  return new Date(t);
+}
+
 const EKASA_ID = /O-[0-9A-F]{32}/i;
 
 /** AT RKSV: _R1-AT<n>_<KassenID>_<BelegNr>_<ISO datum>_<5 súm>_<…kryptografické polia> */
@@ -37,13 +56,14 @@ function parseRksv(raw: string): ParsedReceipt | null {
   if (!raw.startsWith('_R1-AT')) return null;
   const f = raw.split('_');
   if (f.length < 13) return null;
-  const issuedAt = new Date(f[4]);
+  const issuedAt = localReceiptTime(f[4]);
   const amounts = f.slice(5, 10).map((v) => Number(v.replace(',', '.')));
   if (Number.isNaN(issuedAt.getTime()) || amounts.some(Number.isNaN)) return null;
-  const signature = f[f.length - 1];
   return {
     country: 'AT',
-    uniqueKey: `AT:${f[2]}:${f[3]}:${signature}`,
+    // Belegnummer je v rámci pokladnice jedinečná (RKSV) – podpis do kľúča nepatrí, inak by
+    // upravený podpis urobil z jedného bločku „nový“
+    uniqueKey: `AT:${f[2]}:${f[3]}`,
     cashRegisterCode: f[2],
     issuedAt,
     amount: Math.round(amounts.reduce((a, b) => a + b, 0) * 100) / 100
@@ -62,8 +82,9 @@ function parseEkasa(raw: string): ParsedReceipt | null {
   const parts = raw.split(':');
   if (parts.length === 5 && /^\d{5,}$/.test(parts[1]) && /^\d{12}$/.test(parts[2])) {
     const d = parts[2];
-    const issuedAt = new Date(
-      `20${d.slice(0, 2)}-${d.slice(2, 4)}-${d.slice(4, 6)}T${d.slice(6, 8)}:${d.slice(8, 10)}:${d.slice(10, 12)}`
+    const issuedAt = localReceiptTime(
+      `20${d.slice(0, 2)}-${d.slice(2, 4)}-${d.slice(4, 6)}T${d.slice(6, 8)}:${d.slice(8, 10)}:${d.slice(10, 12)}`,
+      'Europe/Bratislava'
     );
     const amount = Number(parts[4].replace(',', '.'));
     if (Number.isNaN(issuedAt.getTime()) || Number.isNaN(amount)) return null;
