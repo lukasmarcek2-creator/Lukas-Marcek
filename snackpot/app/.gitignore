@@ -4,3 +4,4 @@ build/
 data/
 .env
 dist-demo/
+e2e/out/
