@@ -14,6 +14,7 @@ import { S } from '../src/ui';
 import { OG, OV } from '../src/orderStrings';
 import { PS } from '../src/partnerStrings';
 import { GS } from '../src/gameStrings';
+import { L as ME } from '../src/meStrings';
 import type { Language } from '../src/data';
 
 const PORT = Number(process.env.E2E_PORT || 3150);
@@ -229,7 +230,7 @@ async function venueShift(r: AgentResult, p: Page) {
 async function venueAfter(b: Browser, r: AgentResult, p: Page) {
   const P = PS.de;
   const V = OV('de');
-  await step(r, 'karta Menü & Tische', async () => { await p.getByRole('button', { name: P.menu }).click(); await p.getByText('Backhendl').first().waitFor(); });
+  await step(r, 'karta Menü & Tische', async () => { await p.getByRole('tab', { name: P.menu }).click(); await p.getByText('Backhendl').first().waitFor(); });
   await axe(p, r, 'portal-menu');
   await step(r, 'vypredané: Spinatknödel', async () => {
     const row = p.locator('li', { hasText: 'Spinatknödel' }).first();
@@ -264,7 +265,7 @@ async function venueAfter(b: Browser, r: AgentResult, p: Page) {
     return n ? 'pole príkazov viditeľné' : 'pole príkazov skryté (bez AI kľúča) – správne';
   });
   await step(r, 'otázka / chýbajúca funkcia', async () => {
-    await p.getByRole('button', { name: P.orders }).click();
+    await p.getByRole('tab', { name: P.orders }).click();
     const box = p.locator('textarea').last();
     await box.scrollIntoViewIfNeeded();
     await box.fill('Agent-Test: Rechnung am Tisch auf mehrere Gäste aufteilen?');
@@ -273,7 +274,7 @@ async function venueAfter(b: Browser, r: AgentResult, p: Page) {
   });
   await step(r, 'otázka uložená pre majiteľa', async () => {
     const f = await api('/api/admin/feedback', undefined, { authorization: 'Bearer ' + ADMIN });
-    const list = f.feedback ?? f;
+    const list = f.items ?? [];
     if (!list.some((x: { text: string }) => x.text.includes('Agent-Test'))) throw new Error('nenašla sa v /api/admin/feedback');
     return `${list.length} správ, odoslaná e-mailom: ${list[list.length - 1].emailed ? 'áno' : 'nie (bez SMTP)'}`;
   });
@@ -318,7 +319,7 @@ async function guestOrder(b: Browser, r: AgentResult, tableIdx: number, opts: { 
   if (opts.note) await step(r, 'poznámka pre kuchyňu', async () => { await p.locator('textarea').fill('ohne Zwiebel / bez cibule'); });
   await step(r, 'odoslať objednávku', async () => {
     await p.getByRole('button', { name: new RegExp(`^${t.order} ·`) }).click();
-    await p.getByText(t.orderNo(1).replace(/1.*$/, '').trim() || t.sent, { exact: false }).first().waitFor({ timeout: 8000 });
+    await p.locator('h1', { hasText: new RegExp(t.orderNo(4242).replace('4242', '\\d+')) }).waitFor({ timeout: 8000 });
   });
   await step(r, 'čas QR → odoslaná objednávka', async () => {
     const s = (Date.now() - t0) / 1000;
@@ -336,7 +337,7 @@ async function guestOrder(b: Browser, r: AgentResult, tableIdx: number, opts: { 
   }
   await step(r, 'obsluha podala (stav v reálnom čase)', async () => {
     const t1 = Date.now();
-    await p.getByText(t.status.served).first().waitFor({ timeout: 45_000 });
+    await p.locator('ol li span.font-bold', { hasText: t.status.served }).waitFor({ timeout: 45_000 });
     return `${((Date.now() - t1) / 1000).toFixed(1)} s od odoslania`;
   });
   await step(r, '„Stôl spolu“ bonus', async () => {
@@ -349,7 +350,7 @@ async function guestOrder(b: Browser, r: AgentResult, tableIdx: number, opts: { 
       await p.getByRole('button', { name: `${t.add}: Zwickl 0,5` }).click();
       await p.getByText(t.items(1)).click();
       await p.getByRole('button', { name: new RegExp(`^${t.order} ·`) }).click();
-      await p.getByText(t.status.new).first().waitFor({ timeout: 8000 });
+      await p.locator('h1', { hasText: new RegExp(t.orderNo(4242).replace('4242', '\\d+')) }).waitFor({ timeout: 8000 });
     });
   }
   await step(r, 'po podaní: XP v hre', async () => {
@@ -381,8 +382,8 @@ async function guestScan(b: Browser, r: AgentResult, kind: Journey, no: string) 
   }
   const code = kind === 'fraud-old' ? receipt(no, 20 * 60) : kind === 'fraud-reuse' ? receipt('1000') : kind === 'fraud-resign' ? receipt('1001', 10, '24,50', 'sigUPRAVENY') : receipt(no);
   await step(r, 'zadať kód ručne', async () => {
-    const m = p.getByRole('button', { name: s.manual });
-    if (await m.count()) await m.click();
+    await p.locator('textarea').or(p.getByRole('button', { name: s.manual })).first().waitFor();
+    if (!(await p.locator('textarea').count())) await p.getByRole('button', { name: s.manual }).click();
     await p.fill('textarea', code);
     await p.getByRole('button', { name: s.next }).click();
   });
@@ -391,7 +392,7 @@ async function guestScan(b: Browser, r: AgentResult, kind: Journey, no: string) 
   await step(r, expectOk ? 'získať cashback' : `podvod: ${kind}`, async () => {
     await p.getByRole('button', { name: s.send }).click();
     const ok = p.getByText(s.youGot).or(p.getByText(s.pendingTitle));
-    const err = p.locator('.text-coral').first();
+    const err = p.locator('div.fixed main div.text-coral').first();
     await ok.or(err).first().waitFor({ timeout: 10_000 });
     const success = await ok.count();
     const msg = success ? (await p.locator('body').innerText()).match(/[0-9]+[,.][0-9]{2}\s?€/)?.[0] ?? 'ok' : (await err.innerText()).trim();
@@ -407,12 +408,12 @@ async function guestScan(b: Browser, r: AgentResult, kind: Journey, no: string) 
       await p.getByRole('button', { name: s.navScan }).click();
       await p.locator('main button', { hasText: 'Wirtshaus' }).click();
       await p.setInputFiles('input[type=file]', PHOTO);
-      const m = p.getByRole('button', { name: s.manual });
-      if (await m.count()) await m.click();
+      await p.locator('textarea').or(p.getByRole('button', { name: s.manual })).first().waitFor();
+      if (!(await p.locator('textarea').count())) await p.getByRole('button', { name: s.manual }).click();
       await p.fill('textarea', receipt(no + '9'));
       await p.getByRole('button', { name: s.next }).click();
       await p.getByRole('button', { name: s.send }).click();
-      const err = p.locator('.text-coral').first();
+      const err = p.locator('div.fixed main div.text-coral').first();
       await err.or(p.getByText(s.youGot)).first().waitFor({ timeout: 10_000 });
       if (await p.getByText(s.youGot).count()) throw new Error('PODVOD PREŠIEL: druhý cashback v ten istý deň');
       return `zamietnuté: ${(await err.innerText()).trim()}`;
@@ -465,6 +466,7 @@ async function guestExplore(b: Browser, r: AgentResult) {
   const p = await ctx.newPage();
   watch(p, r);
   await step(r, 'otvoriť appku', async () => { await p.goto(`${BASE}/app/`); await p.getByRole('button', { name: s.navScan }).waitFor(); });
+  await p.getByRole('button', { name: s.list, exact: true }).click().catch(() => {});
   await axe(p, r, 'objavuj');
   await step(r, 'hľadať „Wirtshaus“', async () => {
     await p.getByPlaceholder(s.searchPh).fill('wirtshaus');
@@ -476,13 +478,13 @@ async function guestExplore(b: Browser, r: AgentResult) {
   await step(r, 'filter Kaviarne', async () => {
     await p.getByRole('button', { name: s.filterCafe }).click();
     const n = await p.locator('article').count();
-    await p.getByRole('button', { name: s.filterAll }).click();
+    await p.getByRole('button', { name: s.filterAll, exact: true }).click();
     return `${n} kaviarní`;
   });
   await step(r, 'mapa', async () => {
-    await p.getByRole('button', { name: s.map }).click();
+    await p.getByRole('button', { name: s.map, exact: true }).click();
     await p.locator('.leaflet-container').waitFor({ timeout: 8000 });
-    await p.getByRole('button', { name: s.list }).click();
+    await p.getByRole('button', { name: s.list, exact: true }).click();
   });
   await step(r, 'detail podniku', async () => {
     await p.locator('article').first().locator('button').first().click();
@@ -499,10 +501,12 @@ async function guestExplore(b: Browser, r: AgentResult) {
     await p.getByRole('button', { name: s.navScan }).waitFor();
   });
   await i18nCheck(p, r, 'profil');
-  await step(r, 'tip na podnik', async () => {
-    await p.getByPlaceholder(s.tipPh).fill('Agent-Test Café, Graz');
-    await p.getByRole('button', { name: s.tipBtn }).click();
-    await p.getByText(s.tipOk).waitFor();
+  const M = ME[r.lang];
+  await step(r, 'tip na podnik (Odmeny)', async () => {
+    await p.getByRole('button', { name: s.navRewards }).click();
+    await p.getByPlaceholder(M.tipPh).fill('Agent-Test Café, Graz');
+    await p.getByRole('button', { name: M.tipBtn }).click();
+    await p.getByText(M.tipOk).waitFor();
   });
   await step(r, 'Datenschutz a Impressum', async () => {
     const d = await ctx.newPage();
@@ -514,9 +518,9 @@ async function guestExplore(b: Browser, r: AgentResult) {
     return txt.includes('Firebase') ? 'obsahuje nové sekcie (Firebase, Rangliste)' : 'chýba Firebase sekcia';
   });
   await step(r, 'pozvánka (referral kód)', async () => {
-    const t = await p.locator('body').innerText();
-    const m = t.match(/\b[A-Z0-9]{6,8}\b/);
-    return m ? `kód ${m[0]}` : 'kód nenájdený na profile';
+    const code = (await p.getByText(M.yourCode).locator('xpath=..').innerText()).match(/[A-Z0-9]{5,}/)?.[0];
+    if (!code) throw new Error('kód sa nezobrazil');
+    return `kód ${code}`;
   });
   await ctx.close();
 }

@@ -75,7 +75,7 @@ const venue = {
     save: 'Uložiť', delete: 'Zmazať', available: 'Dostupné', soldOut: 'Vypredané',
     tables: 'Stoly a QR kódy', tablesHint: 'Názvy stolov oddeľte čiarkou alebo zadajte počet (napr. 12). Existujúce QR kódy ostanú platné.',
     tablesPh: '1-12, Terasa 1, Terasa 2', saveTables: 'Uložiť stoly', printAll: 'Tlačiť QR pre všetky stoly', print: 'Tlačiť',
-    standHeadline: 'Objednajte si priamo z mobilu', standSub: 'Naskenujte, vyberte z menu a my to prinesieme. Z bločku potom získate cashback.'
+    standHeadline: 'Objednajte si priamo z mobilu', standSub: 'Naskenujte, vyberte z menu a my to prinesieme. Z bločku potom získate cashback.', standSubPlain: 'Naskenujte, vyberte z menu a my to prinesieme.', edit: 'Upraviť'
   },
   de: {
     allergensLabel: 'Allergene (alle antippen, die enthalten sind)',
@@ -87,7 +87,7 @@ const venue = {
     save: 'Speichern', delete: 'Löschen', available: 'Verfügbar', soldOut: 'Ausverkauft',
     tables: 'Tische & QR-Codes', tablesHint: 'Tischnamen mit Komma trennen oder Anzahl eingeben (z. B. 12). Bestehende QR-Codes bleiben gültig.',
     tablesPh: '1-12, Terrasse 1, Terrasse 2', saveTables: 'Tische speichern', printAll: 'QR für alle Tische drucken', print: 'Drucken',
-    standHeadline: 'Direkt vom Handy bestellen', standSub: 'Scannen, aus der Karte wählen – wir bringen es. Mit dem Beleg gibt es danach Cashback.'
+    standHeadline: 'Direkt vom Handy bestellen', standSub: 'Scannen, aus der Karte wählen – wir bringen es. Mit dem Beleg gibt es danach Cashback.', standSubPlain: 'Scannen, aus der Karte wählen – wir bringen es.', edit: 'Bearbeiten'
   },
   en: {
     allergensLabel: 'Allergens (tap all that apply)',
@@ -99,7 +99,7 @@ const venue = {
     save: 'Save', delete: 'Delete', available: 'Available', soldOut: 'Sold out',
     tables: 'Tables & QR codes', tablesHint: 'Separate table names with commas or enter a number (e.g. 12). Existing QR codes stay valid.',
     tablesPh: '1-12, Terrace 1, Terrace 2', saveTables: 'Save tables', printAll: 'Print QR for all tables', print: 'Print',
-    standHeadline: 'Order right from your phone', standSub: 'Scan, pick from the menu and we bring it. Your receipt then earns cashback.'
+    standHeadline: 'Order right from your phone', standSub: 'Scan, pick from the menu and we bring it. Your receipt then earns cashback.', standSubPlain: 'Scan, pick from the menu and we bring it.', edit: 'Edit'
   },
   cs: {
     allergensLabel: 'Alergeny (ťukněte na všechny, které jídlo obsahuje)',
@@ -111,7 +111,7 @@ const venue = {
     save: 'Uložit', delete: 'Smazat', available: 'Dostupné', soldOut: 'Vyprodáno',
     tables: 'Stoly a QR kódy', tablesHint: 'Názvy stolů oddělte čárkou nebo zadejte počet (např. 12). Stávající QR kódy zůstanou platné.',
     tablesPh: '1-12, Terasa 1, Terasa 2', saveTables: 'Uložit stoly', printAll: 'Tisknout QR pro všechny stoly', print: 'Tisknout',
-    standHeadline: 'Objednejte si přímo z mobilu', standSub: 'Naskenujte, vyberte z menu a my to přineseme. Z účtenky pak získáte cashback.'
+    standHeadline: 'Objednejte si přímo z mobilu', standSub: 'Naskenujte, vyberte z menu a my to přineseme. Z účtenky pak získáte cashback.', standSubPlain: 'Naskenujte, vyberte z menu a my to přineseme.', edit: 'Upravit'
   },
   hu: {
     allergensLabel: 'Allergének (koppintson mindegyikre, amit tartalmaz)',
@@ -123,7 +123,7 @@ const venue = {
     save: 'Mentés', delete: 'Törlés', available: 'Elérhető', soldOut: 'Elfogyott',
     tables: 'Asztalok és QR-kódok', tablesHint: 'Az asztalneveket vesszővel válassza el, vagy adja meg a számukat (pl. 12). A meglévő QR-kódok érvényesek maradnak.',
     tablesPh: '1-12, Terasz 1, Terasz 2', saveTables: 'Asztalok mentése', printAll: 'QR nyomtatása minden asztalhoz', print: 'Nyomtatás',
-    standHeadline: 'Rendeljen közvetlenül a telefonjáról', standSub: 'Szkennelje be, válasszon az étlapról, és kivisszük. A blokkal utána cashback jár.'
+    standHeadline: 'Rendeljen közvetlenül a telefonjáról', standSub: 'Szkennelje be, válasszon az étlapról, és kivisszük. A blokkal utána cashback jár.', standSubPlain: 'Szkennelje be, válasszon az étlapról, és kivisszük.', edit: 'Szerkesztés'
   }
 };
 

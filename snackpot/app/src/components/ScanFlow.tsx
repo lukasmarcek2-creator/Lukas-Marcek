@@ -82,13 +82,13 @@ export function ScanFlow({ s, venues, initialVenueId, onClose, onDone }: {
     <div className="fixed inset-0 z-50 bg-ink flex justify-center">
       <div className="w-full max-w-md flex flex-col">
         <header className="flex items-center gap-3 p-4">
-          <button onClick={back} aria-label="Späť" className="press w-10 h-10 rounded-full bg-card grid place-items-center text-white"><ArrowLeft className="w-5 h-5" /></button>
+          <button onClick={back} aria-label={s.backBtn} className="press w-10 h-10 rounded-full bg-card grid place-items-center text-white"><ArrowLeft className="w-5 h-5" /></button>
           <div className="flex-1 flex gap-1.5">
             {steps.map((st, i) => (
               <div key={st} className={`h-1.5 flex-1 rounded-full ${i <= idx ? 'brand-grad' : 'bg-card2'}`} />
             ))}
           </div>
-          <button onClick={onClose} aria-label="Zavrieť" className="press w-10 h-10 rounded-full bg-card grid place-items-center text-white"><X className="w-5 h-5" /></button>
+          <button onClick={onClose} aria-label={s.closeBtn} className="press w-10 h-10 rounded-full bg-card grid place-items-center text-white"><X className="w-5 h-5" /></button>
         </header>
 
         <main className="flex-1 overflow-y-auto px-5 pb-6">
@@ -191,7 +191,7 @@ export function ScanFlow({ s, venues, initialVenueId, onClose, onDone }: {
             </section>
           )}
 
-          {error && <div className="mt-4 rounded-2xl bg-coral/15 text-coral p-4 font-semibold">{error}</div>}
+          {error && <div role="alert" className="mt-4 rounded-2xl bg-coral/15 text-coral p-4 font-semibold">{error}</div>}
         </main>
 
         {step === 'send' && (

@@ -314,9 +314,9 @@ export function App() {
       )}
 
       {nearbySheet && (
-        <Sheet onClose={() => setNearbySheet(null)} labelledBy="nearby-title" closeLabel="Zavrieť">
+        <Sheet onClose={() => setNearbySheet(null)} labelledBy="nearby-title" closeLabel={s.closeBtn}>
           <div className="p-5 space-y-3 relative">
-            <button onClick={() => setNearbySheet(null)} aria-label="Zavrieť" className="press absolute top-3 right-3 w-11 h-11 rounded-full bg-card2 grid place-items-center"><X className="w-5 h-5" /></button>
+            <button onClick={() => setNearbySheet(null)} aria-label={s.closeBtn} className="press absolute top-3 right-3 w-11 h-11 rounded-full bg-card2 grid place-items-center"><X className="w-5 h-5" /></button>
             <h2 id="nearby-title" className="text-2xl font-black pr-12">{nearbySheet.name}</h2>
             <p className="text-muted">{nearbySheet.category}{myPos && ` · ${dist(nearbySheet)}`}</p>
             <p className="rounded-2xl bg-card2 p-3 text-sm text-muted">{s.notPartnerYet}</p>

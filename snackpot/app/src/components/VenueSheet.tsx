@@ -27,10 +27,10 @@ export function VenueSheet({ s, lang, v, onClose, onScan, onMenu, menuLabel }: {
   const days = DAYS[lang] ?? DAYS.sk;
   return (
     <div ref={ref} className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true" aria-labelledby="venue-sheet-title">
-      <button tabIndex={-1} aria-label="Zavrieť" onClick={onClose} className="absolute inset-0 bg-black/60" />
+      <button tabIndex={-1} aria-label={s.closeBtn} onClick={onClose} className="absolute inset-0 bg-black/60" />
       <div className="anim-sheet relative w-full max-w-md bg-card rounded-t-[28px] border-t border-line overflow-hidden safe-bottom">
         <div className="h-40 grid place-items-center text-7xl" style={{ background: venueGradient(v.id) }}>{venueEmoji(v.category)}</div>
-        <button onClick={onClose} aria-label="Zavrieť" className="press absolute top-3 right-3 w-11 h-11 rounded-full bg-ink/70 grid place-items-center text-white">
+        <button onClick={onClose} aria-label={s.closeBtn} className="press absolute top-3 right-3 w-11 h-11 rounded-full bg-ink/70 grid place-items-center text-white">
           <X className="w-5 h-5" />
         </button>
         <div className="p-5 space-y-4">

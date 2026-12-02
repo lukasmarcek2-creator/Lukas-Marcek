@@ -197,7 +197,7 @@ function Wizard({ lang, onSignedIn, onFinish }: { lang: Language; onSignedIn: (s
   });
 
   const v = OV(lang);
-  const print = () => printStands(`Snackpot – ${venue!.name}`, tables.map((t) => ({ title: v.standHeadline, badge: `${OG(lang).table(t.label)} · ${venue!.name}`, sub: v.standSub, url: tableUrl(venue!.id, t) })));
+  const print = () => printStands(`Snackpot – ${venue!.name}`, tables.map((t) => ({ title: v.standHeadline, badge: `${OG(lang).table(t.label)} · ${venue!.name}`, sub: v.standSubPlain, url: tableUrl(venue!.id, t) })));
   const setDraft = (key: string, patch: Partial<Draft>) => setDrafts((l) => l.map((d) => (d.key === key ? { ...d, ...patch } : d)));
   const validDrafts = drafts.filter((d) => d.name.trim() && Number(d.price.replace(',', '.')) >= 0 && d.price.trim() !== '');
 

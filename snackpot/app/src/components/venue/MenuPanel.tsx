@@ -32,9 +32,10 @@ export function MenuPanel({ lang, venueId, venueName, token, onStatus }: {
   const [tables, setTables] = useState<Table[]>([]);
   const [form, setForm] = useState<typeof empty | null>(null);
   const [tableInput, setTableInput] = useState('');
+  const [cashback, setCashback] = useState(false);
 
   const load = () => {
-    api(`/api/venue/${venueId}/menu`, undefined, auth).then((d) => setItems(d.items)).catch((e) => onStatus({ type: 'err', text: e.message }));
+    api(`/api/venue/${venueId}/menu`, undefined, auth).then((d) => { setItems(d.items); setCashback(Boolean(d.cashback)); }).catch((e) => onStatus({ type: 'err', text: e.message }));
     api(`/api/venue/${venueId}/tables`, undefined, auth).then((d) => setTables(d.tables)).catch(() => {});
   };
   useEffect(load, [venueId, token]);
@@ -74,7 +75,7 @@ export function MenuPanel({ lang, venueId, venueName, token, onStatus }: {
   };
 
   const print = (list: Table[]) =>
-    printStands(`Snackpot – ${venueName}`, list.map((t) => ({ title: v.standHeadline, badge: `${g.table(t.label)} · ${venueName}`, sub: v.standSub, url: tableUrl(venueId, t) })));
+    printStands(`Snackpot – ${venueName}`, list.map((t) => ({ title: v.standHeadline, badge: `${g.table(t.label)} · ${venueName}`, sub: cashback ? v.standSub : v.standSubPlain, url: tableUrl(venueId, t) })));
 
   const cats = [...new Set(items.map((i) => i.category))];
   const input = 'w-full h-11 rounded-xl bg-card2 border border-line px-3 text-white';
@@ -127,8 +128,8 @@ export function MenuPanel({ lang, venueId, venueName, token, onStatus }: {
                   <button onClick={() => toggle(i)} className={`press h-11 px-3 rounded-full text-sm font-bold ${i.available ? 'bg-money/20 text-money' : 'bg-coral/20 text-coral'}`}>
                     {i.available ? v.available : v.soldOut}
                   </button>
-                  <button onClick={() => setForm({ id: i.id, category: i.category, name: i.name, description: i.description ?? '', price: String(i.price), emoji: i.emoji ?? '', allergens: i.allergens ?? [] })} aria-label={v.save} className="press w-11 h-11 rounded-full bg-card2 grid place-items-center"><Pencil className="w-4 h-4" /></button>
-                  <button onClick={() => remove(i)} aria-label={v.delete} className="press w-11 h-11 rounded-full bg-card2 grid place-items-center"><Trash2 className="w-4 h-4" /></button>
+                  <button onClick={() => setForm({ id: i.id, category: i.category, name: i.name, description: i.description ?? '', price: String(i.price), emoji: i.emoji ?? '', allergens: i.allergens ?? [] })} aria-label={`${v.edit}: ${i.name}`} className="press w-11 h-11 rounded-full bg-card2 grid place-items-center"><Pencil className="w-4 h-4" /></button>
+                  <button onClick={() => remove(i)} aria-label={`${v.delete}: ${i.name}`} className="press w-11 h-11 rounded-full bg-card2 grid place-items-center"><Trash2 className="w-4 h-4" /></button>
                 </li>
               ))}
             </ul>

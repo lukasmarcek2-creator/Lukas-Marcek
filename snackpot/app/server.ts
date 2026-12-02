@@ -715,7 +715,7 @@ app.post('/api/venue/:id/orders/:oid', (req, res) => {
 app.get('/api/venue/:id/menu', (req, res) => {
   const venue = requireManager(req, res);
   if (!venue) return;
-  res.json({ success: true, items: store.menu(venue.id) });
+  res.json({ success: true, items: store.menu(venue.id), cashback: Boolean(venueById(venue.id)) });
 });
 
 app.post('/api/venue/:id/menu', (req, res) => {
