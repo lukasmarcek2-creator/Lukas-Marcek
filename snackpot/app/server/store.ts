@@ -229,9 +229,9 @@ export class Store {
   private logXp(userId: string, amount: number, reason: string, now: Date) {
     this.user(userId).xp += amount;
     this.db.xpLog.push({ userId, amount, reason, weekKey: localTime(now).weekKey, at: now.toISOString() });
-    // stačí ~8 týždňov histórie na rebríček a ligy
-    if (this.db.xpLog.length > 50_000) {
-      const cutoff = Date.now() - 56 * 864e5;
+    // stačí 8 týždňov histórie na rebríček a ligy (tak to uvádza aj Datenschutz)
+    const cutoff = Date.now() - 56 * 864e5;
+    if (this.db.xpLog.length && Date.parse(this.db.xpLog[0].at) < cutoff) {
       this.db.xpLog = this.db.xpLog.filter((e) => Date.parse(e.at) >= cutoff);
     }
   }
@@ -639,6 +639,9 @@ export class Store {
   }
 
   addFeedback(f: Feedback) {
+    // správy podnikov držíme najviac 2 roky (Datenschutz)
+    const cutoff = Date.now() - 730 * 864e5;
+    this.db.feedback = this.db.feedback.filter((x) => Date.parse(x.createdAt) >= cutoff);
     this.db.feedback.push(f);
     this.save();
     return f;

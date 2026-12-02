@@ -22,7 +22,7 @@
 
     <h2>2. Kurz gesagt</h2>
     <ul>
-      <li>Du brauchst kein Konto. Die App erzeugt eine zufällige Geräte-ID; Name, E-Mail oder Telefonnummer fragen wir nicht ab.</li>
+      <li>Du brauchst kein Konto. Die App erzeugt eine zufällige Geräte-ID; Name, E-Mail oder Telefonnummer fragen wir nicht ab. Ein Konto (Google, Apple oder E-Mail-Link) ist freiwillig und dient nur dazu, Punkte auf ein neues Handy mitzunehmen.</li>
       <li>Deinen Standort nutzen wir nur, wenn du die Karte öffnest oder einen Beleg scannst – gespeichert wird er nicht.</li>
       <li>Das Essensfoto wird nur automatisch geprüft und nicht gespeichert.</li>
       <li>Keine Werbe- oder Analyse-Cookies, kein Tracking, kein Verkauf von Daten.</li>
@@ -40,6 +40,12 @@
       <tr><td>Lokal-Tipps, „Snackpot hier wünschen“</td><td>Gewinnung neuer Partnerlokale</td><td>berechtigtes Interesse</td><td>bis zur Löschung auf Anfrage</td></tr>
       <tr><td>Zeiterfassung von Mitarbeitenden der Partnerlokale (Name, Kommen/Gehen, Zeit, Standortprüfung)</td><td>Arbeitszeitaufzeichnung für das Lokal</td><td>wir verarbeiten im Auftrag des Lokals (Art. 28 DSGVO)</td><td>nach Vorgabe des Lokals</td></tr>
       <tr><td>Kontaktdaten von Partnerlokalen (Name, E-Mail)</td><td>Vertrag, Berichte, Abrechnung</td><td>Vertrag</td><td>Vertragsdauer + 7 Jahre</td></tr>
+      <tr><td>Selbstregistrierung eines Lokals (Name des Lokals, E-Mail, Adresse, Land, Standort, Sprache, Speisekarte, Tische, Zugangscode als Prüfwert)</td><td>Bereitstellung der Bestellfunktion, Kontakt, Abrechnung der Provision</td><td>Vertrag</td><td>Vertragsdauer + 7 Jahre (Abrechnungsdaten); Speisekarte bis zur Löschung durch das Lokal</td></tr>
+      <tr><td>Hochgeladene Speisekarte (PDF/Foto) und Textbefehle des Lokals („Füge Gulasch für 12 € hinzu“)</td><td>Automatisches Erstellen bzw. Ändern der Speisekarte; das Lokal sieht vorher eine Vorschau und bestätigt</td><td>Vertrag</td><td>Datei und Befehl werden nicht gespeichert, nur das bestätigte Ergebnis; Übermittlung an Google (Gemini) nur zur Verarbeitung</td></tr>
+      <tr><td>Nachrichten von Lokalen an uns (Fragen, Funktionswünsche) samt E-Mail des Lokals</td><td>Beantwortung und Verbesserung der App</td><td>Vertrag; berechtigtes Interesse</td><td>bis zur Erledigung, längstens 2 Jahre</td></tr>
+      <tr><td>Freiwilliges Konto: Firebase-Nutzerkennung, Anmeldeart, E-Mail-Adresse (bei Google, Apple oder E-Mail-Link)</td><td>Punkte sichern und auf mehreren Geräten nutzen; Zusammenführen von Guthaben und Punkten zweier Geräte bei Anmeldung im selben Konto</td><td>Vertrag, Art. 6 Abs. 1 lit. b</td><td>bis zur Löschung auf Anfrage</td></tr>
+      <tr><td>Spielstand: XP-Punkte, Tage mit geöffneter Truhe, erledigte Wochenaufgaben, Einstellung zur Rangliste</td><td>Ligen, Wochenaufgaben, Truhe (nur Punkte, kein Geld)</td><td>Vertrag</td><td>XP-Verlauf 8 Wochen, Truhen-Tage 14 Tage, Gesamtpunkte bis zur Löschung auf Anfrage</td></tr>
+      <tr><td>Wochenrangliste: Spitzname, der aus der Geräte-ID errechnet wird (z. B. „Kapitän Knödel 42“), und Wochen-XP</td><td>Anzeige der Rangliste für andere Nutzer</td><td>berechtigtes Interesse; du kannst dich in der Rangliste jederzeit ausblenden (Widerspruch)</td><td>aus den XP der laufenden Woche berechnet, nicht gesondert gespeichert</td></tr>
       <tr><td>E-Mail auf der Warteliste</td><td>Information über den Start</td><td>Einwilligung, Art. 6 Abs. 1 lit. a (jederzeit widerrufbar)</td><td>bis zum Widerruf</td></tr>
       <tr><td>Server-Protokolle (IP-Adresse, Zeit, Anfrage)</td><td>Sicherheit und Fehlersuche</td><td>berechtigtes Interesse</td><td>max. 30 Tage</td></tr>
     </table></div>
@@ -47,15 +53,16 @@
     <h2>4. Empfänger und Auftragsverarbeiter</h2>
     <ul>
       <li><b>Google Cloud</b> (Google Ireland Ltd.) – Hosting von Server und Daten in der Region {{HOSTING_REGION}}.</li>
-      <li><b>Google Gemini API</b> – automatische Prüfung des Essensfotos.</li>
+      <li><b>Google Gemini API</b> – automatische Prüfung des Essensfotos; bei Lokalen auch das Auslesen hochgeladener Speisekarten und das Verstehen von Textbefehlen.</li>
+      <li><b>Google Firebase Authentication</b> – nur wenn du freiwillig ein Konto nutzt bzw. für die anonyme Anmeldung im Hintergrund. Firebase verarbeitet dabei Nutzerkennung, IP-Adresse und ggf. E-Mail-Adresse.</li>
       <li><b>OpenStreetMap / Overpass API</b> (FOSSGIS e.V., Deutschland) – Abfrage von Lokalen in der Nähe. Es wird nur der gerundete Standort von unserem Server übermittelt, nicht deine IP-Adresse.</li>
       <li><b>CARTO</b> – Kartenkacheln. Beim Anzeigen der Karte lädt dein Gerät die Kacheln direkt, dabei wird deine IP-Adresse übermittelt.</li>
-      <li><b>E-Mail-Anbieter</b> {{MAIL_PROVIDER}} – Versand von Berichten an Partnerlokale.</li>
+      <li><b>E-Mail-Anbieter</b> {{MAIL_PROVIDER}} – Versand von Berichten an Partnerlokale und Weiterleitung von Nachrichten der Lokale an uns.</li>
     </ul>
     <p>Bei Übermittlungen in die USA stützen wir uns auf das EU-US Data Privacy Framework bzw. EU-Standardvertragsklauseln. Schriftarten und Kartenbibliothek werden von unserem eigenen Server geladen.</p>
 
     <h2>5. Speicherung auf deinem Gerät</h2>
-    <p>Wir setzen keine Cookies. Im lokalen Speicher deines Browsers liegen nur: die zufällige Geräte-ID, die gewählte Sprache und – bei Lokalen – der Zugangscode. Die installierte App (PWA) speichert Programmdateien für schnelleres Laden.</p>
+    <p>Wir setzen keine Cookies. Im lokalen Speicher deines Browsers liegen nur: die zufällige Geräte-ID, die gewählte Sprache, deine offene Tischbestellung (damit du den Status wieder siehst), ob du den Hinweis „Punkte sichern“ geschlossen hast, während einer Anmeldung per E-Mail-Link kurz deine E-Mail-Adresse und – bei Lokalen – der Zugangscode. Nutzt du ein Konto, speichert Firebase den Anmeldestatus im Browser (IndexedDB). Die installierte App (PWA) speichert Programmdateien für schnelleres Laden.</p>
 
     <h2>6. Deine Rechte</h2>
     <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch. Schreib an {{LEGAL_EMAIL}} und nenne deinen Einladungscode aus der App, damit wir die Daten zuordnen können. Beschwerden: Österreichische Datenschutzbehörde (www.dsb.gv.at) bzw. Úrad na ochranu osobných údajov SR (dataprotection.gov.sk).</p>
@@ -71,7 +78,7 @@
     <p>{{LEGAL_NAME}}, {{LEGAL_ADDRESS}}, e-mail: {{LEGAL_EMAIL}}</p>
     <h2>2. Stručne</h2>
     <ul>
-      <li>Nepotrebuješ účet. Appka vytvorí náhodné ID zariadenia; meno, e-mail ani telefón od teba nechceme.</li>
+      <li>Nepotrebuješ účet. Appka vytvorí náhodné ID zariadenia; meno, e-mail ani telefón od teba nechceme. Účet (Google, Apple alebo odkaz e-mailom) je dobrovoľný a slúži len na prenesenie bodov do nového telefónu.</li>
       <li>Polohu používame len pri otvorení mapy alebo skenovaní bločku – neukladáme ju.</li>
       <li>Fotka jedla sa iba automaticky skontroluje a neukladá sa.</li>
       <li>Žiadne reklamné ani analytické cookies, žiadne sledovanie, žiadny predaj údajov.</li>
@@ -88,12 +95,20 @@
       <tr><td>Tipy na podniky, „Chcem tu Snackpot“</td><td>Získavanie nových partnerov</td><td>oprávnený záujem</td><td>do vymazania na žiadosť</td></tr>
       <tr><td>Dochádzka zamestnancov partnerských podnikov</td><td>Evidencia pracovného času pre podnik</td><td>spracúvame v mene podniku (čl. 28 GDPR)</td><td>podľa pokynov podniku</td></tr>
       <tr><td>Kontakty partnerských podnikov</td><td>Zmluva, reporty, fakturácia</td><td>zmluva</td><td>trvanie zmluvy + 7 rokov</td></tr>
+      <tr><td>Registrácia podniku (názov, e-mail, adresa, krajina, poloha, jazyk, menu, stoly, prístupový kód ako kontrolná hodnota)</td><td>Prevádzka objednávania, kontakt, vyúčtovanie provízie</td><td>zmluva</td><td>trvanie zmluvy + 7 rokov (fakturačné údaje); menu do vymazania podnikom</td></tr>
+      <tr><td>Nahraté menu (PDF/fotka) a textové príkazy podniku</td><td>Automatické vytvorenie či úprava menu; podnik vidí náhľad a potvrdí ho</td><td>zmluva</td><td>súbor ani príkaz sa neukladajú, len potvrdený výsledok; posiela sa na spracovanie do Google (Gemini)</td></tr>
+      <tr><td>Správy podnikov pre nás (otázky, chýbajúce funkcie) s e-mailom podniku</td><td>Odpoveď a vylepšovanie appky</td><td>zmluva; oprávnený záujem</td><td>do vybavenia, najviac 2 roky</td></tr>
+      <tr><td>Dobrovoľný účet: identifikátor Firebase, spôsob prihlásenia, e-mail (pri Google, Apple, odkaze e-mailom)</td><td>Uloženie bodov a používanie na viacerých zariadeniach; zlúčenie zostatku a bodov dvoch zariadení pri prihlásení do toho istého účtu</td><td>zmluva</td><td>do vymazania na žiadosť</td></tr>
+      <tr><td>Herné údaje: XP, dni otvorenej truhlice, splnené úlohy, nastavenie rebríčka</td><td>Ligy, týždenné úlohy, truhlica (len body, nie peniaze)</td><td>zmluva</td><td>história XP 8 týždňov, dni truhlice 14 dní, celkové body do vymazania na žiadosť</td></tr>
+      <tr><td>Rebríček týždňa: prezývka vypočítaná z ID zariadenia (napr. „Kapitán Knedlík 42“) a týždenné XP</td><td>Zobrazenie rebríčka ostatným</td><td>oprávnený záujem; z rebríčka sa môžeš kedykoľvek skryť (námietka)</td><td>počíta sa z XP aktuálneho týždňa, osobitne sa neukladá</td></tr>
       <tr><td>E-mail na zozname čakateľov</td><td>Informácia o spustení</td><td>súhlas (kedykoľvek odvolateľný)</td><td>do odvolania</td></tr>
       <tr><td>Serverové záznamy (IP, čas, požiadavka)</td><td>Bezpečnosť, riešenie chýb</td><td>oprávnený záujem</td><td>max. 30 dní</td></tr>
     </table></div>
     <h2>4. Príjemcovia</h2>
-    <p>Google Cloud (hosting v regióne {{HOSTING_REGION}}), Google Gemini API (kontrola fotky), OpenStreetMap/Overpass (FOSSGIS e.V. – len zaokrúhlená poloha z nášho servera), CARTO (mapové podklady – tvoje zariadenie ich sťahuje priamo, prenáša sa IP adresa), e-mailový poskytovateľ {{MAIL_PROVIDER}}. Prenos do USA na základe EU-US Data Privacy Framework alebo štandardných zmluvných doložiek. Písmo a mapová knižnica sa načítavajú z nášho servera.</p>
-    <h2>5. Tvoje práva</h2>
+    <p>Google Cloud (hosting v regióne {{HOSTING_REGION}}), Google Gemini API (kontrola fotky; pre podniky aj čítanie nahratého menu a pochopenie textových príkazov), Google Firebase Authentication (anonymné prihlásenie na pozadí a dobrovoľný účet – identifikátor, IP adresa, prípadne e-mail), OpenStreetMap/Overpass (FOSSGIS e.V. – len zaokrúhlená poloha z nášho servera), CARTO (mapové podklady – tvoje zariadenie ich sťahuje priamo, prenáša sa IP adresa), e-mailový poskytovateľ {{MAIL_PROVIDER}} (reporty podnikom a preposielanie správ podnikov nám). Prenos do USA na základe EU-US Data Privacy Framework alebo štandardných zmluvných doložiek. Písmo a mapová knižnica sa načítavajú z nášho servera.</p>
+    <h2>5. Ukladanie v zariadení</h2>
+    <p>Nepoužívame cookies. V lokálnom úložisku prehliadača je len náhodné ID zariadenia, zvolený jazyk, tvoja otvorená objednávka zo stola (aby si videl jej stav), či si zavrel ponuku „Ulož si body“, počas prihlásenia odkazom krátko tvoj e-mail a pri podnikoch prístupový kód. Ak používaš účet, Firebase si v prehliadači (IndexedDB) pamätá stav prihlásenia.</p>
+    <h2>6. Tvoje práva</h2>
     <p>Prístup, oprava, vymazanie, obmedzenie, prenosnosť, námietka. Napíš na {{LEGAL_EMAIL}} a uveď kód na pozvanie z appky. Sťažnosť môžeš podať na Úrad na ochranu osobných údajov SR alebo rakúsku Datenschutzbehörde. Pri zamietnutí bločku môžeš požiadať o posúdenie človekom.</p>
   </section>
 
@@ -101,7 +116,9 @@
     <h1>Privacy policy</h1>
     <p>Controller: {{LEGAL_NAME}}, {{LEGAL_ADDRESS}}, {{LEGAL_EMAIL}}.</p>
     <ul>
-      <li>No account needed – the app creates a random device ID. We do not ask for your name, email or phone number.</li>
+      <li>No account needed – the app creates a random device ID. We do not ask for your name, email or phone number. An account (Google, Apple or email link via Google Firebase) is optional and only keeps your points when you change phones; signing in on two devices merges their balance and points.</li>
+      <li>Game data (XP, chest days, weekly quests) gives points only, never money. XP history is kept 8 weeks, chest days 14 days. The weekly leaderboard shows a nickname derived from your device ID and your weekly XP; you can hide yourself at any time.</li>
+      <li>Venues: registration data (venue name, email, address, location, menu, tables) is kept for the contract term + 7 years. Uploaded menu files and text commands are processed by Google Gemini and not stored – only the result the venue confirms. Messages from venues to us are stored and forwarded by email, kept at most 2 years.</li>
       <li>Location is used only for the map (rounded to ~100 m) and to verify you are at the venue when scanning; it is not stored.</li>
       <li>The meal photo is checked automatically via Google Gemini and not stored.</li>
       <li>Receipt data (register, number, date, amount) is kept for 7 years for tax purposes; table orders for 90 days.</li>
