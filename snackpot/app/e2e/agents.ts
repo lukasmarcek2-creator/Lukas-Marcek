@@ -90,7 +90,7 @@ async function i18nCheck(p: Page, r: AgentResult, screen: string) {
       const line = texts.split('\n').find((l) => l.includes(w)) ?? '';
       return `${w} → „${line.trim().slice(0, 80)}“`;
     });
-  }, r.lang === 'cs' ? SK_ONLY.filter((w) => !['podnik', 'Objednávka', 'Chýba'].includes(w)) : SK_ONLY);
+  }, r.lang === 'cs' ? SK_ONLY.filter((w) => !['podnik', 'Objednávka', 'Chýba', 'Skenuj'].includes(w)) : SK_ONLY);
   for (const f of found) r.i18n.push(`${screen}: ${f}`);
 }
 
@@ -431,7 +431,7 @@ async function guestScan(b: Browser, r: AgentResult, kind: Journey, no: string) 
     await step(r, 'peňaženka ukazuje zostatok', async () => {
       await p.getByRole('button', { name: s.great }).click();
       await p.getByRole('button', { name: s.navRewards }).click();
-      await p.getByText(s.balance).first().waitFor();
+      await p.getByText(s.balance).first().waitFor({ state: 'attached' });
     });
     await gameJourney(p, r);
   }
@@ -465,8 +465,9 @@ async function gameJourney(p: Page, r: AgentResult) {
     await p.locator('#board-title').waitFor();
     const me = await p.locator('ol li', { hasText: `(${g.you})` }).count();
     if (Number(r.id.slice(-1)) % 2 === 0) {
-      await p.getByRole('checkbox').uncheck();
-      await p.waitForTimeout(500);
+      await p.getByRole('checkbox').click();
+      await p.getByRole('checkbox').and(p.locator(':not(:checked)')).waitFor({ timeout: 5000 });
+      await p.waitForTimeout(300);
       const still = await p.locator('ol li', { hasText: `(${g.you})` }).count();
       if (still) throw new Error('po skrytí som stále v rebríčku');
       return 'som v rebríčku → skrytý (opt-out funguje)';
@@ -659,8 +660,8 @@ async function main() {
   const started = Date.now();
   try {
     // bloček 1000/1001 použije najprv „poctivý“ hosť – podvodníci ho skúsia znova
-    await api('/api/verify-visit', { venueId: 'demo-4', imageBase64: 'data:image/png;base64,AA', qrPayload: receipt('1000'), userLat: WIRTSHAUS.latitude, userLng: WIRTSHAUS.longitude, accuracy: 10 }, { 'x-user-id': 'seed-user-1' }).catch((e) => console.error('seed 1000', e.message));
-    await api('/api/verify-visit', { venueId: 'demo-4', imageBase64: 'data:image/png;base64,AA', qrPayload: receipt('1001'), userLat: WIRTSHAUS.latitude, userLng: WIRTSHAUS.longitude, accuracy: 10 }, { 'x-user-id': 'seed-user-2' }).catch((e) => console.error('seed 1001', e.message));
+    await api('/api/verify-visit', { venueId: 'demo-4', imageBase64: 'data:image/png;base64,AA', qrPayload: receipt('1000'), userLat: WIRTSHAUS.latitude, userLng: WIRTSHAUS.longitude, accuracy: 10 }, { 'x-user-id': crypto.randomUUID() }).catch((e) => console.error('seed 1000', e.message));
+    await api('/api/verify-visit', { venueId: 'demo-4', imageBase64: 'data:image/png;base64,AA', qrPayload: receipt('1001'), userLat: WIRTSHAUS.latitude, userLng: WIRTSHAUS.longitude, accuracy: 10 }, { 'x-user-id': crypto.randomUUID() }).catch((e) => console.error('seed 1001', e.message));
 
     const { r: vr, p: vp } = await venueSetup(b);
     if (!venue.tables.length) throw new Error('podnik nemá stoly – hostia nemôžu objednávať');

@@ -19,10 +19,10 @@ export const DEVICE_ID = getDeviceId();
 /** Skutočná poloha telefónu (nie súradnice podniku). */
 export function getPosition(): Promise<{ userLat: number; userLng: number; accuracy: number }> {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) return reject(new Error('Zariadenie nepodporuje GPS.'));
+    if (!navigator.geolocation) return reject(new Error(translateError('gps_missing', undefined, 'Zariadenie nepodporuje GPS.')));
     navigator.geolocation.getCurrentPosition(
       (p) => resolve({ userLat: p.coords.latitude, userLng: p.coords.longitude, accuracy: p.coords.accuracy }),
-      () => reject(new Error('Povoľte prístup k polohe, inak návštevu nevieme overiť.')),
+      () => reject(new Error(translateError('gps_missing', undefined, 'Povoľte prístup k polohe, inak návštevu nevieme overiť.'))),
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   });

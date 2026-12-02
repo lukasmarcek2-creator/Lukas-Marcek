@@ -45,11 +45,20 @@ export function GameCard({ lang, onStatus }: { lang: Language; onStatus: (s: { t
     setGame(d.game); haptic(20); onStatus({ type: 'ok', text: `+${d.xp} XP` });
   });
   const openBoard = () => run(async () => setBoard(await api('/api/game/leaderboard')));
-  const toggleRank = () => run(async () => {
-    const d = await api('/api/game/rank-visibility', { hide: !game.hideRank });
-    setGame({ ...game, hideRank: d.hideRank });
-    setBoard(await api('/api/game/leaderboard'));
-  });
+  const toggleRank = () => {
+    const hide = !game.hideRank;
+    setGame({ ...game, hideRank: hide }); // hneď ukázať zmenu, server potvrdí
+    run(async () => {
+      try {
+        const d = await api('/api/game/rank-visibility', { hide });
+        setGame((g) => (g ? { ...g, hideRank: d.hideRank } : g));
+        setBoard(await api('/api/game/leaderboard'));
+      } catch (e) {
+        setGame((g) => (g ? { ...g, hideRank: !hide } : g));
+        throw e;
+      }
+    });
+  };
 
   const { league } = game;
   const from = { bronze: 0, silver: 200, gold: 500, diamond: 1000 }[league.id];
