@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import { DEMO, installDemoApi } from './demo';
+import { warmUpAuth } from './auth';
 import { preloadMenu } from './preload';
 import { TableApp } from './TableApp'; // malé – priamo v hlavnom balíku, bez ďalšieho čakania
 
@@ -30,3 +31,6 @@ if (!DEMO && !isNative && 'serviceWorker' in navigator && (location.protocol ===
     navigator.serviceWorker.register('./sw.js').catch(() => { /* appka funguje aj bez neho */ });
   });
 }
+
+// Anonymné prihlásenie (ak je zapnuté) až po vykreslení – menu a objednávku nezdrží
+setTimeout(warmUpAuth, 300);

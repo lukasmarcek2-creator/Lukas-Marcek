@@ -82,10 +82,25 @@ fi
 echo "Admin heslo zobrazíš: gcloud secrets versions access latest --secret=snackpot-admin-token"
 
 step "4/7 Zostavenie a nasadenie BEZ návštevníkov (tag beta)"
+# Prihlásenie hostí (Firebase Auth) – webová konfigurácia nie je tajná, zapíše sa len pre tento build
+# Potrebné: FIREBASE_API_KEY, FIREBASE_PROJECT_ID (+ voliteľne FIREBASE_AUTH_DOMAIN, FIREBASE_APP_ID, FIREBASE_APPLE=1)
+rm -f app/.env.production.local
+if [[ -n "${FIREBASE_PROJECT_ID:-}" && -n "${FIREBASE_API_KEY:-}" ]]; then
+  {
+    echo "VITE_FIREBASE_API_KEY=$FIREBASE_API_KEY"
+    echo "VITE_FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID"
+    echo "VITE_FIREBASE_AUTH_DOMAIN=${FIREBASE_AUTH_DOMAIN:-$FIREBASE_PROJECT_ID.firebaseapp.com}"
+    echo "VITE_FIREBASE_APP_ID=${FIREBASE_APP_ID:-}"
+    echo "VITE_FIREBASE_APPLE=${FIREBASE_APPLE:-0}"
+  } > app/.env.production.local
+  echo "Prihlásenie cez Firebase: zapnuté (projekt $FIREBASE_PROJECT_ID)"
+else
+  echo "Prihlásenie cez Firebase: vypnuté (appka funguje s ID zariadenia)"
+fi
 # Údaje do Impressum/Datenschutz (LEGAL_*) – zadávajú sa pri spustení skriptu, v repozitári nie sú
 # Všetky premenné v jednom príznaku; oddeľovač "|" (adresy a e-maily obsahujú čiarky a @)
 ENV_VARS="^|^APP_VERSION=$VERSION|NODE_ENV=production|DATA_FILE=/data/db.json|MAIL_FROM=Snackpot <partner@snackpot.eu>|AUTO_SEND_TRIAL_REPORTS=${AUTO_SEND_TRIAL_REPORTS:-false}"
-for k in LEGAL_NAME LEGAL_FORM LEGAL_ADDRESS LEGAL_EMAIL LEGAL_PHONE LEGAL_UID LEGAL_REGISTER LEGAL_AUTHORITY LEGAL_CHAMBER HOSTING_REGION MAIL_PROVIDER FEEDBACK_EMAIL; do
+for k in LEGAL_NAME LEGAL_FORM LEGAL_ADDRESS LEGAL_EMAIL LEGAL_PHONE LEGAL_UID LEGAL_REGISTER LEGAL_AUTHORITY LEGAL_CHAMBER HOSTING_REGION MAIL_PROVIDER FEEDBACK_EMAIL FIREBASE_PROJECT_ID REQUIRE_AUTH; do
   if [[ -n "${!k:-}" ]]; then ENV_VARS="$ENV_VARS|$k=${!k}"; fi
 done
 VOLUME_ARGS=()

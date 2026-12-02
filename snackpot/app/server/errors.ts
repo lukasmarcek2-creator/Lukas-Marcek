@@ -56,6 +56,7 @@ const RULES: Rule[] = [
   [/^V súbore sme nenašli položky/, 'import_empty'],
   [/^Súbor sa nepodarilo prečítať/, 'import_failed'],
   [/^Chýba text/, 'text_missing'],
+  [/^Prihlásenie vypršalo/, 'auth_expired'],
   [/^Menu sa medzitým zmenilo/, 'menu_changed']
 ];
 

@@ -38,7 +38,11 @@ Jeden kontajner (`Dockerfile`) so všetkým:
    PROJECT=<id> REGION=<región> SERVICE=<služba> ./deploy/cloudrun.sh
    ```
    Voliteľne pridaj na začiatok príkazu:
-   - `GEMINI_API_KEY=…` – AI kontrola fotky jedla
+   - `GEMINI_API_KEY=…` – AI kontrola fotky jedla, načítanie menu z PDF/fotky a príkazy pre menu v portáli podniku
+   - `FEEDBACK_EMAIL=…` – kam prídu otázky a nápady od podnikov (inak na `LEGAL_EMAIL`; potrebné aj `SMTP_URL`). Prehľad všetkých: `GET /api/admin/feedback`
+   - **Prihlásenie hostí („Ulož si body“)** – vo Firebase konzole vytvor projekt, zapni Authentication → Anonymous, Google a Email link; do Authorized domains pridaj `www.snackpot.eu`. Potom pridaj k príkazu:
+     `FIREBASE_PROJECT_ID=… FIREBASE_API_KEY=… FIREBASE_APP_ID=…` (Apple až s Apple Developer účtom: `FIREBASE_APPLE=1`).
+     Bez týchto údajov appka funguje ako doteraz a karta „Ulož si body“ sa nezobrazí. `REQUIRE_AUTH=true` zapni až neskôr, keď všetci hostia majú novú verziu.
    - `SMTP_URL=smtps://partner%40snackpot.eu:HESLO@smtp.websupport.sk:465` – e-maily podnikom
    - `AUTO_SEND_TRIAL_REPORTS=true` – reporty odídu samy
    - **Údaje do Impressum** (zobrazia sa na snackpot.eu/impressum; v repozitári nie sú). Pridaj ich k príkazu, napr.:

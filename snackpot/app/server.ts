@@ -8,6 +8,7 @@ import { verifyReceipt } from './server/receipts';
 import { Store, type Visit } from './server/store';
 import { fetchNearby } from './server/nearby';
 import { errorCode } from './server/errors';
+import { firebaseVerifier, type Verifier } from './server/auth';
 import { commandPrompt, parseCommandReply, planActions } from './server/commands';
 import { MENU_IMPORT_MAX_BYTES, MENU_IMPORT_PROMPT, MENU_IMPORT_TYPES, parseMenuDraft, rateLimiter, validateRegistration } from './server/venues';
 import { MAX_OPEN_ORDERS_PER_USER, buildLines, canTransition, safeEqual, validateMenuItem, type OrderStatus } from './server/orders';
@@ -37,6 +38,31 @@ app.use((_req, res, next) => {
 });
 
 const store = new Store(process.env.DATA_FILE || path.join(ROOT, 'data', 'db.json'));
+
+// --- Prihlásenie (Firebase Auth) ------------------------------------------------------
+let verifier: Verifier | null = process.env.FIREBASE_PROJECT_ID ? firebaseVerifier(process.env.FIREBASE_PROJECT_ID) : null;
+/** Pre testy: vlastné overovanie tokenov */
+export function setAuthVerifier(v: Verifier | null) { verifier = v; }
+
+app.use(async (req, res, next) => {
+  const token = req.header('x-firebase-token');
+  if (!token || !verifier || !req.path.startsWith('/api/')) return next();
+  const user = await verifier(token);
+  if (!user) return res.status(401).json({ success: false, error: 'Prihlásenie vypršalo. Obnovte stránku.' });
+  const device = deviceId(req);
+  let internal = store.accountUser(user.uid);
+  if (!internal) {
+    // prvé prihlásenie: účet prevezme údaje tohto zariadenia (ak ešte nepatria inému účtu)
+    internal = device && store.canMergeDevice(device) ? device : crypto.randomUUID();
+    store.linkAccount(user.uid, internal);
+  } else if (!user.anonymous && device && device !== internal && store.canMergeDevice(device) && store.hasUser(device)) {
+    // trvalý účet na novom telefóne: body z tohto telefónu sa pripíšu k účtu
+    store.mergeUser(device, internal);
+  }
+  if (!user.anonymous) store.markPermanent(user.uid);
+  (req as express.Request & { uid?: string }).uid = internal;
+  next();
+});
 const ai = process.env.GEMINI_API_KEY ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }) : null;
 
 const VISIT_RADIUS_M = 150;
@@ -48,10 +74,20 @@ const MAX_VISITS_PER_DAY = 3;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-/** Anonymné ID zariadenia (pred spustením nahradiť Firebase Auth). */
-function userId(req: express.Request): string | null {
+function deviceId(req: express.Request): string | null {
   const id = String(req.header('x-user-id') || '');
   return UUID.test(id) ? id.toLowerCase() : null;
+}
+
+/**
+ * Kto volá: s Firebase prihlásením interné ID účtu, inak ID zariadenia.
+ * REQUIRE_AUTH=true (až keď všetky appky posielajú token) vypne prístup len s ID zariadenia.
+ */
+function userId(req: express.Request): string | null {
+  const uid = (req as express.Request & { uid?: string }).uid;
+  if (uid) return uid;
+  if (verifier && process.env.REQUIRE_AUTH === 'true') return null;
+  return deviceId(req);
 }
 
 function venueById(id: unknown) {

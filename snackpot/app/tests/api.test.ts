@@ -182,3 +182,39 @@ test('príkazy a otázky podniku: príkaz bez AI je vypnutý, otázka sa uloží
   await fetch(`${base}/api/venue/${id}/menu/${toast.id}`, { method: 'DELETE', headers: auth });
   assert.equal((await post(`/api/venue/${id}/command/apply`, { actions: [{ type: 'update', id: toast.id, price: 6 }] }, auth)).status, 409);
 });
+
+test('prihlásenie: anonymný účet prevezme zariadenie, Google účet na novom telefóne zlúči body', async () => {
+  const { setAuthVerifier, store } = await import('../server');
+  // falošné tokeny len pre test: "anon:<uid>" alebo "perm:<uid>"
+  setAuthVerifier(async (t) => {
+    const [kind, uid] = t.split(':');
+    return kind === 'anon' || kind === 'perm' ? { uid, anonymous: kind === 'anon' } : null;
+  });
+  try {
+    const PHONE_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const PHONE_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const asUser = (device: string, token?: string) => ({ 'x-user-id': device, ...(token ? { 'x-firebase-token': token } : {}) });
+    // telefón A: body bez účtu
+    store.user(PHONE_A).wallet = 3;
+    // neplatný token = 401
+    assert.equal((await fetch(`${base}/api/me`, { headers: asUser(PHONE_A, 'zly') })).status, 401);
+    // anonymné prihlásenie na A prevezme údaje zariadenia
+    let me = await (await fetch(`${base}/api/me`, { headers: asUser(PHONE_A, 'anon:ua') })).json();
+    assert.equal(me.wallet, 3);
+    // ten istý účet sa stane trvalým (Google) – rovnaké uid
+    me = await (await fetch(`${base}/api/me`, { headers: asUser(PHONE_A, 'perm:ua') })).json();
+    assert.equal(me.wallet, 3);
+    // telefón B: vlastné body aj anonymný účet, potom prihlásenie tým istým Google účtom
+    store.user(PHONE_B).wallet = 2;
+    await fetch(`${base}/api/me`, { headers: asUser(PHONE_B, 'anon:ub') });
+    me = await (await fetch(`${base}/api/me`, { headers: asUser(PHONE_B, 'perm:ua') })).json();
+    assert.equal(me.wallet, 5);
+    // cudzí trvalý účet si zariadenie A už nezoberie
+    me = await (await fetch(`${base}/api/me`, { headers: asUser(PHONE_A, 'perm:zlodej') })).json();
+    assert.equal(me.wallet, 0);
+    // bez tokenu funguje appka ako doteraz (kým nie je REQUIRE_AUTH)
+    assert.equal((await fetch(`${base}/api/me`, { headers: asUser(PHONE_B) })).status, 200);
+  } finally {
+    setAuthVerifier(null);
+  }
+});

@@ -1,3 +1,4 @@
+import { AUTH_ENABLED, idToken } from './auth';
 import { translateError } from './errors';
 import type { HappyHour, Venue } from './data';
 
@@ -33,10 +34,12 @@ export const API_BASE = import.meta.env.VITE_API_BASE || '';
 
 export async function api(path: string, body?: unknown, headers: Record<string, string> = {}, method?: string) {
   let res: Response;
+  // prihlásený hosť (Firebase) – ak nie je zapnuté alebo trvá dlho, ide sa len s ID zariadenia
+  const token = AUTH_ENABLED && !path.startsWith('/api/venue/') ? await idToken() : null;
   try {
     res = await fetch(API_BASE + path, {
       method: method ?? (body ? 'POST' : 'GET'),
-      headers: { 'Content-Type': 'application/json', 'x-user-id': DEVICE_ID, ...headers },
+      headers: { 'Content-Type': 'application/json', 'x-user-id': DEVICE_ID, ...(token ? { 'x-firebase-token': token } : {}), ...headers },
       body: body ? JSON.stringify(body) : undefined
     });
   } catch {

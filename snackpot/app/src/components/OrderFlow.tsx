@@ -3,6 +3,7 @@ import { ArrowLeft, Check, ChefHat, ChevronRight, Minus, Plus, ScanLine, Shoppin
 import { API_BASE, api } from '../api';
 import { allergenList, allergenName } from '../allergens';
 import { BetaBadge } from './BetaBadge';
+import { SaveAccount } from './SaveAccount';
 import type { Language } from '../data';
 import { OG } from '../orderStrings';
 import { haptic, money } from '../ui';
@@ -171,6 +172,7 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
               <li className="flex justify-between p-3 font-black"><span>{t.total}</span><span className="tabular-nums">{money(order.total, lang)}</span></li>
             </ul>
             <p className="mt-3 text-sm text-muted">{cashback ? t.payInfo : t.payPlain}</p>
+            <div className="mt-4"><SaveAccount lang={lang} dismissible /></div>
             {error && <p className="mt-3 rounded-2xl bg-coral/15 text-coral p-3 font-semibold">{error}</p>}
           </div>
           <div className="grid gap-3 pt-4">

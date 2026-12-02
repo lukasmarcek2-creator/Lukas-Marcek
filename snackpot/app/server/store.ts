@@ -107,11 +107,17 @@ interface Db {
   orders: Order[];
   venues: RegisteredVenue[];
   feedback: Feedback[];
+  /** Firebase UID → interné ID používateľa (pôvodné ID zariadenia) */
+  accounts: Record<string, string>;
+  /** ID zariadení zlúčených do iného účtu → cieľové interné ID */
+  mergedDevices: Record<string, string>;
+  /** Firebase UID trvalých účtov (Google/Apple/e-mail) */
+  permanentAccounts: Record<string, true>;
 }
 
 const empty = (): Db => ({
   users: {}, receiptHashes: {}, visits: [], bonuses: [], stempelLogs: [], staff: [],
-  venueTips: [], managers: [], happyHourOverrides: {}, venueAccounts: {}, outbox: [], menus: {}, tables: {}, orders: [], venues: [], feedback: []
+  venueTips: [], managers: [], happyHourOverrides: {}, venueAccounts: {}, outbox: [], menus: {}, tables: {}, orders: [], venues: [], feedback: [], accounts: {}, mergedDevices: {}, permanentAccounts: {}
 });
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -146,6 +152,61 @@ export class Store {
     u.venuesVisited ??= [];
     u.discoveryRewarded ??= [];
     return u;
+  }
+
+  // --- účty (Firebase Auth) ----------------------------------------------------------
+
+  accountUser(firebaseUid: string): string | undefined {
+    return this.db.accounts[firebaseUid];
+  }
+
+  /** Je toto interné ID už priradené nejakému účtu (alebo zlúčené)? */
+  isLinked(internalId: string) {
+    return Boolean(this.db.mergedDevices[internalId]) || Object.values(this.db.accounts).includes(internalId);
+  }
+
+  /** Údaje zariadenia sa dajú zlúčiť do trvalého účtu, ak nepatria inému trvalému účtu. */
+  canMergeDevice(internalId: string) {
+    if (this.db.mergedDevices[internalId]) return false;
+    return !Object.entries(this.db.accounts).some(([uid, id]) => id === internalId && this.db.permanentAccounts[uid]);
+  }
+
+  markPermanent(firebaseUid: string) {
+    if (!this.db.permanentAccounts[firebaseUid]) { this.db.permanentAccounts[firebaseUid] = true; this.save(); }
+  }
+
+  hasUser(id: string) {
+    return Boolean(this.db.users[id]) || this.db.orders.some((o) => o.userId === id);
+  }
+
+  linkAccount(firebaseUid: string, internalId: string) {
+    this.db.accounts[firebaseUid] = internalId;
+    this.save();
+  }
+
+  /** Zlúči údaje zariadenia do účtu (napr. prihlásenie na novom telefóne). Peňaženka sa sčíta. */
+  mergeUser(from: string, to: string) {
+    if (from === to) return;
+    const a = this.db.users[from];
+    if (a) {
+      const b = this.user(to);
+      b.wallet = round2(b.wallet + a.wallet);
+      b.pending = round2(b.pending + a.pending);
+      b.xp += a.xp;
+      b.streakWeeks = Math.max(b.streakWeeks, a.streakWeeks);
+      b.venuesVisited = [...new Set([...b.venuesVisited, ...a.venuesVisited])];
+      b.discoveryRewarded = [...new Set([...b.discoveryRewarded, ...a.discoveryRewarded])];
+      if (!b.referredBy && a.referredBy && a.referredBy !== to) { b.referredBy = a.referredBy; b.referralRewarded = a.referralRewarded; }
+      delete this.db.users[from];
+      for (const u of Object.values(this.db.users)) if (u.referredBy === from) u.referredBy = to;
+    }
+    for (const list of [this.db.visits, this.db.bonuses, this.db.venueTips, this.db.orders] as { userId: string }[][]) {
+      for (const x of list) if (x.userId === from) x.userId = to;
+    }
+    this.db.mergedDevices[from] = to;
+    // anonymné účty tohto zariadenia odteraz ukazujú na zlúčený účet
+    for (const [uid, id] of Object.entries(this.db.accounts)) if (id === from) this.db.accounts[uid] = to;
+    this.save();
   }
 
   isReceiptUsed(hash: string) {
