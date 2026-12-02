@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, ChefHat, Minus, Plus, ScanLine, ShoppingBag, X } from 'lucide-react';
+import { ArrowLeft, Check, ChefHat, ChevronRight, Minus, Plus, ScanLine, ShoppingBag, X } from 'lucide-react';
 import { api } from '../api';
 import type { Language } from '../data';
 import { OG } from '../orderStrings';
 import { haptic, money } from '../ui';
+import { LangPicker } from './LangPicker';
+import { takePreloadedMenu } from '../preload';
 
 interface MenuItem { id: string; category: string; name: string; description?: string; price: number; emoji?: string }
 interface Order {
@@ -19,8 +21,10 @@ const ORDER_KEY = 'snackpot-active-order';
  * Objednávanie zo stola. Bez `table` sa menu len prezerá (napr. z detailu podniku);
  * s platným QR kódom stola sa dá objednať. Platba prebieha ako vždy pri stole.
  */
-export function OrderFlow({ lang, venueId, table, code, onClose, onScan }: {
+export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan, closeLabel }: {
   lang: Language;
+  onLang: (l: Language) => void;
+  closeLabel?: string;
   venueId: string;
   table: string | null;
   code: string | null;
@@ -37,11 +41,12 @@ export function OrderFlow({ lang, venueId, table, code, onClose, onScan }: {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tableOk, setTableOk] = useState<boolean | null>(table ? null : false);
-  const [order, setOrder] = useState<Order | null>(null);
+  const [order, setOrder] = useState<Order | null>(null); // posledná objednávka pri tomto podniku
+  const [showStatus, setShowStatus] = useState(false);
   const sections = useRef<Record<string, HTMLElement | null>>({});
 
   useEffect(() => {
-    api(`/api/venues/${encodeURIComponent(venueId)}/menu`)
+    (takePreloadedMenu(venueId) ?? api(`/api/venues/${encodeURIComponent(venueId)}/menu`))
       .then((d) => { setVenueName(d.venue.name); setItems(d.items); setCat(d.items[0]?.category ?? ''); })
       .catch((e) => { setItems([]); setError((e as Error).message); });
     if (table && code) {
@@ -52,7 +57,8 @@ export function OrderFlow({ lang, venueId, table, code, onClose, onScan }: {
     // rozpracovaná objednávka (napr. po obnovení stránky)
     try {
       const saved = JSON.parse(localStorage.getItem(ORDER_KEY) || 'null');
-      if (saved?.venueId === venueId) refreshOrder(saved.id);
+      // len ako pruh nad menu – hosť vždy začína v menu
+      if (saved?.venueId === venueId && Date.now() - (saved.at ?? 0) < 4 * 36e5) refreshOrder(saved.id);
     } catch { /* nič */ }
   }, [venueId, table, code]);
 
@@ -101,7 +107,8 @@ export function OrderFlow({ lang, venueId, table, code, onClose, onScan }: {
       setNote('');
       setCartOpen(false);
       haptic([20, 40, 20]);
-      try { localStorage.setItem(ORDER_KEY, JSON.stringify({ id: d.order.id, venueId })); } catch { /* nič */ }
+      setShowStatus(true);
+      try { localStorage.setItem(ORDER_KEY, JSON.stringify({ id: d.order.id, venueId, at: Date.now() })); } catch { /* nič */ }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -125,13 +132,13 @@ export function OrderFlow({ lang, venueId, table, code, onClose, onScan }: {
   };
 
   // --- obrazovka so stavom objednávky ---
-  if (order) {
+  if (order && showStatus) {
     const step = STEPS.indexOf(order.status);
     const doneStep = (i: number) => i < step || order.status === 'served';
     return (
       <div className="fixed inset-0 z-50 bg-ink flex justify-center">
         <div className="w-full max-w-md flex flex-col p-5 safe-bottom">
-          <div className="flex justify-end"><button onClick={onClose} aria-label={t.close} className="press w-10 h-10 rounded-full bg-card grid place-items-center"><X className="w-5 h-5" /></button></div>
+          <div className="flex justify-end"><button onClick={() => setShowStatus(false)} aria-label={t.close} className="press w-10 h-10 rounded-full bg-card grid place-items-center"><X className="w-5 h-5" /></button></div>
           <div className="flex-1 overflow-y-auto">
             <div className="anim-pop mx-auto mt-4 w-20 h-20 rounded-full brand-grad grid place-items-center text-ink">
               {order.status === 'served' ? <Check className="w-10 h-10" /> : <ChefHat className="w-10 h-10" />}
@@ -166,8 +173,8 @@ export function OrderFlow({ lang, venueId, table, code, onClose, onScan }: {
               <ScanLine className="w-6 h-6" /> {t.scanAfter}
             </button>
             {order.status === 'new' && <button onClick={cancelOrder} className="press h-12 rounded-2xl bg-card2 font-bold">{t.cancel}</button>}
-            {(order.status === 'served' || order.status === 'cancelled' || order.status === 'accepted' || order.status === 'preparing') && canOrder && (
-              <button onClick={() => { setOrder(null); try { localStorage.removeItem(ORDER_KEY); } catch { /* nič */ } }} className="press h-12 rounded-2xl bg-card2 font-bold">{t.orderMore}</button>
+            {order.status !== 'new' && canOrder && (
+              <button onClick={() => setShowStatus(false)} className="press h-12 rounded-2xl bg-card2 font-bold">{t.orderMore}</button>
             )}
           </div>
         </div>
@@ -180,12 +187,19 @@ export function OrderFlow({ lang, venueId, table, code, onClose, onScan }: {
     <div className="fixed inset-0 z-50 bg-ink flex justify-center">
       <div className="w-full max-w-md flex flex-col">
         <header className="p-4 pb-2 flex items-center gap-3">
-          <button onClick={onClose} aria-label={t.close} className="press w-10 h-10 rounded-full bg-card grid place-items-center"><ArrowLeft className="w-5 h-5" /></button>
-          <div className="min-w-0">
-            <div className="font-black text-xl truncate">{venueName || t.menu}</div>
+          <button onClick={onClose} aria-label={closeLabel ?? t.close} className="press w-11 h-11 shrink-0 rounded-full bg-card grid place-items-center"><ArrowLeft className="w-5 h-5" /></button>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-black text-xl leading-tight line-clamp-2">{venueName || t.menu}</h1>
             <div className="text-sm text-muted">{table && tableOk ? t.table(table) : t.menu}</div>
           </div>
+          <LangPicker lang={lang} onLang={onLang} />
         </header>
+        {order && !showStatus && (
+          <button onClick={() => setShowStatus(true)} className="press mx-4 mb-2 h-12 rounded-2xl bg-card border border-gold/60 px-4 flex items-center justify-between text-left">
+            <span className="flex items-center gap-2 min-w-0"><ChefHat className="w-5 h-5 text-gold shrink-0" /><span className="truncate font-semibold">{t.orderNo(order.number)} · {t.status[order.status]}</span></span>
+            <ChevronRight className="w-5 h-5 text-muted shrink-0" />
+          </button>
+        )}
         {!canOrder && tableOk !== null && <p className="mx-4 mb-2 rounded-2xl bg-card2 p-3 text-sm text-muted">{error ?? t.browseOnly}</p>}
         {categories.length > 1 && (
           <div className="flex gap-2 overflow-x-auto no-scrollbar px-4 py-2">

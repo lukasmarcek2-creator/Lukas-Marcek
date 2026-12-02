@@ -4,6 +4,7 @@ import type { Language } from './data';
 
 export const S = {
   sk: {
+    nearMe: 'Zobraziť podniky okolo mňa',
     filterAll: 'Všetko', filterCafe: '☕ Kaviarne', filterRestaurant: '🍽️ Reštaurácie', filterBar: '🍻 Bary a puby', filterBakery: '🥐 Pekárne a cukrárne', filterHappy: '⚡ Happy hour', searchPh: 'Hľadať podnik', noResults: 'Nič sa nenašlo. Skús iný filter.',
     navDiscover: 'Objavuj', navRewards: 'Odmeny', navScan: 'Skenuj', navVenue: 'Podnik', navProfile: 'Profil',
     hello: 'Kde dnes ješ?', balance: 'Peňaženka', pending: (n: number) => `${n}× čaká na overenie`,
@@ -22,6 +23,7 @@ export const S = {
     nearbyTitle: 'V okolí', nearbyHint: 'Zatiaľ nie partneri. Daj vedieť, kde chceš Snackpot.', wantHere: 'Chcem tu Snackpot', wanted: 'Zaznamenané – ozveme sa podniku', notPartnerYet: 'Zatiaľ nie je partner Snackpotu', nearbyNoGps: 'Povoľ polohu a uvidíš skutočné podniky okolo seba.', osm: 'Dáta o podnikoch: © OpenStreetMap'
   },
   de: {
+    nearMe: 'Lokale in meiner Nähe zeigen',
     filterAll: 'Alle', filterCafe: '☕ Cafés', filterRestaurant: '🍽️ Restaurants', filterBar: '🍻 Bars & Pubs', filterBakery: '🥐 Bäckereien & Konditoreien', filterHappy: '⚡ Happy Hour', searchPh: 'Lokal suchen', noResults: 'Nichts gefunden. Probier einen anderen Filter.',
     navDiscover: 'Entdecken', navRewards: 'Boni', navScan: 'Scannen', navVenue: 'Lokal', navProfile: 'Profil',
     hello: 'Wo isst du heute?', balance: 'Geldbörse', pending: (n: number) => `${n}× in Prüfung`,
@@ -40,6 +42,7 @@ export const S = {
     nearbyTitle: 'In der Nähe', nearbyHint: 'Noch keine Partner. Sag uns, wo du Snackpot willst.', wantHere: 'Snackpot hier wünschen', wanted: 'Notiert – wir melden uns beim Lokal', notPartnerYet: 'Noch kein Snackpot-Partner', nearbyNoGps: 'Standort erlauben, um echte Lokale in deiner Nähe zu sehen.', osm: 'Lokaldaten: © OpenStreetMap'
   },
   en: {
+    nearMe: 'Show places near me',
     filterAll: 'All', filterCafe: '☕ Cafés', filterRestaurant: '🍽️ Restaurants', filterBar: '🍻 Bars & pubs', filterBakery: '🥐 Bakeries & cake shops', filterHappy: '⚡ Happy hour', searchPh: 'Search for a place', noResults: 'Nothing found. Try another filter.',
     navDiscover: 'Discover', navRewards: 'Rewards', navScan: 'Scan', navVenue: 'Venue', navProfile: 'Profile',
     hello: 'Where are you eating today?', balance: 'Wallet', pending: (n: number) => `${n}× being verified`,
@@ -58,6 +61,7 @@ export const S = {
     nearbyTitle: 'Nearby', nearbyHint: 'Not partners yet. Tell us where you want Snackpot.', wantHere: 'I want Snackpot here', wanted: 'Noted – we will reach out to the venue', notPartnerYet: 'Not a Snackpot partner yet', nearbyNoGps: 'Allow location to see real places around you.', osm: 'Venue data: © OpenStreetMap'
   },
   cs: {
+    nearMe: 'Zobrazit podniky kolem mě',
     filterAll: 'Vše', filterCafe: '☕ Kavárny', filterRestaurant: '🍽️ Restaurace', filterBar: '🍻 Bary a hospody', filterBakery: '🥐 Pekárny a cukrárny', filterHappy: '⚡ Happy hour', searchPh: 'Hledat podnik', noResults: 'Nic jsme nenašli. Zkus jiný filtr.',
     navDiscover: 'Objevuj', navRewards: 'Odměny', navScan: 'Skenuj', navVenue: 'Podnik', navProfile: 'Profil',
     hello: 'Kde dnes jíš?', balance: 'Peněženka', pending: (n: number) => `${n}× čeká na ověření`,
@@ -76,6 +80,7 @@ export const S = {
     nearbyTitle: 'V okolí', nearbyHint: 'Zatím nejsou partneři. Dej vědět, kde chceš Snackpot.', wantHere: 'Chci tu Snackpot', wanted: 'Zaznamenáno – ozveme se podniku', notPartnerYet: 'Zatím není partnerem Snackpotu', nearbyNoGps: 'Povol polohu a uvidíš skutečné podniky kolem sebe.', osm: 'Data o podnicích: © OpenStreetMap'
   },
   hu: {
+    nearMe: 'Közeli helyek mutatása',
     filterAll: 'Összes', filterCafe: '☕ Kávézók', filterRestaurant: '🍽️ Éttermek', filterBar: '🍻 Bárok és pubok', filterBakery: '🥐 Pékségek és cukrászdák', filterHappy: '⚡ Happy hour', searchPh: 'Hely keresése', noResults: 'Nincs találat. Próbálj másik szűrőt.',
     navDiscover: 'Felfedezés', navRewards: 'Jutalmak', navScan: 'Szkennelés', navVenue: 'Hely', navProfile: 'Profil',
     hello: 'Hol eszel ma?', balance: 'Pénztárca', pending: (n: number) => `${n}× ellenőrzés alatt`,
@@ -183,3 +188,18 @@ export function venueKind(category: string): VenueKind {
 
 /** Vyhľadávanie bez ohľadu na diakritiku a veľké písmená */
 export const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/** Jazyk: uložený, inak podľa telefónu */
+export function initialLang(): Language {
+  try {
+    const saved = localStorage.getItem('snackpot-lang');
+    if (saved === 'sk' || saved === 'de' || saved === 'en' || saved === 'cs' || saved === 'hu') return saved;
+  } catch { /* bez úložiska */ }
+  const n = navigator.language || '';
+  return n.startsWith('de') ? 'de' : n.startsWith('sk') ? 'sk' : n.startsWith('cs') ? 'cs' : n.startsWith('hu') ? 'hu' : 'en';
+}
+
+export function rememberLang(l: Language) {
+  try { localStorage.setItem('snackpot-lang', l); } catch { /* bez úložiska */ }
+  document.documentElement.lang = l;
+}

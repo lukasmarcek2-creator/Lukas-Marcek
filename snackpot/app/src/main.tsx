@@ -1,18 +1,24 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import App from './App';
-import '@fontsource-variable/inter';
-import 'leaflet/dist/leaflet.css';
 import './index.css';
 import { DEMO, installDemoApi } from './demo';
+import { preloadMenu } from './preload';
+import { TableApp } from './TableApp'; // malé – priamo v hlavnom balíku, bez ďalšieho čakania
 
 if (DEMO) installDemoApi();
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+const root = ReactDOM.createRoot(document.getElementById('root')!);
+const q = new URLSearchParams(location.search);
+const venue = q.get('venue');
+const table = q.get('table');
+
+if (venue && table) {
+  // QR na stole: menu sa začne sťahovať hneď a načíta sa iba ľahká časť appky
+  preloadMenu(venue);
+  root.render(<React.StrictMode><TableApp venueId={venue} table={table} code={q.get('t')} /></React.StrictMode>);
+} else {
+  import('./App').then(({ App }) => root.render(<React.StrictMode><App /></React.StrictMode>));
+}
 
 // Inštalovateľná appka (PWA) – nie v ukážke ani v natívnej appke (Capacitor)
 const isNative = Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());

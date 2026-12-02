@@ -1,36 +1,35 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Flame, Globe, MapPin, Search, ShieldCheck, ThumbsUp, X } from 'lucide-react';
 import { VENUES, TRANSLATIONS, distanceMeters, type Language } from './data';
 import { API_BASE, api, getPosition, type LiveVenue } from './api';
-import { S, fold, haptic, money, useCountUp, venueKind, type VenueKind } from './ui';
+import { S, initialLang, rememberLang, fold, haptic, money, useCountUp, venueKind, type VenueKind } from './ui';
 import { BottomNav, type NavTab } from './components/BottomNav';
 import { StoryRail } from './components/StoryRail';
 import { VenueCard } from './components/VenueCard';
 import { VenueSheet } from './components/VenueSheet';
-import { ScanFlow } from './components/ScanFlow';
 import { Celebration, type CelebrationData } from './components/Celebration';
-import { VenueMap, type NearbyVenue } from './components/VenueMap';
-import { MeTab, shareMonthCard } from './components/MeTab';
-import { VenueTab } from './components/VenueTab';
-import { WalletCard } from './components/WalletCard';
-import { OrderFlow } from './components/OrderFlow';
-import { OrdersPanel } from './components/venue/OrdersPanel';
-import { MenuPanel } from './components/venue/MenuPanel';
+import type { NearbyVenue } from './components/VenueMap';
 import { useVenueToken } from './components/venue/useVenueToken';
 import { OG, OV } from './orderStrings';
 import { DEMO, DEMO_PIN, DEMO_VENUE_CODE } from './demo';
 
+// Ťažšie časti sa načítajú až pri použití (mapa, kamera, portál pre podniky, odmeny)
+const VenueMap = lazy(() => import('./components/VenueMap').then((m) => ({ default: m.VenueMap })));
+const ScanFlow = lazy(() => import('./components/ScanFlow').then((m) => ({ default: m.ScanFlow })));
+const MeTab = lazy(() => import('./components/MeTab').then((m) => ({ default: m.MeTab })));
+const VenueTab = lazy(() => import('./components/VenueTab').then((m) => ({ default: m.VenueTab })));
+const WalletCard = lazy(() => import('./components/WalletCard').then((m) => ({ default: m.WalletCard })));
+const OrderFlow = lazy(() => import('./components/OrderFlow').then((m) => ({ default: m.OrderFlow })));
+const OrdersPanel = lazy(() => import('./components/venue/OrdersPanel').then((m) => ({ default: m.OrdersPanel })));
+const MenuPanel = lazy(() => import('./components/venue/MenuPanel').then((m) => ({ default: m.MenuPanel })));
+const shareMonthCard = (lang: Language) => import('./components/MeTab').then((m) => m.shareMonthCard(lang));
+
+/** Kostra počas načítania časti appky */
+const Loading = () => <div className="mx-4 my-6 h-40 rounded-3xl bg-card border border-line animate-pulse" aria-busy="true" />;
+
 /** Kým sa nenačíta server, zobrazíme statické dáta bez živých informácií. */
 const STATIC_VENUES: LiveVenue[] = VENUES.map((v) => ({ ...v, happyHours: v.happyHours ?? [], happyHourNow: null, jackpot: false }));
 
-function initialLang(): Language {
-  try {
-    const saved = localStorage.getItem('snackpot-lang');
-    if (saved === 'sk' || saved === 'de' || saved === 'en' || saved === 'cs' || saved === 'hu') return saved;
-  } catch { /* bez úložiska */ }
-  const n = navigator.language || '';
-  return n.startsWith('de') ? 'de' : n.startsWith('sk') ? 'sk' : n.startsWith('cs') ? 'cs' : n.startsWith('hu') ? 'hu' : 'en';
-}
 
 /** Segmentový prepínač (Zoznam / Mapa, Prehľad / Dochádzka) */
 function Segmented<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
@@ -52,7 +51,7 @@ export function App() {
   const t = TRANSLATIONS[lang];
   const setLang = (l: Language) => {
     setLangState(l);
-    try { localStorage.setItem('snackpot-lang', l); } catch { /* bez úložiska */ }
+    rememberLang(l);
   };
 
   const [tab, setTab] = useState<NavTab>('discover');
@@ -106,6 +105,15 @@ export function App() {
   };
   const businessVenue = partners.find((v) => v.id === businessVenueId) ?? partners[0];
 
+  const locate = () =>
+    getPosition()
+      .then((p) => {
+        setMyPos({ lat: p.userLat, lng: p.userLng });
+        return api(`/api/nearby?lat=${p.userLat}&lng=${p.userLng}`);
+      })
+      .then((d) => setNearby(d.venues ?? []))
+      .catch(() => setToast({ type: 'err', text: s.nearbyNoGps }));
+
   const refresh = () => {
     api('/api/me').then((d) => setMe({ wallet: d.wallet, pendingCount: d.pendingCount, streakWeeks: d.streakWeeks })).catch(() => {});
     api('/api/venues').then((d) => setVenues(d.venues)).catch(() => {});
@@ -120,13 +128,9 @@ export function App() {
     if (fromStand && q.get('table')) setOrdering({ venueId: fromStand, table: q.get('table'), code: q.get('t') });
     else if (fromStand) setScan({ venueId: fromStand });
     else if (new URLSearchParams(location.search).get('scan')) setScan({ venueId: null });
-    // poloha → skutočné podniky v okolí (OpenStreetMap)
-    getPosition()
-      .then((p) => {
-        setMyPos({ lat: p.userLat, lng: p.userLng });
-        return api(`/api/nearby?lat=${p.userLat}&lng=${p.userLng}`);
-      })
-      .then((d) => setNearby(d.venues ?? []))
+    // Poloha: automaticky len ak ju hosť už skôr povolil – inak na tlačidlo (žiadne vyskakovacie okno pri štarte)
+    navigator.permissions?.query({ name: 'geolocation' as PermissionName })
+      .then((st) => { if (st.state === 'granted') locate(); })
       .catch(() => {});
     const id = setInterval(refresh, 60_000); // happy hour / jackpot sa menia počas dňa
     return () => clearInterval(id);
@@ -190,8 +194,10 @@ export function App() {
             </div>
             {view === 'map' ? (
               <div className="px-4 mt-4">
-                <VenueMap partners={shownPartners} nearby={shownNearby} me={myPos} onSelectPartner={setSheetId} onSelectNearby={setNearbySheet} />
-                <p className="mt-2 text-xs text-muted">{myPos ? s.osm : s.nearbyNoGps}</p>
+                <Suspense fallback={<Loading />}>
+                  <VenueMap partners={shownPartners} nearby={shownNearby} me={myPos} onSelectPartner={setSheetId} onSelectNearby={setNearbySheet} />
+                </Suspense>
+                {myPos ? <p className="mt-2 text-xs text-muted">{s.osm}</p> : <NearMeButton label={s.nearMe} onClick={locate} />}
               </div>
             ) : (
               <div className="px-4 mt-4 space-y-4">
@@ -201,7 +207,7 @@ export function App() {
                 ))}
                 <section className="pt-4">
                   <h2 className="text-xl font-black flex items-center gap-2"><MapPin className="w-5 h-5 text-muted" /> {s.nearbyTitle}</h2>
-                  <p className="text-sm text-muted">{myPos ? s.nearbyHint : s.nearbyNoGps}</p>
+                  {myPos ? <p className="text-sm text-muted">{s.nearbyHint}</p> : <NearMeButton label={s.nearMe} onClick={locate} />}
                   {nearbySorted.length > 0 && (
                     <ul className="mt-3 bg-card rounded-3xl border border-line divide-y divide-line">
                       {nearbySorted.slice(0, 12).map((v) => (
@@ -228,8 +234,10 @@ export function App() {
         {tab === 'rewards' && (
           <div className="px-4 mt-3">
             <h1 className="text-[32px] font-black mb-4">{s.navRewards}</h1>
-            <div className="mb-4"><WalletCard lang={lang} wallet={me.wallet} /></div>
-            <MeTab lang={lang} onStatus={setToast} />
+            <Suspense fallback={<Loading />}>
+              <div className="mb-4"><WalletCard lang={lang} wallet={me.wallet} /></div>
+              <MeTab lang={lang} onStatus={setToast} />
+            </Suspense>
           </div>
         )}
 
@@ -248,6 +256,7 @@ export function App() {
                 </button>
               ))}
             </div>
+            <Suspense fallback={<Loading />}>
             {businessView === 'dashboard' && <VenueTab lang={lang} venue={businessVenue} onStatus={setToast} />}
             {businessView === 'clock' && <StaffClock lang={lang} venueId={businessVenue.id} venueName={businessVenue.name} t={t} onStatus={setToast} />}
             {(businessView === 'orders' || businessView === 'menu') && (
@@ -257,6 +266,7 @@ export function App() {
                   : <MenuPanel lang={lang} venueId={businessVenue.id} venueName={businessVenue.name} token={token} onStatus={setToast} />}
               </VenueGate>
             )}
+            </Suspense>
           </div>
         )}
 
@@ -315,8 +325,9 @@ export function App() {
         </div>
       )}
 
+      <Suspense fallback={null}>
       {ordering && (
-        <OrderFlow lang={lang} venueId={ordering.venueId} table={ordering.table} code={ordering.code}
+        <OrderFlow lang={lang} onLang={setLang} venueId={ordering.venueId} table={ordering.table} code={ordering.code}
           onClose={() => setOrdering(null)}
           onScan={(id) => { setOrdering(null); setScan({ venueId: id }); }} />
       )}
@@ -326,11 +337,21 @@ export function App() {
           onDone={(d) => { setScan(null); setCelebration(d); refresh(); }} />
       )}
 
+      </Suspense>
+
       {celebration && (
         <Celebration s={s} lang={lang} data={celebration} onClose={() => setCelebration(null)}
           onShare={() => shareMonthCard(lang).catch(() => {})} />
       )}
     </div>
+  );
+}
+
+function NearMeButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="press mt-3 w-full h-12 rounded-2xl bg-card border border-line font-bold flex items-center justify-center gap-2">
+      <MapPin className="w-5 h-5 text-gold" /> {label}
+    </button>
   );
 }
 
