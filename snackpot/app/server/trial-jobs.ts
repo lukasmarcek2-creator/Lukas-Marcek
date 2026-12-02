@@ -47,7 +47,7 @@ export async function runTrialJobs(store: Store, now = new Date(), mailer: Maile
     const end = trialEnd(account);
     const prepareFrom = new Date(end.getTime() - REPORT_DAYS_BEFORE_END * 864e5);
     if (now < prepareFrom || store.hasMessage(account.venueId, 'trial-report')) continue;
-    const venue = VENUES.find((v) => v.id === account.venueId);
+    const venue = VENUES.find((v) => v.id === account.venueId) ?? store.registeredVenue(account.venueId);
     if (!venue || !account.contactEmail) continue;
 
     const periodTo = now < end ? now : end;

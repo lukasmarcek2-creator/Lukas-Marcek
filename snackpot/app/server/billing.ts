@@ -1,13 +1,18 @@
 // Cenník, skúšobná doba a report pre podnik na konci skúšobnej doby.
-import { FEE_PER_VISIT } from './rewards';
+// Cenník: žiadny paušál. Snackpot si berie províziu z tržieb, ktoré priniesol:
+// z objednávok cez appku (podané) a z overených bločkov (ak ten istý účet už nebol objednaný cez appku).
 
-export type PlanId = 'gastro' | 'team';
-export const PLANS: Record<PlanId, { name: string; monthly: number }> = {
-  gastro: { name: 'Gastro', monthly: 29 },
-  team: { name: 'Gastro + Team', monthly: 49 }
+/** Provízia Snackpotu (0.05 = 5 %), dá sa zmeniť COMMISSION_RATE */
+export const commissionRate = () => {
+  const r = Number(process.env.COMMISSION_RATE ?? 0.05);
+  return r >= 0 && r <= 0.3 ? r : 0.05;
 };
+export const ratePct = (r = commissionRate()) => `${Math.round(r * 1000) / 10} %`;
 
-/** Skúšobná doba: 3 mesiace bez fixného paušálu aj bez poplatku za návštevu. */
+/** Bloček do 4 h po objednávke cez appku je ten istý účet – provízia sa neráta dvakrát. */
+export const DEDUPE_WINDOW_MS = 4 * 3600_000;
+
+/** Skúšobná doba: 3 mesiace bez provízie. */
 export const TRIAL_MONTHS = 3;
 /** Report sa pripraví 7 dní pred koncom skúšobnej doby. */
 export const REPORT_DAYS_BEFORE_END = 7;
@@ -16,7 +21,8 @@ export type ReportLang = 'sk' | 'de' | 'en';
 
 export interface VenueAccount {
   venueId: string;
-  plan: PlanId;
+  /** pôvodný tarif zo starého cenníka – už sa nepoužíva */
+  plan?: string;
   trialStart: string; // ISO dátum podpisu / spustenia
   contactName: string;
   contactEmail: string;
@@ -37,9 +43,12 @@ export interface PeriodStats {
   visits: number;
   newGuests: number;
   uniqueGuests: number;
-  revenue: number; // tržby od hostí Snackpotu
+  revenue: number; // tržby z overených bločkov
   revenueNewGuests: number; // tržby z prvých návštev nových hostí
   cashbackCost: number; // čo podnik vrátil hosťom
+  orders: number; // podané objednávky cez appku
+  orderRevenue: number;
+  commissionBase: number; // tržby, z ktorých sa ráta provízia (bez dvojitého započítania)
 }
 
 export interface TrialReport {
@@ -49,10 +58,10 @@ export interface TrialReport {
   trialEnds: string;
   months: number;
   stats: PeriodStats;
-  plan: { name: string; monthly: number };
+  rate: number;
   monthlyRevenue: number;
   monthlyVisits: number;
-  monthlyFee: number; // paušál + odhad poplatkov za návštevy po skúšobnej dobe
+  monthlyFee: number; // odhad provízie po skúšobnej dobe
   monthlyCashback: number;
   monthlyNet: number; // tržby − cashback − poplatok (pred nákladmi na suroviny a prácu)
   revenuePerFeeEuro: number;
@@ -67,18 +76,18 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 export function buildTrialReport(venueName: string, account: VenueAccount, stats: PeriodStats, periodTo: Date): TrialReport {
   const from = new Date(account.trialStart);
   const months = Math.max((periodTo.getTime() - from.getTime()) / (30.44 * 864e5), 0.25);
-  const plan = PLANS[account.plan];
-  const monthlyRevenue = r2(stats.revenue / months);
+  const rate = commissionRate();
+  const monthlyRevenue = r2(stats.commissionBase / months);
   const monthlyVisits = r2(stats.visits / months);
   const monthlyCashback = r2(stats.cashbackCost / months);
-  const monthlyFee = r2(plan.monthly + monthlyVisits * FEE_PER_VISIT);
+  const monthlyFee = r2(monthlyRevenue * rate);
   const monthlyNet = r2(monthlyRevenue - monthlyCashback - monthlyFee);
   const revenuePerFeeEuro = monthlyFee > 0 ? r2(monthlyRevenue / monthlyFee) : 0;
   const feeShareOfRevenue = monthlyRevenue > 0 ? r2((monthlyFee / monthlyRevenue) * 100) : 0;
 
   let reviewReason: string | undefined;
-  if (stats.newGuests < 5) reviewReason = 'Menej ako 5 nových hostí za skúšobnú dobu.';
-  else if (revenuePerFeeEuro < 5) reviewReason = 'Tržby sú menej ako 5× vyššie než budúci poplatok.';
+  if (stats.newGuests < 5 && stats.orders < 10) reviewReason = 'Menej ako 5 nových hostí a menej ako 10 objednávok za skúšobnú dobu.';
+  else if (monthlyNet <= 0) reviewReason = 'Cashback a provízia sú vyššie ako tržby od hostí Snackpotu.';
 
   return {
     venueName,
@@ -87,7 +96,7 @@ export function buildTrialReport(venueName: string, account: VenueAccount, stats
     trialEnds: trialEnd(account).toISOString().slice(0, 10),
     months: r2(months),
     stats,
-    plan,
+    rate,
     monthlyRevenue,
     monthlyVisits,
     monthlyFee,
@@ -113,11 +122,12 @@ const T = {
     hello: (n: string) => `Dobrý deň${n ? ' ' + n : ''},`,
     intro: (from: string, to: string, end: string) =>
       `posielame prehľad za skúšobnú dobu (${from} – ${to}). Bezplatná skúšobná doba končí ${end}.`,
-    rows: ['Overené návštevy', 'Noví hostia', 'Rôzni hostia', 'Tržby od hostí Snackpotu', 'z toho prvé návštevy nových hostí', 'Cashback vrátený hosťom'],
+    rows: ['Overené návštevy', 'Noví hostia', 'Rôzni hostia', 'Tržby od hostí Snackpotu', 'z toho prvé návštevy nových hostí', 'Cashback vrátený hosťom', 'Objednávky cez appku'],
     after: 'Po skúšobnej dobe (mesačne, podľa doterajšieho priemeru)',
-    afterRows: ['Tržby od hostí Snackpotu', 'Cashback hosťom', 'Poplatok Snackpot (paušál + 0,50 € za návštevu)', 'Zostane z tržieb'],
-    compare: (x: string, p: string) => `Na každé 1 € poplatku pripadá ${x} tržieb – poplatok je ${p} z tržieb, ktoré vám Snackpot priniesol.`,
-    plan: (n: string, m: string) => `Tarif: ${n}, ${m} mesačne + 0,50 € za overenú návštevu. Bez viazanosti, mesačne vypovedateľné.`,
+    afterRows: ['Tržby od hostí Snackpotu', 'Cashback hosťom', 'Zostane z tržieb'],
+    commission: (p: string) => `Provízia Snackpot (${p})`,
+    compare: (x: string, p: string) => `Na každé 1 € provízie pripadá ${x} tržieb – provízia je ${p} z tržieb, ktoré vám Snackpot priniesol.`,
+    plan: (p: string) => `Žiadny mesačný paušál. Snackpot si berie ${p} z tržieb, ktoré priniesol (objednávky cez appku a overené bločky). Keď nič nepriniesol, neplatíte nič. Bez viazanosti.`,
     note: 'Pozn.: tržby nie sú zisk – od nich treba odpočítať suroviny a prácu. Najistejší prínos sú noví hostia, ktorí by inak neprišli.',
     cta: 'Ak chcete pokračovať, nemusíte nič robiť. Ak nie, stačí odpovedať na tento e-mail.',
     bye: 'S pozdravom\nTím Snackpot'
@@ -127,11 +137,12 @@ const T = {
     hello: (n: string) => `Guten Tag${n ? ' ' + n : ''},`,
     intro: (from: string, to: string, end: string) =>
       `hier ist Ihre Übersicht für die Testphase (${from} – ${to}). Die kostenlose Testphase endet am ${end}.`,
-    rows: ['Bestätigte Besuche', 'Neue Gäste', 'Verschiedene Gäste', 'Umsatz durch Snackpot-Gäste', 'davon Erstbesuche neuer Gäste', 'An Gäste zurückgegebenes Cashback'],
+    rows: ['Bestätigte Besuche', 'Neue Gäste', 'Verschiedene Gäste', 'Umsatz durch Snackpot-Gäste', 'davon Erstbesuche neuer Gäste', 'An Gäste zurückgegebenes Cashback', 'Bestellungen über die App'],
     after: 'Nach der Testphase (pro Monat, nach bisherigem Durchschnitt)',
-    afterRows: ['Umsatz durch Snackpot-Gäste', 'Cashback an Gäste', 'Gebühr Snackpot (Pauschale + 0,50 € pro Besuch)', 'Bleibt vom Umsatz'],
-    compare: (x: string, p: string) => `Auf jeden 1 € Gebühr kommen ${x} Umsatz – die Gebühr macht ${p} des Umsatzes aus, den Snackpot gebracht hat.`,
-    plan: (n: string, m: string) => `Tarif: ${n}, ${m} pro Monat + 0,50 € pro bestätigtem Besuch. Ohne Bindung, monatlich kündbar.`,
+    afterRows: ['Umsatz durch Snackpot-Gäste', 'Cashback an Gäste', 'Bleibt vom Umsatz'],
+    commission: (p: string) => `Provision Snackpot (${p})`,
+    compare: (x: string, p: string) => `Auf jeden 1 € Provision kommen ${x} Umsatz – die Provision macht ${p} des Umsatzes aus, den Snackpot gebracht hat.`,
+    plan: (p: string) => `Keine Monatsgebühr. Snackpot erhält ${p} vom Umsatz, den Snackpot gebracht hat (Bestellungen über die App und bestätigte Belege). Kein Umsatz, keine Kosten. Ohne Bindung.`,
     note: 'Hinweis: Umsatz ist nicht Gewinn – Wareneinsatz und Personal sind abzuziehen. Am sichersten zählen neue Gäste, die sonst nicht gekommen wären.',
     cta: 'Wenn Sie weitermachen möchten, müssen Sie nichts tun. Falls nicht, antworten Sie einfach auf diese E-Mail.',
     bye: 'Mit freundlichen Grüßen\nIhr Snackpot-Team'
@@ -141,11 +152,12 @@ const T = {
     hello: (n: string) => `Hello${n ? ' ' + n : ''},`,
     intro: (from: string, to: string, end: string) =>
       `here is your overview for the trial period (${from} – ${to}). The free trial ends on ${end}.`,
-    rows: ['Verified visits', 'New guests', 'Unique guests', 'Revenue from Snackpot guests', 'of which first visits of new guests', 'Cashback returned to guests'],
+    rows: ['Verified visits', 'New guests', 'Unique guests', 'Revenue from Snackpot guests', 'of which first visits of new guests', 'Cashback returned to guests', 'Orders via the app'],
     after: 'After the trial (per month, based on the average so far)',
-    afterRows: ['Revenue from Snackpot guests', 'Cashback to guests', 'Snackpot fee (plan + €0.50 per visit)', 'Remaining from revenue'],
-    compare: (x: string, p: string) => `For every €1 of fees there is ${x} of revenue – the fee is ${p} of the revenue Snackpot brought you.`,
-    plan: (n: string, m: string) => `Plan: ${n}, ${m} per month + €0.50 per verified visit. No lock-in, cancel monthly.`,
+    afterRows: ['Revenue from Snackpot guests', 'Cashback to guests', 'Remaining from revenue'],
+    commission: (p: string) => `Snackpot commission (${p})`,
+    compare: (x: string, p: string) => `For every €1 of commission there is ${x} of revenue – the commission is ${p} of the revenue Snackpot brought you.`,
+    plan: (p: string) => `No monthly fee. Snackpot receives ${p} of the revenue it brought (orders via the app and verified receipts). No revenue, no cost. No lock-in.`,
     note: 'Note: revenue is not profit – ingredients and labour still need to be deducted. The safest gain are new guests who would not have come otherwise.',
     cta: 'If you want to continue, you do not need to do anything. If not, just reply to this email.',
     bye: 'Best regards\nThe Snackpot team'
@@ -165,16 +177,17 @@ export function renderTrialReportEmail(rep: TrialReport, account: VenueAccount) 
     [t.rows[2], String(s.uniqueGuests)],
     [t.rows[3], m(s.revenue)],
     [t.rows[4], m(s.revenueNewGuests)],
-    [t.rows[5], m(s.cashbackCost)]
+    [t.rows[5], m(s.cashbackCost)],
+    [t.rows[6], `${s.orders} · ${m(s.orderRevenue)}`]
   ];
   const after: [string, string][] = [
     [t.afterRows[0], m(rep.monthlyRevenue)],
     [t.afterRows[1], '− ' + m(rep.monthlyCashback)],
-    [t.afterRows[2], '− ' + m(rep.monthlyFee)],
-    [t.afterRows[3], m(rep.monthlyNet)]
+    [t.commission(ratePct(rep.rate)), '− ' + m(rep.monthlyFee)],
+    [t.afterRows[2], m(rep.monthlyNet)]
   ];
   const compare = t.compare(m(rep.revenuePerFeeEuro), `${rep.feeShareOfRevenue.toLocaleString(lang)} %`);
-  const plan = t.plan(rep.plan.name, m(rep.plan.monthly));
+  const plan = t.plan(ratePct(rep.rate));
   const intro = t.intro(date(rep.periodFrom, lang), date(rep.periodTo, lang), date(rep.trialEnds, lang));
 
   const text = [

@@ -56,6 +56,8 @@ export function PartnerApp() {
   const [lang, setLang] = useState<Language>(initialLang);
   const [session, setSession] = useState<Session | null>(readSession);
   const [screen, setScreen] = useState<'start' | 'login' | 'wizard' | 'portal'>(session ? 'portal' : 'start');
+  const [rate, setRate] = useState('5 %');
+  useEffect(() => { api('/api/partner/config').then((d) => setRate(`${Math.round(d.commissionRate * 1000) / 10} %`)).catch(() => {}); }, []);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const p = PS[lang];
   const onLang = (l: Language) => { setLang(l); rememberLang(l); };
@@ -79,7 +81,7 @@ export function PartnerApp() {
           <main className="pt-4">
             <h1 className="text-3xl font-black leading-tight">{p.title}</h1>
             <ul className="mt-5 space-y-3">
-              {p.points.map((t) => <li key={t} className="flex gap-3"><Check className="w-5 h-5 shrink-0 text-gold mt-0.5" /><span>{t}</span></li>)}
+              {p.points.map((t) => <li key={t} className="flex gap-3"><Check className="w-5 h-5 shrink-0 text-gold mt-0.5" /><span>{t.replace('{rate}', rate)}</span></li>)}
             </ul>
             <p className="mt-4 text-sm text-muted">{p.betaNote}</p>
             <div className="mt-8 grid gap-3">
@@ -323,7 +325,13 @@ function Portal({ lang, session, onLogout }: { lang: Language; session: Session;
   const [commands, setCommands] = useState(false);
   const [menuKey, setMenuKey] = useState(0);
   const [fb, setFb] = useState({ key: 0, text: '' });
+  const [pricing, setPricing] = useState('');
   useEffect(() => { api('/api/partner/config').then((d) => setCommands(Boolean(d.menuImport))).catch(() => {}); }, []);
+  useEffect(() => {
+    api(`/api/venue/${encodeURIComponent(session.id)}/info`, undefined, { authorization: `Bearer ${token}` })
+      .then((d) => { if (d.trial) setPricing(p.pricing(new Date(d.trial.trialEnd).toLocaleDateString(lang), `${Math.round(d.commissionRate * 1000) / 10} %`)); })
+      .catch(() => {});
+  }, [session.id, token, lang]);
 
   useEffect(() => {
     if (!status) return;
@@ -354,6 +362,7 @@ function Portal({ lang, session, onLogout }: { lang: Language; session: Session;
         {shift ? p.shiftOn : p.shift}
       </button>
       {!shift && <p className="mt-1 text-xs text-muted">{p.shiftInfo}</p>}
+      {pricing && <p className="mt-2 text-xs text-muted">{pricing}</p>}
       {commands && (
         <div className="mt-4">
           <CommandBox lang={lang} venueId={session.id} token={token}

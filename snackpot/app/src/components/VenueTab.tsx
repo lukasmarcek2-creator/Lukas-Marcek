@@ -15,8 +15,8 @@ const L = {
     hhOn: 'Zapnúť na dnes', hhOff: 'Zrušiť', hhActive: (f: string, t: string, m: number) => `Aktívna ${f}–${t}, ×${m}`,
     rules: (a: string, b: string, m: number) => `Cashback ${a} (prvá návšteva ${b}), max ${m} € na návštevu`,
     stand: 'QR stojan na stôl', standDesc: 'Vytlačte a položte na stoly. Hostia si stiahnu appku priamo pri vás.', print: 'Tlačiť stojan',
-    trial: (d: string, n: string, m: number) => `Skúšobná doba zadarmo do ${d}. Potom tarif ${n}: ${m} € mesačne + 0,50 € za overenú návštevu.`,
-    paid: (n: string, m: number) => `Tarif ${n}: ${m} € mesačne + 0,50 € za overenú návštevu.`,
+    trial: (d: string, p: string) => `Skúšobná doba zadarmo do ${d}. Potom ${p} z tržieb cez Snackpot, bez paušálu.`,
+    paid: (p: string) => `Provízia ${p} z tržieb cez Snackpot (objednávky a overené bločky). Bez paušálu.`,
     standHeadline: 'Peniaze späť za tento obed', standSub: 'Naskenujte, odfoťte jedlo a bloček – cashback ide do appky.'
   },
   de: {
@@ -27,8 +27,8 @@ const L = {
     hhOn: 'Für heute aktivieren', hhOff: 'Beenden', hhActive: (f: string, t: string, m: number) => `Aktiv ${f}–${t}, ×${m}`,
     rules: (a: string, b: string, m: number) => `Cashback ${a} (Erstbesuch ${b}), max. ${m} € pro Besuch`,
     stand: 'QR-Tischaufsteller', standDesc: 'Ausdrucken und auf die Tische stellen. Gäste laden die App direkt bei Ihnen.', print: 'Aufsteller drucken',
-    trial: (d: string, n: string, m: number) => `Kostenlose Testphase bis ${d}. Danach Tarif ${n}: ${m} € pro Monat + 0,50 € pro bestätigtem Besuch.`,
-    paid: (n: string, m: number) => `Tarif ${n}: ${m} € pro Monat + 0,50 € pro bestätigtem Besuch.`,
+    trial: (d: string, p: string) => `Kostenlose Testphase bis ${d}. Danach ${p} vom Umsatz über Snackpot, keine Monatsgebühr.`,
+    paid: (p: string) => `Provision ${p} vom Umsatz über Snackpot (Bestellungen und bestätigte Belege). Keine Monatsgebühr.`,
     standHeadline: 'Geld zurück für dieses Essen', standSub: 'Scannen, Essen und Beleg fotografieren – Cashback landet in der App.'
   },
   en: {
@@ -39,8 +39,8 @@ const L = {
     hhOn: 'Turn on for today', hhOff: 'Cancel', hhActive: (f: string, t: string, m: number) => `Active ${f}–${t}, ×${m}`,
     rules: (a: string, b: string, m: number) => `Cashback ${a} (first visit ${b}), max €${m} per visit`,
     stand: 'QR table stand', standDesc: 'Print it and put it on tables. Guests get the app right at your place.', print: 'Print stand',
-    trial: (d: string, n: string, m: number) => `Free trial until ${d}. Then plan ${n}: €${m} per month + €0.50 per verified visit.`,
-    paid: (n: string, m: number) => `Plan ${n}: €${m} per month + €0.50 per verified visit.`,
+    trial: (d: string, p: string) => `Free trial until ${d}. Then ${p} of revenue via Snackpot, no monthly fee.`,
+    paid: (p: string) => `Commission ${p} of revenue via Snackpot (orders and verified receipts). No monthly fee.`,
     standHeadline: 'Money back for this meal', standSub: 'Scan, snap your food and receipt – cashback goes to the app.'
   },
   cs: {
@@ -51,8 +51,8 @@ const L = {
     hhOn: 'Zapnout na dnes', hhOff: 'Zrušit', hhActive: (f: string, t: string, m: number) => `Aktivní ${f}–${t}, ×${m}`,
     rules: (a: string, b: string, m: number) => `Cashback ${a} (první návštěva ${b}), max ${m} € za návštěvu`,
     stand: 'QR stojánek na stůl', standDesc: 'Vytiskněte a položte na stoly. Hosté si stáhnou appku přímo u vás.', print: 'Tisknout stojánek',
-    trial: (d: string, n: string, m: number) => `Zkušební doba zdarma do ${d}. Poté tarif ${n}: ${m} € měsíčně + 0,50 € za ověřenou návštěvu.`,
-    paid: (n: string, m: number) => `Tarif ${n}: ${m} € měsíčně + 0,50 € za ověřenou návštěvu.`,
+    trial: (d: string, p: string) => `Zkušební doba zdarma do ${d}. Poté ${p} z tržeb přes Snackpot, bez paušálu.`,
+    paid: (p: string) => `Provize ${p} z tržeb přes Snackpot (objednávky a ověřené účtenky). Bez paušálu.`,
     standHeadline: 'Peníze zpět za tento oběd', standSub: 'Naskenujte, vyfoťte jídlo a účtenku – cashback jde do appky.'
   },
   hu: {
@@ -63,8 +63,8 @@ const L = {
     hhOn: 'Bekapcsolás mára', hhOff: 'Leállítás', hhActive: (f: string, t: string, m: number) => `Aktív ${f}–${t}, ×${m}`,
     rules: (a: string, b: string, m: number) => `Cashback ${a} (első látogatás ${b}), max. ${m} € látogatásonként`,
     stand: 'QR asztali tábla', standDesc: 'Nyomtassa ki és tegye az asztalokra. A vendégek ott helyben letöltik az appot.', print: 'Tábla nyomtatása',
-    trial: (d: string, n: string, m: number) => `Ingyenes próbaidő eddig: ${d}. Utána ${n} csomag: havi ${m} € + 0,50 € igazolt látogatásonként.`,
-    paid: (n: string, m: number) => `${n} csomag: havi ${m} € + 0,50 € igazolt látogatásonként.`,
+    trial: (d: string, p: string) => `Ingyenes próbaidő eddig: ${d}. Utána a Snackpoton át érkező forgalom ${p}-a, havidíj nélkül.`,
+    paid: (p: string) => `Jutalék: a Snackpoton át érkező forgalom ${p}-a (rendelések és igazolt blokkok). Nincs havidíj.`,
     standHeadline: 'Pénz vissza ezért az ebédért', standSub: 'Szkennelje be, fotózza le az ételt és a blokkot – a cashback az appba megy.'
   }
 };
@@ -85,8 +85,8 @@ export function VenueTab({ lang, venue, onStatus }: {
   const [token, setToken] = useVenueToken(venue.id);
   const [input, setInput] = useState('');
   const [stats, setStats] = useState<Stats | null>(null);
-  const [trial, setTrial] = useState<{ plan: string; trialEnd: string; inTrial: boolean } | null>(null);
-  const [plans, setPlans] = useState<Record<string, { name: string; monthly: number }>>({});
+  const [trial, setTrial] = useState<{ trialEnd: string; inTrial: boolean } | null>(null);
+  const [rate, setRate] = useState<number | null>(null);
   const [hhToday, setHhToday] = useState<{ from: string; to: string; multiplier: number } | null>(null);
   const [hh, setHh] = useState({ from: '14:00', to: '17:00', multiplier: 2 });
   const auth = { authorization: `Bearer ${token}` };
@@ -98,7 +98,7 @@ export function VenueTab({ lang, venue, onStatus }: {
       setStats(d.stats);
       setHhToday(d.happyHourToday);
       setTrial(d.trial);
-      setPlans(d.plans ?? {});
+      setRate(typeof d.commissionRate === 'number' ? d.commissionRate : null);
     } catch (e) {
       setStats(null);
       onStatus({ type: 'err', text: (e as Error).message });
@@ -120,7 +120,7 @@ export function VenueTab({ lang, venue, onStatus }: {
       const d = await api(`/api/venue/${venue.id}/happy-hour`, cancel ? { cancel: true } : hh, auth);
       setHhToday(d.happyHourToday);
       setTrial(d.trial);
-      setPlans(d.plans ?? {});
+      setRate(typeof d.commissionRate === 'number' ? d.commissionRate : null);
     } catch (e) {
       onStatus({ type: 'err', text: (e as Error).message });
     }
@@ -154,11 +154,11 @@ export function VenueTab({ lang, venue, onStatus }: {
 
       {stats && (
         <>
-          {trial && plans[trial.plan] && (
+          {trial && rate !== null && (
             <div className="p-3 rounded-xl border border-emerald-500/40 bg-emerald-950/40 text-xs text-emerald-200">
               {trial.inTrial
-                ? t.trial(new Date(trial.trialEnd).toLocaleDateString(lang), plans[trial.plan].name, plans[trial.plan].monthly)
-                : t.paid(plans[trial.plan].name, plans[trial.plan].monthly)}
+                ? t.trial(new Date(trial.trialEnd).toLocaleDateString(lang), `${Math.round(rate * 1000) / 10} %`)
+                : t.paid(`${Math.round(rate * 1000) / 10} %`)}
             </div>
           )}
           <div className={card}>

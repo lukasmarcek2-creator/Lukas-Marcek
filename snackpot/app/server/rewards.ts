@@ -13,8 +13,6 @@ export const BONUS = {
   jackpotMax: 3 // denný jackpot: zdvojnásobenie cashbacku, max +3 €
 };
 
-/** Poplatok Snackpotu podniku za overenú návštevu (cenník: paušál + poplatok). */
-export const FEE_PER_VISIT = 0.5;
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 

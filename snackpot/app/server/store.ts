@@ -4,8 +4,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { BONUS, FEE_PER_VISIT, isNextWeek, localTime, referralCodeFor, type HappyHourOverride } from './rewards';
-import { inTrial, trialEnd, type PeriodStats, type VenueAccount } from './billing';
+import { BONUS, isNextWeek, localTime, referralCodeFor, type HappyHourOverride } from './rewards';
+import { DEDUPE_WINDOW_MS, commissionRate, inTrial, trialEnd, type PeriodStats, type VenueAccount } from './billing';
 import { DEMO_MENUS } from '../src/data';
 import type { RegisteredVenue } from './venues';
 import { LEAGUES, QUESTS, XP, chestReward, chestStreak, leagueFor, nickFor, socialGroup, type QuestProgress } from './game';
@@ -506,8 +506,10 @@ export class Store {
     const revenue = round2(visits.reduce((s, v) => s + (v.amount ?? 0), 0));
     const cashbackCost = round2(visits.reduce((s, v) => s + v.venueCost, 0));
     const account = this.db.venueAccounts[venueId];
-    // počas skúšobnej doby sa poplatok za návštevu neúčtuje
-    const fees = round2(visits.filter((v) => !inTrial(account, new Date(v.createdAt))).length * FEE_PER_VISIT);
+    // provízia z tržieb cez Snackpot; počas skúšobnej doby sa neúčtuje
+    const trialEndsAt = account ? Math.max(trialEnd(account).getTime(), since) : since;
+    const billable = trialEndsAt < now.getTime() ? this.commissionBase(venueId, new Date(trialEndsAt), now).base : 0;
+    const fees = round2(billable * commissionRate());
     return {
       days,
       visits: visits.length,
@@ -539,14 +541,32 @@ export class Store {
   }
 
   /** Súhrn za obdobie (pre report na konci skúšobnej doby). */
-  periodStats(venueId: string, from: Date, to: Date): PeriodStats {
-    const visits = this.db.visits.filter((v) => {
+  /**
+   * Z čoho sa ráta provízia: podané objednávky cez appku + overené bločky.
+   * Bloček do 4 h po podanej objednávke toho istého hosťa v tom istom podniku je ten istý účet → raz.
+   */
+  commissionBase(venueId: string, from: Date, to: Date) {
+    const inRange = (iso: string) => { const t = Date.parse(iso); return t >= from.getTime() && t < to.getTime(); };
+    const served = this.db.orders.filter((o) => o.venueId === venueId && o.status === 'served');
+    const orders = served.filter((o) => inRange(o.createdAt));
+    const visits = this.db.visits.filter((v) => v.venueId === venueId && v.status === 'verified' && inRange(v.createdAt));
+    const counted = visits.filter((v) => {
       const t = Date.parse(v.createdAt);
-      return v.venueId === venueId && v.status === 'verified' && t >= from.getTime() && t < to.getTime();
+      return !served.some((o) => o.userId === v.userId && t - Date.parse(o.createdAt) >= 0 && t - Date.parse(o.createdAt) <= DEDUPE_WINDOW_MS);
     });
+    const orderRevenue = round2(orders.reduce((s, o) => s + o.total, 0));
+    const base = round2(orderRevenue + counted.reduce((s, v) => s + (v.amount ?? 0), 0));
+    return { orders, visits, orderRevenue, base };
+  }
+
+  periodStats(venueId: string, from: Date, to: Date): PeriodStats {
+    const { orders, visits, orderRevenue, base } = this.commissionBase(venueId, from, to);
     const sum = (list: Visit[], f: (v: Visit) => number) => round2(list.reduce((s, v) => s + f(v), 0));
     const newOnes = visits.filter((v) => v.isNewGuest);
     return {
+      orders: orders.length,
+      orderRevenue,
+      commissionBase: base,
       visits: visits.length,
       newGuests: newOnes.length,
       uniqueGuests: new Set(visits.map((v) => v.userId)).size,
@@ -582,7 +602,7 @@ export class Store {
 
   trialInfo(venueId: string) {
     const a = this.db.venueAccounts[venueId];
-    return a ? { plan: a.plan, trialStart: a.trialStart, trialEnd: trialEnd(a).toISOString(), inTrial: inTrial(a, new Date()) } : null;
+    return a ? { trialStart: a.trialStart, trialEnd: trialEnd(a).toISOString(), inTrial: inTrial(a, new Date()) } : null;
   }
 
   // --- objednávanie zo stola -------------------------------------------------------

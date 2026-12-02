@@ -120,8 +120,8 @@ const routes: [RegExp, string, Handler][] = [
     if ((h.authorization || '') !== `Bearer ${DEMO_VENUE_CODE}`) return [401, { success: false, error: `Neplatný kód. V ukážke použite „${DEMO_VENUE_CODE}“.` }];
     const id = url.pathname.split('/')[3];
     return [200, { success: true, happyHourToday: HAPPY[id] ? { dateKey: '', ...HAPPY[id] } : null,
-      trial: { plan: 'gastro', trialStart: new Date(Date.now() - 40 * 864e5).toISOString(), trialEnd: new Date(Date.now() + 52 * 864e5).toISOString(), inTrial: true },
-      plans: { gastro: { name: 'Gastro', monthly: 29 }, team: { name: 'Gastro + Team', monthly: 49 } }, stats: demoStats(id) }];
+      trial: { trialStart: new Date(Date.now() - 40 * 864e5).toISOString(), trialEnd: new Date(Date.now() + 52 * 864e5).toISOString(), inTrial: true },
+      commissionRate: 0.05, stats: demoStats(id) }];
   }],
   [/^\/api\/venue\/([\w-]+)\/happy-hour$/, 'POST', (b, h, url) => {
     if ((h.authorization || '') !== `Bearer ${DEMO_VENUE_CODE}`) return [401, { success: false, error: 'Neplatný kód podniku.' }];

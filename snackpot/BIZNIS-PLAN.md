@@ -10,18 +10,18 @@ Hostia dostanú cashback za overenú návštevu podniku; podnik platí len za ho
 |---|---|
 | Pilot | 3 mesiace zadarmo pre prvých 20 podnikov |
 | Cashback pre hosťa (platí podnik) | **% z účtu** – napr. 5 %, pri prvej návšteve 10 %, so stropom na návštevu (napr. 5 €); v happy hour násobok |
-| Poplatok Snackpotu | 0,50 € za overenú návštevu + paušál 29 € (Gastro) / 49 € (Gastro + Team) mesačne |
+| Provízia Snackpotu | **5 % z tržieb, ktoré Snackpot priniesol** (podané objednávky cez appku + overené bločky; bloček do 4 h po objednávke toho istého hosťa sa neráta druhýkrát). Žiadny mesačný paušál – keď Snackpot nič nepriniesol, podnik neplatí nič. Sadzba sa dá zmeniť (`COMMISSION_RATE`). |
 | Bonusy (platí Snackpot – marketing) | pozvanie kamaráta 3 € obom, séria 2 €, gastro bingo 2–5 €, denný jackpot |
 | Doplnok | dochádzka personálu (Stempel) 9–19 € / mesiac / prevádzka |
-| Cieľ do 12 mesiacov | 100 podnikov × (49 € + 150 návštev × 0,50 €) = **12 400 € / mesiac** |
+| Cieľ do 12 mesiacov | 100 podnikov × tržby cez Snackpot × 5 %; napr. pri 3 000 € mesačne na podnik = **15 000 € / mesiac** |
 
 Čísla sú predpoklady – overte ich v pilote (koľko návštev reálne aplikácia privedie).
 
 ### Skúšobná doba a automatický report (zapracované v aplikácii)
-- **3 mesiace zadarmo:** žiadny mesačný paušál ani poplatok za návštevu. Podnik platí len cashback, ktorý si sám nastavil (% z účtu, so stropom).
-- **7 dní pred koncom** server automaticky pripraví e-mail v jazyku podniku (DE / SK / EN): overené návštevy, noví hostia, tržby od hostí Snackpotu, vrátený cashback, budúci mesačný poplatok a porovnanie typu „na každé 1 € poplatku pripadá X € tržieb“.
+- **3 mesiace zadarmo:** bez provízie (samoobslužne zaregistrovaný podnik ich má od registrácie). Podnik platí len cashback, ktorý si sám nastavil (% z účtu, so stropom).
+- **7 dní pred koncom** server automaticky pripraví e-mail v jazyku podniku (DE / SK / EN): overené návštevy, noví hostia, tržby od hostí Snackpotu, vrátený cashback, objednávky cez appku, budúca mesačná provízia (5 %) a porovnanie typu „na každé 1 € provízie pripadá X € tržieb“.
 - **Dobré výsledky** → e-mail sa odošle automaticky, ak je zapnuté `AUTO_SEND_TRIAL_REPORTS=true` a nastavené SMTP. Inak čaká na jedno kliknutie admina.
-- **Slabé výsledky** (menej ako 5 nových hostí, alebo tržby menej ako 5× vyššie než poplatok) → nič sa automaticky neposiela, najprv to posúdi človek. Podnik, ktorému sme nepomohli, nepresviedčame číslami, ktoré nesedia.
+- **Slabé výsledky** (menej ako 5 nových hostí a menej ako 10 objednávok, alebo cashback + provízia vyššie ako tržby) → nič sa automaticky neposiela, najprv to posúdi človek. Podnik, ktorému sme nepomohli, nepresviedčame číslami, ktoré nesedia.
 - V e-maile je férová poznámka, že tržby nie sú zisk.
 
 ## 3. Najdôležitejšie riziko: problém „sliepka a vajce“

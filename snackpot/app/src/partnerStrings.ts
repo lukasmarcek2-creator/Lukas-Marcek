@@ -7,7 +7,7 @@ const sk = {
     'Hostia si objednajú cez QR kód na stole – bez aplikácie a bez registrácie.',
     'Objednávky vidíte hneď na mobile alebo tablete, so zvukom.',
     'Menu nahráte z PDF alebo fotky jedálneho lístka, alebo ho zadáte ručne.',
-    'Žiadny mesačný paušál. Podmienky provízie dostanete písomne pred ostrým spustením.'
+    'Žiadny mesačný paušál. Prvé 3 mesiace zadarmo, potom {rate} z objednávok a bločkov cez Snackpot.'
   ],
   betaNote: 'Snackpot je v testovacej verzii (Beta).',
   register: 'Zaregistrovať podnik',
@@ -64,6 +64,7 @@ const sk = {
   logout: 'Odhlásiť',
   noCashback: 'Cashback pre hostí zapneme po overení podniku a pokladnice. Objednávky fungujú hneď.',
   forVenues: 'Pre podniky',
+  pricing: (d: string, r: string) => `Bez provízie do ${d}. Potom ${r} z tržieb cez Snackpot, bez paušálu.`,
   cmdTitle: "Povedzte, čo zmeniť",
   cmdPh: "napr. zdraž pivo o 20 centov, Kaiserschmarrn dnes nie je",
   cmdSend: "Pripraviť zmeny",
@@ -93,7 +94,7 @@ const de: PartnerStrings = {
     'Gäste bestellen per QR-Code am Tisch – ohne App und ohne Registrierung.',
     'Bestellungen sehen Sie sofort am Handy oder Tablet, mit Signalton.',
     'Die Speisekarte laden Sie als PDF oder Foto hoch – oder geben sie manuell ein.',
-    'Keine Monatsgebühr. Die Provisionsbedingungen erhalten Sie schriftlich vor dem Echtbetrieb.'
+    'Keine Monatsgebühr. 3 Monate kostenlos, danach {rate} vom Umsatz über Snackpot (Bestellungen und Belege).'
   ],
   betaNote: 'Snackpot ist eine Testversion (Beta).',
   register: 'Lokal registrieren',
@@ -150,6 +151,7 @@ const de: PartnerStrings = {
   logout: 'Abmelden',
   noCashback: 'Cashback für Gäste wird nach Prüfung von Lokal und Kassa aktiviert. Bestellungen funktionieren sofort.',
   forVenues: 'Für Lokale',
+  pricing: (d: string, r: string) => `Keine Provision bis ${d}. Danach ${r} vom Umsatz über Snackpot, keine Monatsgebühr.`,
   cmdTitle: "Sagen Sie, was sich ändern soll",
   cmdPh: "z. B. Bier um 20 Cent teurer, Kaiserschmarrn heute aus",
   cmdSend: "Änderungen vorbereiten",
@@ -177,7 +179,7 @@ const en: PartnerStrings = {
     'Guests order via the QR code on the table – no app, no sign-up.',
     'You see orders instantly on a phone or tablet, with a sound alert.',
     'Upload your menu as a PDF or photo – or enter it by hand.',
-    'No monthly fee. You will receive the commission terms in writing before going live.'
+    'No monthly fee. First 3 months free, then {rate} of revenue via Snackpot (orders and receipts).'
   ],
   betaNote: 'Snackpot is a test version (Beta).',
   register: 'Register venue',
@@ -234,6 +236,7 @@ const en: PartnerStrings = {
   logout: 'Sign out',
   noCashback: 'Guest cashback is enabled after we verify your venue and till. Ordering works right away.',
   forVenues: 'For venues',
+  pricing: (d: string, r: string) => `No commission until ${d}. Then ${r} of revenue via Snackpot, no monthly fee.`,
   cmdTitle: "Tell us what to change",
   cmdPh: "e.g. beer 20 cents more, Kaiserschmarrn sold out today",
   cmdSend: "Prepare changes",
@@ -261,7 +264,7 @@ const cs: PartnerStrings = {
     'Hosté objednávají přes QR kód na stole – bez aplikace a bez registrace.',
     'Objednávky vidíte hned na mobilu nebo tabletu, se zvukem.',
     'Menu nahrajete z PDF nebo fotky jídelního lístku, nebo ho zadáte ručně.',
-    'Žádný měsíční paušál. Podmínky provize dostanete písemně před ostrým spuštěním.'
+    'Žádný měsíční paušál. První 3 měsíce zdarma, poté {rate} z objednávek a účtenek přes Snackpot.'
   ],
   betaNote: 'Snackpot je v testovací verzi (Beta).',
   register: 'Zaregistrovat podnik',
@@ -318,6 +321,7 @@ const cs: PartnerStrings = {
   logout: 'Odhlásit',
   noCashback: 'Cashback pro hosty zapneme po ověření podniku a pokladny. Objednávky fungují hned.',
   forVenues: 'Pro podniky',
+  pricing: (d: string, r: string) => `Bez provize do ${d}. Poté ${r} z tržeb přes Snackpot, bez paušálu.`,
   cmdTitle: "Řekněte, co změnit",
   cmdPh: "např. zdraž pivo o 20 centů, Kaiserschmarrn dnes není",
   cmdSend: "Připravit změny",
@@ -345,7 +349,7 @@ const hu: PartnerStrings = {
     'A vendégek az asztalon lévő QR-kóddal rendelnek – alkalmazás és regisztráció nélkül.',
     'A rendeléseket azonnal látja telefonon vagy tableten, hangjelzéssel.',
     'Az étlapot PDF-ként vagy fotóként töltheti fel – vagy kézzel adhatja meg.',
-    'Nincs havidíj. A jutalék feltételeit az éles indulás előtt írásban megkapja.'
+    'Nincs havidíj. Az első 3 hónap ingyenes, utána a Snackpoton át érkező forgalom (rendelések, blokkok) {rate}-a.'
   ],
   betaNote: 'A Snackpot tesztverzió (Béta).',
   register: 'Hely regisztrálása',
@@ -402,6 +406,7 @@ const hu: PartnerStrings = {
   logout: 'Kijelentkezés',
   noCashback: 'A vendégek cashbackjét a hely és a pénztár ellenőrzése után kapcsoljuk be. A rendelés azonnal működik.',
   forVenues: 'Helyeknek',
+  pricing: (d: string, r: string) => `Jutalékmentes eddig: ${d}. Utána a Snackpoton át érkező forgalom ${r}-a, havidíj nélkül.`,
   cmdTitle: "Mondja el, mit változtassunk",
   cmdPh: "pl. a sör legyen 20 centtel drágább, ma nincs Kaiserschmarrn",
   cmdSend: "Változások előkészítése",

@@ -42,7 +42,7 @@
 
 ## 4. Ekonomika jednej návštevy (kľúčové riziko)
 
-> ✅ **Zapracované v aplikácii (december 2026):** cashback v % z účtu, vyššie % pre nového hosťa, strop na návštevu, happy hour, poplatok 0,50 € za overenú návštevu.
+> ✅ **Zapracované v aplikácii (december 2026):** cashback v % z účtu, vyššie % pre nového hosťa, strop na návštevu, happy hour, provízia 5 % z tržieb cez Snackpot (bez paušálu).
 
 Pôvodný návrh: hosť dostane 2 €, Snackpot si vezme 1 € → **podnik zaplatí 3 €**.
 
@@ -60,9 +60,8 @@ Pôvodný návrh: hosť dostane 2 €, Snackpot si vezme 1 € → **podnik zapl
 **Navrhovaný cenník:**
 | Balík | Cena | Obsah |
 |---|---|---|
-| Start (pilot) | 0 € / 3 mesiace | cashback, štatistiky |
-| Gastro | 29 € / mesiac + 0,50 € za overenú návštevu | + happy hour, kampane |
-| Gastro + Team | 49 € / mesiac + 0,50 € za návštevu | + dochádzka personálu (PIN + GPS) |
+| Pilot | 0 € / 3 mesiace | objednávky zo stola, menu z PDF, cashback, štatistiky |
+| Potom | **5 % z tržieb cez Snackpot**, bez paušálu | všetko vrátane happy hour a dochádzky personálu |
 
 ## 5. Čo potrebujeme, aby sme sa dostali k čo najviac ľuďom a podnikom
 

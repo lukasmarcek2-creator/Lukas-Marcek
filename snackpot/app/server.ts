@@ -13,7 +13,7 @@ import { firebaseVerifier, type Verifier } from './server/auth';
 import { commandPrompt, parseCommandReply, planActions } from './server/commands';
 import { MENU_IMPORT_MAX_BYTES, MENU_IMPORT_PROMPT, MENU_IMPORT_TYPES, parseMenuDraft, rateLimiter, validateRegistration } from './server/venues';
 import { MAX_OPEN_ORDERS_PER_USER, buildLines, canTransition, safeEqual, validateMenuItem, type OrderStatus } from './server/orders';
-import { PLANS, TRIAL_MONTHS, type PlanId, type ReportLang } from './server/billing';
+import { TRIAL_MONTHS, commissionRate, type ReportLang } from './server/billing';
 import { autoSendEnabled, runTrialJobs, sendMessage, smtpMailer } from './server/trial-jobs';
 import { BONUS, activeHappyHour, computeReward, jackpotVenueId, localTime } from './server/rewards';
 
@@ -416,7 +416,7 @@ app.get('/api/venue/:id/stats', (req, res) => {
     venue: { id: venue.id, name: venue.name, cashbackPercent: venue.cashbackPercent, newGuestPercent: venue.newGuestPercent, maxCashback: venue.maxCashback },
     happyHourToday: store.happyHourOverride(venue.id),
     trial: store.trialInfo(venue.id),
-    plans: PLANS,
+    commissionRate: commissionRate(),
     stats: store.venueStats(venue.id, days)
   });
 });
@@ -454,13 +454,15 @@ app.post('/api/admin/venue-token', (req, res) => {
 const registerLimit = rateLimiter(5, 60 * 60_000);
 const importLimit = rateLimiter(10, 60 * 60_000);
 
-app.get('/api/partner/config', (_req, res) => res.json({ success: true, menuImport: Boolean(ai) }));
+app.get('/api/partner/config', (_req, res) => res.json({ success: true, menuImport: Boolean(ai), commissionRate: commissionRate(), trialMonths: TRIAL_MONTHS }));
 
 app.post('/api/partner/register', (req, res) => {
   if (!registerLimit(req.ip || 'x')) return res.status(429).json({ success: false, error: 'Príliš veľa pokusov. Skúste to o hodinu.' });
   const v = validateRegistration(req.body ?? {});
   if ('error' in v) return res.status(400).json({ success: false, error: v.error });
   store.registerVenue(v);
+  // 3 mesiace bez provízie od registrácie; report pred koncom ide na e-mail podniku
+  store.setVenueAccount({ venueId: v.id, trialStart: v.createdAt, contactName: '', contactEmail: v.email, lang: v.lang === 'de' || v.lang === 'en' ? v.lang : v.lang === 'sk' ? 'sk' : 'de' });
   const token = store.createManagerToken(v.id);
   console.log(`[partner] nová prevádzka ${v.id} (${v.country ?? '?'})`);
   res.json({ success: true, venue: { id: v.id, name: v.name }, token });
@@ -471,7 +473,7 @@ app.get('/api/venue/:id/info', (req, res) => {
   const venue = requireManager(req, res);
   if (!venue) return;
   const reg = store.registeredVenue(venue.id);
-  res.json({ success: true, venue: { id: venue.id, name: venue.name, cashback: venue.isPartner || reg?.status === 'partner' }, tables: store.tables(venue.id).length, items: store.menu(venue.id).length });
+  res.json({ success: true, venue: { id: venue.id, name: venue.name, cashback: venue.isPartner || reg?.status === 'partner' }, tables: store.tables(venue.id).length, items: store.menu(venue.id).length, trial: store.trialInfo(venue.id), commissionRate: commissionRate() });
 });
 
 /** Návrh menu z PDF alebo fotky jedálneho lístka (Gemini). Nič neukladá – podnik návrh skontroluje. */
@@ -752,12 +754,11 @@ app.post('/api/venue/:id/tables', (req, res) => {
 
 // --- Admin: účty podnikov, skúšobná doba, reporty --------------------------------
 
-// Zmluva s podnikom: tarif, začiatok 3-mesačnej skúšobnej doby, kontakt pre report
+// Zmluva s podnikom: začiatok 3-mesačnej skúšobnej doby, kontakt pre report
 app.post('/api/admin/venue-account', (req, res) => {
   if (!requireAdmin(req, res)) return;
-  const { venueId, plan = 'gastro', trialStart, contactName = '', contactEmail, lang = 'de' } = req.body ?? {};
-  if (!venueById(venueId)) return res.status(404).json({ success: false, error: 'Neznámy podnik.' });
-  if (!(plan in PLANS)) return res.status(400).json({ success: false, error: 'Neznámy tarif.' });
+  const { venueId, trialStart, contactName = '', contactEmail, lang = 'de' } = req.body ?? {};
+  if (!shopById(venueId)) return res.status(404).json({ success: false, error: 'Neznámy podnik.' });
   if (!['sk', 'de', 'en'].includes(lang)) return res.status(400).json({ success: false, error: 'Jazyk sk / de / en.' });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(contactEmail || ''))) {
     return res.status(400).json({ success: false, error: 'Neplatný e-mail podniku.' });
@@ -765,7 +766,7 @@ app.post('/api/admin/venue-account', (req, res) => {
   const start = trialStart ? new Date(trialStart) : new Date();
   if (Number.isNaN(start.getTime())) return res.status(400).json({ success: false, error: 'Neplatný dátum.' });
   store.setVenueAccount({
-    venueId, plan: plan as PlanId, trialStart: start.toISOString(),
+    venueId, trialStart: start.toISOString(),
     contactName: String(contactName), contactEmail: String(contactEmail), lang: lang as ReportLang
   });
   res.json({ success: true, trialMonths: TRIAL_MONTHS, trial: store.trialInfo(venueId) });
