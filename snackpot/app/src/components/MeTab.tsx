@@ -113,10 +113,10 @@ async function shareOrDownload(blob: Blob | null, text: string, filename: string
 }
 
 /** Ukazovateľ postupu k ďalšej odmene */
-function Progress({ value, max }: { value: number; max: number }) {
+function Progress({ value, max, label }: { value: number; max: number; label: string }) {
   const w = Math.min(100, Math.round((value / Math.max(max, 1)) * 100));
   return (
-    <div className="h-2 rounded-full bg-card2 overflow-hidden" role="progressbar" aria-valuenow={value} aria-valuemax={max}>
+    <div className="h-2 rounded-full bg-card2 overflow-hidden" role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}>
       <div className="h-full brand-grad rounded-full transition-all duration-700" style={{ width: `${w}%` }} />
     </div>
   );
@@ -209,7 +209,7 @@ export function MeTab({ lang, onStatus }: { lang: Language; onStatus: (s: { type
         <div className={card}>
           <h3 className="font-extrabold text-orange-400 flex items-center gap-1.5 text-sm"><Flame className="w-4 h-4" /> {t.streak}</h3>
           <div className="text-2xl font-black text-white">{me?.streakWeeks ?? 0} <span className="text-xs text-muted">{t.weeks(me?.streakWeeks ?? 0)}</span></div>
-          <Progress value={(me?.streakWeeks ?? 0) % (me?.bonusRules.streakEveryWeeks ?? 4)} max={me?.bonusRules.streakEveryWeeks ?? 4} />
+          <Progress label={t.streak} value={(me?.streakWeeks ?? 0) % (me?.bonusRules.streakEveryWeeks ?? 4)} max={me?.bonusRules.streakEveryWeeks ?? 4} />
           <p className="text-xs text-muted">{t.streakDesc(me?.bonusRules.streakEveryWeeks ?? 4, me?.bonusRules.streak ?? 2)}</p>
         </div>
         <div className={card}>
@@ -218,7 +218,7 @@ export function MeTab({ lang, onStatus }: { lang: Language; onStatus: (s: { type
             {me?.venuesVisited ?? 0}
             {nextMilestone && <span className="text-xs text-muted"> / {nextMilestone}</span>}
           </div>
-          <Progress value={me?.venuesVisited ?? 0} max={nextMilestone ?? me?.venuesVisited ?? 1} />
+          <Progress label={t.discover} value={me?.venuesVisited ?? 0} max={nextMilestone ?? me?.venuesVisited ?? 1} />
           <p className="text-xs text-muted">
             {t.discoverDesc}{' '}
             {milestones.map((n) => `${n} ${t.venues} +${me!.bonusRules.discovery[n]} €`).join(' · ')}

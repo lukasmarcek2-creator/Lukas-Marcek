@@ -7,6 +7,7 @@ import { VENUES, distanceMeters } from './src/data';
 import { verifyReceipt } from './server/receipts';
 import { Store, type Visit } from './server/store';
 import { fetchNearby } from './server/nearby';
+import { errorCode } from './server/errors';
 import { MAX_OPEN_ORDERS_PER_USER, buildLines, canTransition, safeEqual, validateMenuItem, type OrderStatus } from './server/orders';
 import { PLANS, TRIAL_MONTHS, type PlanId, type ReportLang } from './server/billing';
 import { autoSendEnabled, runTrialJobs, sendMessage, smtpMailer } from './server/trial-jobs';
@@ -19,6 +20,19 @@ const app = express();
 app.set('trust proxy', true); // Cloud Run / reverse proxy
 app.disable('x-powered-by');
 app.use(express.json({ limit: '10mb' }));
+
+// Ku každej chybe doplní kód, ktorý appka preloží do jazyka hosťa (text ostáva ako záloha)
+app.use((_req, res, next) => {
+  const json = res.json.bind(res);
+  res.json = (body: any) => {
+    if (body && body.success === false && typeof body.error === 'string' && !body.code) {
+      const c = errorCode(body.error);
+      if (c) Object.assign(body, c);
+    }
+    return json(body);
+  };
+  next();
+});
 
 const store = new Store(process.env.DATA_FILE || path.join(ROOT, 'data', 'db.json'));
 const ai = process.env.GEMINI_API_KEY ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }) : null;
@@ -192,7 +206,7 @@ app.post('/api/verify-visit', async (req, res) => {
 
     if (!req.body?.imageBase64) return res.status(400).json({ success: false, error: 'Chýba fotka jedla.' });
     const photo = await checkFoodPhoto(String(req.body.imageBase64));
-    if (!photo.ok) return res.status(422).json({ success: false, error: photo.note });
+    if (!photo.ok) return res.status(422).json({ success: false, error: photo.note, code: 'photo_rejected' });
 
     const check = await verifyReceipt(qrPayload, venue);
     const now = new Date();

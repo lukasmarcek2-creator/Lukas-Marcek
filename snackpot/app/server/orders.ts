@@ -12,6 +12,8 @@ export interface MenuItem {
   emoji?: string;
   available: boolean;
   sort: number;
+  /** kódy alergénov A–R (EÚ 1169/2011) */
+  allergens?: string[];
 }
 
 export interface Table {
@@ -66,6 +68,7 @@ export function safeEqual(a: string, b: string) {
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
+const ALLERGENS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'L', 'M', 'N', 'O', 'P', 'R'];
 
 export interface OrderInput {
   items?: unknown;
@@ -111,6 +114,9 @@ export function validateMenuItem(raw: Record<string, unknown>, venueId: string, 
     price: r2(price),
     emoji: String(raw.emoji ?? existing?.emoji ?? '').trim().slice(0, 4) || undefined,
     available: raw.available === undefined ? existing?.available ?? true : Boolean(raw.available),
+    allergens: Array.isArray(raw.allergens)
+      ? [...new Set((raw.allergens as unknown[]).map((a) => String(a).toUpperCase()).filter((a) => ALLERGENS.includes(a)))].sort()
+      : existing?.allergens,
     sort: Number.isFinite(Number(raw.sort)) ? Number(raw.sort) : existing?.sort ?? 0
   };
 }

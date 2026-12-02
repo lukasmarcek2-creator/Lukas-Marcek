@@ -3,6 +3,7 @@ import type { Language } from './data';
 
 const guest = {
   sk: {
+    beta: 'Beta', betaInfo: 'Testovacia verzia Snackpotu', prices: 'Ceny vrátane DPH. Žiadne poplatky navyše.', allergens: 'Alergény', allergensInfo: 'Informácie o alergénoch vám rád poskytne aj personál.', imprint: 'Impressum', privacy: 'Ochrana údajov',
     menu: 'Menu', table: (t: string) => `Stôl ${t}`, browseOnly: 'Objednať môžete po naskenovaní QR kódu na stole.',
     add: 'Pridať', cart: 'Košík', items: (n: number) => `${n} ${n === 1 ? 'položka' : n >= 2 && n <= 4 ? 'položky' : 'položiek'}`,
     order: 'Objednať', note: 'Poznámka pre kuchyňu (nepovinné)', notePh: 'napr. bez cibule, alergia na orechy',
@@ -13,6 +14,7 @@ const guest = {
     empty: 'Podnik zatiaľ nemá menu.', unavailable: 'Momentálne nedostupné', invalidTable: 'QR kód stola je neplatný. Naskenujte kód priamo na stole.'
   },
   de: {
+    beta: 'Beta', betaInfo: 'Testversion von Snackpot', prices: 'Preise inkl. MwSt. Keine zusätzlichen Gebühren.', allergens: 'Allergene', allergensInfo: 'Unser Personal informiert Sie gerne über Allergene.', imprint: 'Impressum', privacy: 'Datenschutz',
     menu: 'Speisekarte', table: (t: string) => `Tisch ${t}`, browseOnly: 'Bestellen können Sie nach dem Scannen des QR-Codes am Tisch.',
     add: 'Hinzufügen', cart: 'Warenkorb', items: (n: number) => `${n} ${n === 1 ? 'Artikel' : 'Artikel'}`,
     order: 'Bestellen', note: 'Anmerkung für die Küche (optional)', notePh: 'z. B. ohne Zwiebel, Nussallergie',
@@ -23,6 +25,7 @@ const guest = {
     empty: 'Das Lokal hat noch keine Speisekarte.', unavailable: 'Derzeit nicht verfügbar', invalidTable: 'Ungültiger Tisch-QR-Code. Bitte den Code direkt am Tisch scannen.'
   },
   en: {
+    beta: 'Beta', betaInfo: 'Test version of Snackpot', prices: 'Prices include VAT. No extra fees.', allergens: 'Allergens', allergensInfo: 'Our staff will gladly tell you more about allergens.', imprint: 'Legal notice', privacy: 'Privacy',
     menu: 'Menu', table: (t: string) => `Table ${t}`, browseOnly: 'You can order after scanning the QR code on your table.',
     add: 'Add', cart: 'Cart', items: (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`,
     order: 'Order', note: 'Note for the kitchen (optional)', notePh: 'e.g. no onion, nut allergy',
@@ -33,6 +36,7 @@ const guest = {
     empty: 'This venue has no menu yet.', unavailable: 'Currently unavailable', invalidTable: 'Invalid table QR code. Please scan the code on your table.'
   },
   cs: {
+    beta: 'Beta', betaInfo: 'Testovací verze Snackpotu', prices: 'Ceny včetně DPH. Žádné poplatky navíc.', allergens: 'Alergeny', allergensInfo: 'Informace o alergenech vám rád poskytne i personál.', imprint: 'Impressum', privacy: 'Ochrana údajů',
     menu: 'Menu', table: (t: string) => `Stůl ${t}`, browseOnly: 'Objednat můžete po naskenování QR kódu na stole.',
     add: 'Přidat', cart: 'Košík', items: (n: number) => `${n} ${n === 1 ? 'položka' : n >= 2 && n <= 4 ? 'položky' : 'položek'}`,
     order: 'Objednat', note: 'Poznámka pro kuchyni (nepovinné)', notePh: 'např. bez cibule, alergie na ořechy',
@@ -43,6 +47,7 @@ const guest = {
     empty: 'Podnik zatím nemá menu.', unavailable: 'Momentálně nedostupné', invalidTable: 'Neplatný QR kód stolu. Naskenujte kód přímo na stole.'
   },
   hu: {
+    beta: 'Béta', betaInfo: 'A Snackpot tesztverziója', prices: 'Az árak tartalmazzák az áfát. Nincs további díj.', allergens: 'Allergének', allergensInfo: 'Az allergénekről a személyzet is szívesen tájékoztat.', imprint: 'Impresszum', privacy: 'Adatvédelem',
     menu: 'Étlap', table: (t: string) => `${t}. asztal`, browseOnly: 'Rendelni az asztalon lévő QR-kód beolvasása után lehet.',
     add: 'Hozzáadás', cart: 'Kosár', items: (n: number) => `${n} tétel`,
     order: 'Rendelés', note: 'Megjegyzés a konyhának (nem kötelező)', notePh: 'pl. hagyma nélkül, diófélékre allergiás',
@@ -56,6 +61,7 @@ const guest = {
 
 const venue = {
   sk: {
+    allergensLabel: 'Alergény (ťuknite na všetky, ktoré jedlo obsahuje)',
     loginFirst: 'Prihláste sa prístupovým kódom podniku.', loginBtn: 'Prihlásiť', codePh: 'Prístupový kód podniku',
     orders: 'Objednávky', menuTab: 'Menu a stoly', noOrders: 'Zatiaľ žiadne objednávky. Nové sa objavia samé.', newOrder: 'Nová objednávka!',
     accept: 'Prijať', prepare: 'Pripravuje sa', serve: 'Podané', cancel: 'Zrušiť', done: 'Vybavené dnes',
@@ -67,6 +73,7 @@ const venue = {
     standHeadline: 'Objednajte si priamo z mobilu', standSub: 'Naskenujte, vyberte z menu a my to prinesieme. Z bločku potom získate cashback.'
   },
   de: {
+    allergensLabel: 'Allergene (alle antippen, die enthalten sind)',
     loginFirst: 'Bitte mit dem Zugangscode des Lokals anmelden.', loginBtn: 'Anmelden', codePh: 'Zugangscode des Lokals',
     orders: 'Bestellungen', menuTab: 'Karte & Tische', noOrders: 'Noch keine Bestellungen. Neue erscheinen automatisch.', newOrder: 'Neue Bestellung!',
     accept: 'Annehmen', prepare: 'In Zubereitung', serve: 'Serviert', cancel: 'Stornieren', done: 'Heute erledigt',
@@ -78,6 +85,7 @@ const venue = {
     standHeadline: 'Direkt vom Handy bestellen', standSub: 'Scannen, aus der Karte wählen – wir bringen es. Mit dem Beleg gibt es danach Cashback.'
   },
   en: {
+    allergensLabel: 'Allergens (tap all that apply)',
     loginFirst: 'Sign in with the venue access code.', loginBtn: 'Sign in', codePh: 'Venue access code',
     orders: 'Orders', menuTab: 'Menu & tables', noOrders: 'No orders yet. New ones appear automatically.', newOrder: 'New order!',
     accept: 'Accept', prepare: 'Preparing', serve: 'Served', cancel: 'Cancel', done: 'Done today',
@@ -89,6 +97,7 @@ const venue = {
     standHeadline: 'Order right from your phone', standSub: 'Scan, pick from the menu and we bring it. Your receipt then earns cashback.'
   },
   cs: {
+    allergensLabel: 'Alergeny (ťukněte na všechny, které jídlo obsahuje)',
     loginFirst: 'Přihlaste se přístupovým kódem podniku.', loginBtn: 'Přihlásit', codePh: 'Přístupový kód podniku',
     orders: 'Objednávky', menuTab: 'Menu a stoly', noOrders: 'Zatím žádné objednávky. Nové se objeví samy.', newOrder: 'Nová objednávka!',
     accept: 'Přijmout', prepare: 'Připravuje se', serve: 'Podáno', cancel: 'Zrušit', done: 'Vyřízeno dnes',
@@ -100,6 +109,7 @@ const venue = {
     standHeadline: 'Objednejte si přímo z mobilu', standSub: 'Naskenujte, vyberte z menu a my to přineseme. Z účtenky pak získáte cashback.'
   },
   hu: {
+    allergensLabel: 'Allergének (koppintson mindegyikre, amit tartalmaz)',
     loginFirst: 'Lépjen be a hely hozzáférési kódjával.', loginBtn: 'Belépés', codePh: 'A hely hozzáférési kódja',
     orders: 'Rendelések', menuTab: 'Étlap és asztalok', noOrders: 'Még nincs rendelés. Az újak automatikusan megjelennek.', newOrder: 'Új rendelés!',
     accept: 'Elfogad', prepare: 'Készül', serve: 'Felszolgálva', cancel: 'Törlés', done: 'Ma elintézve',

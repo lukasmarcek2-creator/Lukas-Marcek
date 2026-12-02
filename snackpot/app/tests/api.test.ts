@@ -111,3 +111,13 @@ test('mesačná karta sumarizuje overené návštevy', async () => {
   assert.equal(m.visits, 1);
   assert.equal(m.cashback, walletAfterFirst);
 });
+
+test('chyby majú kód na preklad (aj s parametrami)', async () => {
+  const far = await (await post('/api/verify-visit', { venueId: 'demo-4', qrPayload: freshRksv(), imageBase64: 'x', userLat: 48.14, userLng: 17.1, accuracy: 10 })).json();
+  assert.equal(far.code, 'gps_far');
+  assert.ok(far.params.m > 1000);
+  assert.equal(far.params.r, 150);
+  const fresh = { 'x-user-id': '88888888-8888-4888-8888-888888888888' };
+  assert.equal((await (await post('/api/referral', { code: 'XXXXXX' }, fresh)).json()).code, 'ref_invalid');
+  assert.equal((await (await post('/api/referral', { code: 'XXXXXX' })).json()).code, 'ref_after_visit');
+});

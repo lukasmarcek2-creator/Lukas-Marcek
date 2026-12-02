@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, ChefHat, ChevronRight, Minus, Plus, ScanLine, ShoppingBag, X } from 'lucide-react';
-import { api } from '../api';
+import { API_BASE, api } from '../api';
+import { allergenList, allergenName } from '../allergens';
+import { BetaBadge } from './BetaBadge';
 import type { Language } from '../data';
 import { OG } from '../orderStrings';
 import { haptic, money } from '../ui';
 import { LangPicker } from './LangPicker';
+import { Sheet } from './Sheet';
 import { takePreloadedMenu } from '../preload';
 
-interface MenuItem { id: string; category: string; name: string; description?: string; price: number; emoji?: string }
+interface MenuItem { id: string; category: string; name: string; description?: string; price: number; emoji?: string; allergens?: string[] }
 interface Order {
   id: string; number: number; table: string; total: number; note: string;
   status: 'new' | 'accepted' | 'preparing' | 'served' | 'cancelled';
@@ -37,6 +40,7 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
   const [cat, setCat] = useState<string>('');
   const [cart, setCart] = useState<Record<string, number>>({});
   const [cartOpen, setCartOpen] = useState(false);
+  const [legendOpen, setLegendOpen] = useState(false);
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -190,7 +194,7 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
           <button onClick={onClose} aria-label={closeLabel ?? t.close} className="press w-11 h-11 shrink-0 rounded-full bg-card grid place-items-center"><ArrowLeft className="w-5 h-5" /></button>
           <div className="min-w-0 flex-1">
             <h1 className="font-black text-xl leading-tight line-clamp-2">{venueName || t.menu}</h1>
-            <div className="text-sm text-muted">{table && tableOk ? t.table(table) : t.menu}</div>
+            <div className="text-sm text-muted flex items-center gap-2">{table && tableOk ? t.table(table) : t.menu} <BetaBadge label={t.beta} info={t.betaInfo} /></div>
           </div>
           <LangPicker lang={lang} onLang={onLang} />
         </header>
@@ -205,7 +209,7 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
           <div className="flex gap-2 overflow-x-auto no-scrollbar px-4 py-2">
             {categories.map((c) => (
               <button key={c} onClick={() => jump(c)}
-                className={`press shrink-0 h-9 px-4 rounded-full text-sm font-bold border ${cat === c ? 'bg-white text-ink border-white' : 'bg-card border-line'}`}>{c}</button>
+                className={`press shrink-0 h-11 px-4 rounded-full text-sm font-bold border ${cat === c ? 'bg-white text-ink border-white' : 'bg-card border-line'}`}>{c}</button>
             ))}
           </div>
         )}
@@ -221,13 +225,19 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
                     <span className="flex-1 min-w-0">
                       <span className="block font-bold">{i.name}</span>
                       {i.description && <span className="block text-xs text-muted">{i.description}</span>}
+                      {i.allergens && i.allergens.length > 0 && (
+                        <button onClick={() => setLegendOpen(true)} className="text-xs text-muted underline decoration-dotted"
+                          aria-label={`${t.allergens}: ${i.allergens.map((a) => allergenName(lang, a)).join(', ')}`}>
+                          {t.allergens}: {i.allergens.join(', ')}
+                        </button>
+                      )}
                       <span className="block text-sm font-bold text-gold tabular-nums mt-0.5">{money(i.price, lang)}</span>
                     </span>
                     {canOrder && (cart[i.id] ? (
                       <span className="flex items-center gap-2 shrink-0">
-                        <button onClick={() => change(i.id, -1)} aria-label="−" className="press w-9 h-9 rounded-full bg-card2 grid place-items-center"><Minus className="w-4 h-4" /></button>
+                        <button onClick={() => change(i.id, -1)} aria-label={`− ${i.name}`} className="press w-11 h-11 rounded-full bg-card2 grid place-items-center"><Minus className="w-4 h-4" /></button>
                         <span className="w-5 text-center font-black tabular-nums">{cart[i.id]}</span>
-                        <button onClick={() => change(i.id, 1)} aria-label="+" className="press w-9 h-9 rounded-full brand-grad text-ink grid place-items-center"><Plus className="w-4 h-4" /></button>
+                        <button onClick={() => change(i.id, 1)} aria-label={`+ ${i.name}`} className="press w-11 h-11 rounded-full brand-grad text-ink grid place-items-center"><Plus className="w-4 h-4" /></button>
                       </span>
                     ) : (
                       <button onClick={() => change(i.id, 1)} aria-label={`${t.add}: ${i.name}`} className="press shrink-0 w-10 h-10 rounded-full brand-grad text-ink grid place-items-center"><Plus className="w-5 h-5" /></button>
@@ -237,6 +247,16 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
               </ul>
             </section>
           ))}
+          {items && items.length > 0 && (
+            <footer className="pt-6 pb-2 text-sm text-muted space-y-2">
+              <p>{t.prices}</p>
+              <p className="flex flex-wrap gap-x-4 gap-y-2">
+                <button onClick={() => setLegendOpen(true)} className="underline min-h-11">{t.allergens}</button>
+                <a className="underline min-h-11 inline-flex items-center" href={`${API_BASE}/impressum`}>{t.imprint}</a>
+                <a className="underline min-h-11 inline-flex items-center" href={`${API_BASE}/datenschutz#${lang === 'de' ? 'de' : lang === 'sk' || lang === 'cs' ? 'sk' : 'en'}`}>{t.privacy}</a>
+              </p>
+            </footer>
+          )}
         </main>
 
         {canOrder && count > 0 && (
@@ -250,19 +270,32 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
           </div>
         )}
 
+        {legendOpen && (
+          <Sheet onClose={() => setLegendOpen(false)} labelledBy="allergen-title" closeLabel={t.close} z="z-[56]">
+            <div className="p-5">
+              <h2 id="allergen-title" className="text-2xl font-black">{t.allergens}</h2>
+              <dl className="mt-3 grid grid-cols-[2rem_minmax(0,1fr)] gap-y-2">
+                {allergenList(lang).map(([c, name]) => (
+                  <div key={c} className="contents"><dt className="font-black text-gold">{c}</dt><dd>{name}</dd></div>
+                ))}
+              </dl>
+              <p className="mt-4 text-sm text-muted">{t.allergensInfo}</p>
+              <button data-autofocus onClick={() => setLegendOpen(false)} className="press mt-4 w-full h-12 rounded-2xl bg-card2 font-bold">{t.close}</button>
+            </div>
+          </Sheet>
+        )}
         {cartOpen && (
-          <div className="fixed inset-0 z-[55] flex items-end justify-center" role="dialog" aria-modal="true">
-            <button aria-label={t.close} onClick={() => setCartOpen(false)} className="absolute inset-0 bg-black/60" />
-            <div className="anim-sheet relative w-full max-w-md bg-card rounded-t-[28px] border-t border-line p-5 safe-bottom max-h-[85vh] overflow-y-auto">
-              <h2 className="text-2xl font-black">{t.cart}</h2>
+          <Sheet onClose={() => setCartOpen(false)} labelledBy="cart-title" closeLabel={t.close} z="z-[55]">
+            <div className="p-5">
+              <h2 id="cart-title" className="text-2xl font-black">{t.cart}</h2>
               <p className="text-sm text-muted">{venueName} · {t.table(table!)}</p>
               <ul className="mt-4 divide-y divide-line">
                 {(items ?? []).filter((i) => cart[i.id]).map((i) => (
                   <li key={i.id} className="flex items-center gap-3 py-3">
                     <span className="flex-1 min-w-0 font-semibold">{i.name}</span>
-                    <button onClick={() => change(i.id, -1)} aria-label="−" className="press w-8 h-8 rounded-full bg-card2 grid place-items-center"><Minus className="w-4 h-4" /></button>
+                    <button onClick={() => change(i.id, -1)} aria-label={`− ${i.name}`} className="press w-11 h-11 rounded-full bg-card2 grid place-items-center"><Minus className="w-4 h-4" /></button>
                     <span className="w-5 text-center font-black">{cart[i.id]}</span>
-                    <button onClick={() => change(i.id, 1)} aria-label="+" className="press w-8 h-8 rounded-full bg-card2 grid place-items-center"><Plus className="w-4 h-4" /></button>
+                    <button onClick={() => change(i.id, 1)} aria-label={`+ ${i.name}`} className="press w-11 h-11 rounded-full bg-card2 grid place-items-center"><Plus className="w-4 h-4" /></button>
                     <span className="w-20 text-right tabular-nums">{money(cart[i.id] * i.price, lang)}</span>
                   </li>
                 ))}
@@ -272,13 +305,13 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
                   className="mt-1 w-full rounded-2xl bg-card2 border border-line p-3 text-white" />
               </label>
               <div className="mt-3 flex justify-between text-lg font-black"><span>{t.total}</span><span className="tabular-nums">{money(total, lang)}</span></div>
-              <p className="mt-1 text-xs text-muted">{t.payInfo}</p>
+              <p className="mt-1 text-xs text-muted">{t.prices} {t.payInfo}</p>
               {error && <p className="mt-3 rounded-2xl bg-coral/15 text-coral p-3 font-semibold">{error}</p>}
               <button onClick={submit} disabled={sending || count === 0} className="press mt-4 w-full h-14 rounded-2xl brand-grad text-ink font-black text-lg disabled:opacity-60">
                 {sending ? t.sending : `${t.order} · ${money(total, lang)}`}
               </button>
             </div>
-          </div>
+          </Sheet>
         )}
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { haptic, money, useCountUp, type Strings } from '../ui';
+import { useDialog } from '../useDialog';
 import type { Language } from '../data';
 
 export interface CelebrationData {
@@ -19,6 +20,7 @@ export function Celebration({ s, lang, data, onClose, onShare }: {
   onClose: () => void;
   onShare: () => void;
 }) {
+  const ref = useDialog<HTMLDivElement>(onClose);
   const total = data.amount + data.bonuses.reduce((a, b) => a + b.amount, 0);
   const shown = useCountUp(data.status === 'verified' ? total : 0, 900);
   const pieces = useMemo(
@@ -39,7 +41,7 @@ export function Celebration({ s, lang, data, onClose, onShare }: {
   }, [data.status]);
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/95 backdrop-blur-sm p-6" role="dialog" aria-modal="true">
+    <div ref={ref} className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/95 backdrop-blur-sm p-6" role="dialog" aria-modal="true" aria-labelledby="celebration-title" aria-live="polite">
       {pieces.map((p, i) => (
         <span
           key={i}
@@ -53,7 +55,7 @@ export function Celebration({ s, lang, data, onClose, onShare }: {
       <div className="w-full max-w-sm text-center">
         {data.status === 'verified' ? (
           <>
-            <div className="text-muted font-semibold">{s.youGot}</div>
+            <div id="celebration-title" className="text-muted font-semibold">{s.youGot}</div>
             <div className="anim-pop text-6xl font-black text-money mt-1 tabular-nums">+{money(shown, lang)}</div>
             {data.percent !== null && <div className="text-muted mt-1">{data.percent} % {s.back}</div>}
             {data.bonuses.length > 0 && (
@@ -70,12 +72,12 @@ export function Celebration({ s, lang, data, onClose, onShare }: {
         ) : (
           <>
             <div className="anim-pop text-6xl">🧾</div>
-            <div className="text-3xl font-black text-white mt-3">{s.pendingTitle}</div>
+            <div id="celebration-title" className="text-3xl font-black text-white mt-3">{s.pendingTitle}</div>
             <p className="text-muted mt-2">{s.pendingText}</p>
           </>
         )}
         <div className="mt-8 grid gap-3">
-          <button onClick={onClose} className="press h-14 rounded-2xl brand-grad text-ink font-black text-lg">{s.great}</button>
+          <button data-autofocus onClick={onClose} className="press h-14 rounded-2xl brand-grad text-ink font-black text-lg">{s.great}</button>
           {data.status === 'verified' && (
             <button onClick={onShare} className="press h-12 rounded-2xl bg-card2 text-white font-bold">{s.share}</button>
           )}

@@ -15,7 +15,7 @@ export function BottomNav({ s, tab, onTab, onScan }: {
     <button
       onClick={() => { haptic(8); onTab(id); }}
       aria-current={tab === id ? 'page' : undefined}
-      className={`press flex-1 flex flex-col items-center gap-1 py-2 text-[11px] font-semibold ${tab === id ? 'text-white' : 'text-muted'}`}
+      className={`press flex-1 flex flex-col items-center gap-1 py-2 text-xs font-semibold ${tab === id ? 'text-white' : 'text-muted'}`}
     >
       <Icon className="w-6 h-6" strokeWidth={tab === id ? 2.4 : 1.8} />
       {label}

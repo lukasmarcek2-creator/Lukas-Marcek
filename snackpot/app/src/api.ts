@@ -1,3 +1,4 @@
+import { translateError } from './errors';
 import type { HappyHour, Venue } from './data';
 
 /** Anonymné ID zariadenia – server podľa neho vedie peňaženku. */
@@ -31,13 +32,21 @@ export function getPosition(): Promise<{ userLat: number; userLng: number; accur
 export const API_BASE = import.meta.env.VITE_API_BASE || '';
 
 export async function api(path: string, body?: unknown, headers: Record<string, string> = {}, method?: string) {
-  const res = await fetch(API_BASE + path, {
-    method: method ?? (body ? 'POST' : 'GET'),
-    headers: { 'Content-Type': 'application/json', 'x-user-id': DEVICE_ID, ...headers },
-    body: body ? JSON.stringify(body) : undefined
-  });
+  let res: Response;
+  try {
+    res = await fetch(API_BASE + path, {
+      method: method ?? (body ? 'POST' : 'GET'),
+      headers: { 'Content-Type': 'application/json', 'x-user-id': DEVICE_ID, ...headers },
+      body: body ? JSON.stringify(body) : undefined
+    });
+  } catch {
+    throw new Error(translateError('network', undefined, 'Bez pripojenia.'));
+  }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.success === false) throw new Error(data.error || 'Server je nedostupný. Skúste to neskôr.');
+  if (!res.ok || data.success === false) {
+    // hláška v jazyku hosťa (server posiela kód), inak pôvodný text
+    throw new Error(translateError(data.code, data.params, data.error || translateError('server_error', undefined, 'Chyba servera.')));
+  }
   return data;
 }
 

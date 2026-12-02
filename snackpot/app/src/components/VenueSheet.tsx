@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useDialog } from '../useDialog';
 import { BookOpen, Clock, ScanLine, X, Zap } from 'lucide-react';
 import { pct, type LiveVenue } from '../api';
 import { fmtDuration, venueEmoji, venueGradient, type Strings } from '../ui';
@@ -23,30 +23,26 @@ export function VenueSheet({ s, lang, v, onClose, onScan, onMenu, menuLabel }: {
   menuLabel: string;
 }) {
   const left = useHappyCountdown(v);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const ref = useDialog<HTMLDivElement>(onClose);
   const days = DAYS[lang] ?? DAYS.sk;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true">
-      <button aria-label="Zavrieť" onClick={onClose} className="absolute inset-0 bg-black/60" />
+    <div ref={ref} className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true" aria-labelledby="venue-sheet-title">
+      <button tabIndex={-1} aria-label="Zavrieť" onClick={onClose} className="absolute inset-0 bg-black/60" />
       <div className="anim-sheet relative w-full max-w-md bg-card rounded-t-[28px] border-t border-line overflow-hidden safe-bottom">
         <div className="h-40 grid place-items-center text-7xl" style={{ background: venueGradient(v.id) }}>{venueEmoji(v.category)}</div>
-        <button onClick={onClose} aria-label="Zavrieť" className="press absolute top-3 right-3 w-9 h-9 rounded-full bg-ink/70 grid place-items-center text-white">
+        <button onClick={onClose} aria-label="Zavrieť" className="press absolute top-3 right-3 w-11 h-11 rounded-full bg-ink/70 grid place-items-center text-white">
           <X className="w-5 h-5" />
         </button>
         <div className="p-5 space-y-4">
           <div>
-            <h2 className="text-2xl font-black text-white">{v.name}</h2>
+            <h2 id="venue-sheet-title" className="text-2xl font-black text-white">{v.name}</h2>
             <p className="text-muted">{v.category}</p>
           </div>
           {v.isPartner && (
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="bg-card2 rounded-2xl p-3"><div className="text-xl font-black brand-text">{pct(v.newGuestPercent)}</div><div className="text-[11px] text-muted">{s.firstVisit}</div></div>
-              <div className="bg-card2 rounded-2xl p-3"><div className="text-xl font-black text-white">{pct(v.cashbackPercent)}</div><div className="text-[11px] text-muted">{s.back}</div></div>
-              <div className="bg-card2 rounded-2xl p-3"><div className="text-xl font-black text-white">{v.maxCashback} €</div><div className="text-[11px] text-muted">max</div></div>
+              <div className="bg-card2 rounded-2xl p-3"><div className="text-xl font-black brand-text">{pct(v.newGuestPercent)}</div><div className="text-xs text-muted">{s.firstVisit}</div></div>
+              <div className="bg-card2 rounded-2xl p-3"><div className="text-xl font-black text-white">{pct(v.cashbackPercent)}</div><div className="text-xs text-muted">{s.back}</div></div>
+              <div className="bg-card2 rounded-2xl p-3"><div className="text-xl font-black text-white">{v.maxCashback} €</div><div className="text-xs text-muted">max</div></div>
             </div>
           )}
           {v.happyHourNow && left !== null && (

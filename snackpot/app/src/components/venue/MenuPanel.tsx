@@ -5,14 +5,15 @@ import type { Language } from '../../data';
 import { OG, OV, parseTableLabels } from '../../orderStrings';
 import { printStands } from '../../print';
 import { money } from '../../ui';
+import { allergenList } from '../../allergens';
 
-interface Item { id: string; category: string; name: string; description?: string; price: number; emoji?: string; available: boolean }
+interface Item { id: string; category: string; name: string; description?: string; price: number; emoji?: string; available: boolean; allergens?: string[] }
 interface Table { label: string; code: string }
 
 const tableUrl = (venueId: string, t: Table) =>
   `https://www.snackpot.eu/app/?venue=${encodeURIComponent(venueId)}&table=${encodeURIComponent(t.label)}&t=${encodeURIComponent(t.code)}`;
 
-const empty = { id: '', category: '', name: '', description: '', price: '', emoji: '' };
+const empty = { id: '', category: '', name: '', description: '', price: '', emoji: '', allergens: [] as string[] };
 
 /** Editor menu + stoly a tlač QR kódov na stoly */
 export function MenuPanel({ lang, venueId, venueName, token, onStatus }: {
@@ -41,7 +42,7 @@ export function MenuPanel({ lang, venueId, venueName, token, onStatus }: {
     try {
       await api(`/api/venue/${venueId}/menu`, {
         ...(form.id ? { id: form.id } : {}), name: form.name, category: form.category, description: form.description,
-        emoji: form.emoji, price: Number(String(form.price).replace(',', '.'))
+        emoji: form.emoji, allergens: form.allergens, price: Number(String(form.price).replace(',', '.'))
       }, auth);
       setForm(null);
       load();
@@ -90,6 +91,19 @@ export function MenuPanel({ lang, venueId, venueName, token, onStatus }: {
             <input aria-label={v.price} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="9,90" inputMode="decimal" className={input} />
             <input aria-label={v.category} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder={v.category} list="menu-cats" className={input} />
             <input aria-label={v.desc} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder={v.desc} className={`${input} col-span-2`} />
+            <fieldset className="col-span-2">
+              <legend className="text-sm text-muted mb-1">{v.allergensLabel}</legend>
+              <div className="flex flex-wrap gap-1.5">
+                {allergenList(lang).map(([c, name]) => {
+                  const on = form.allergens.includes(c);
+                  return (
+                    <button key={c} type="button" aria-pressed={on} title={name} aria-label={`${c} – ${name}`}
+                      onClick={() => setForm({ ...form, allergens: on ? form.allergens.filter((x) => x !== c) : [...form.allergens, c] })}
+                      className={`press w-11 h-11 rounded-xl font-black ${on ? 'bg-gold text-ink' : 'bg-card2 text-muted'}`}>{c}</button>
+                  );
+                })}
+              </div>
+            </fieldset>
             <datalist id="menu-cats">{cats.map((c) => <option key={c} value={c} />)}</datalist>
             <div className="col-span-2 grid grid-cols-2 gap-2">
               <button onClick={save} className="press h-11 rounded-xl brand-grad text-ink font-black">{v.save}</button>
@@ -106,13 +120,13 @@ export function MenuPanel({ lang, venueId, venueName, token, onStatus }: {
                   <span className="text-xl w-7 text-center">{i.emoji || '🍽️'}</span>
                   <span className="flex-1 min-w-0">
                     <span className="block font-semibold truncate">{i.name}</span>
-                    <span className="block text-xs text-muted tabular-nums">{money(i.price, lang)}</span>
+                    <span className="block text-xs text-muted tabular-nums">{money(i.price, lang)}{i.allergens?.length ? ` · ${i.allergens.join(', ')}` : ''}</span>
                   </span>
-                  <button onClick={() => toggle(i)} className={`press h-8 px-2.5 rounded-full text-xs font-bold ${i.available ? 'bg-money/20 text-money' : 'bg-coral/20 text-coral'}`}>
+                  <button onClick={() => toggle(i)} className={`press h-11 px-3 rounded-full text-sm font-bold ${i.available ? 'bg-money/20 text-money' : 'bg-coral/20 text-coral'}`}>
                     {i.available ? v.available : v.soldOut}
                   </button>
-                  <button onClick={() => setForm({ id: i.id, category: i.category, name: i.name, description: i.description ?? '', price: String(i.price), emoji: i.emoji ?? '' })} aria-label={v.save} className="press w-8 h-8 rounded-full bg-card2 grid place-items-center"><Pencil className="w-4 h-4" /></button>
-                  <button onClick={() => remove(i)} aria-label={v.delete} className="press w-8 h-8 rounded-full bg-card2 grid place-items-center"><Trash2 className="w-4 h-4" /></button>
+                  <button onClick={() => setForm({ id: i.id, category: i.category, name: i.name, description: i.description ?? '', price: String(i.price), emoji: i.emoji ?? '', allergens: i.allergens ?? [] })} aria-label={v.save} className="press w-11 h-11 rounded-full bg-card2 grid place-items-center"><Pencil className="w-4 h-4" /></button>
+                  <button onClick={() => remove(i)} aria-label={v.delete} className="press w-11 h-11 rounded-full bg-card2 grid place-items-center"><Trash2 className="w-4 h-4" /></button>
                 </li>
               ))}
             </ul>
@@ -132,7 +146,7 @@ export function MenuPanel({ lang, venueId, venueName, token, onStatus }: {
             <button onClick={() => print(tables)} className="press w-full h-12 rounded-2xl bg-white text-ink font-black flex items-center justify-center gap-2"><Printer className="w-5 h-5" /> {v.printAll} ({tables.length})</button>
             <div className="flex flex-wrap gap-2">
               {tables.map((t) => (
-                <button key={t.label} onClick={() => print([t])} title={v.print} className="press h-9 px-3 rounded-full bg-card2 text-sm font-bold flex items-center gap-1.5"><Printer className="w-3.5 h-3.5" /> {t.label}</button>
+                <button key={t.label} onClick={() => print([t])} title={v.print} className="press h-11 px-4 rounded-full bg-card2 text-sm font-bold flex items-center gap-1.5"><Printer className="w-3.5 h-3.5" /> {t.label}</button>
               ))}
             </div>
           </>

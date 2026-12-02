@@ -182,7 +182,7 @@ export function VenueTab({ lang, venue, onStatus }: {
                 <div key={h} title={`${h}:00 – ${n}`} className="flex-1 bg-teal-400/80 rounded-t" style={{ height: `${(n / maxHour) * 100}%`, minHeight: n ? 2 : 0 }} />
               ))}
             </div>
-            <div className="flex justify-between text-[9px] text-muted"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>
+            <div className="flex justify-between text-xs text-muted"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>
           </div>
 
           <div className={card}>

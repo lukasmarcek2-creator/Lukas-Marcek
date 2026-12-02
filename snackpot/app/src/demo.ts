@@ -140,7 +140,7 @@ const routes: [RegExp, string, Handler][] = [
 ];
 
 // --- objednávanie zo stola (ukážka: kuchyňa sama posúva stav) ---
-const MENUS: Record<string, { id: string; category: string; name: string; description?: string; price: number; emoji?: string; available: boolean; venueId: string; sort: number }[]> =
+const MENUS: Record<string, { id: string; category: string; name: string; description?: string; price: number; emoji?: string; allergens?: string[]; available: boolean; venueId: string; sort: number }[]> =
   Object.fromEntries(Object.entries(DEMO_MENUS).map(([v, list]) => [v, list.map((m, i) => ({ ...m, venueId: v, available: true, sort: i }))]));
 const TABLES: Record<string, { label: string; code: string }[]> = Object.fromEntries(Object.keys(DEMO_MENUS).map((v) => [v, ['1', '2', '3', '4', '5', 'Terasa 1'].map((label) => ({ label, code: 'demo' }))]));
 type DemoOrder = { id: string; number: number; venueId: string; table: string; userId: string; lines: { itemId: string; name: string; price: number; qty: number }[]; note: string; total: number; status: string; createdAt: string; updatedAt: string };
@@ -197,7 +197,7 @@ routes.push(
     const list = (MENUS[id] ??= []);
     const ex = list.find((m) => m.id === b.id);
     if (ex) Object.assign(ex, Object.fromEntries(Object.entries(b).filter(([, v]) => v !== undefined && v !== '')));
-    else list.push({ id: String(Date.now()), venueId: id, category: b.category || 'Menu', name: b.name, description: b.description, price: Number(b.price) || 0, emoji: b.emoji, available: true, sort: list.length });
+    else list.push({ id: String(Date.now()), venueId: id, category: b.category || 'Menu', name: b.name, description: b.description, price: Number(b.price) || 0, emoji: b.emoji, allergens: b.allergens, available: true, sort: list.length });
     return [200, { success: true, item: ex ?? list[list.length - 1] }];
   }],
   [/^\/api\/venue\/([\w-]+)\/menu\/([\w-]+)$/, 'DELETE', (_b, h, url) => {

@@ -9,6 +9,8 @@ import { VenueCard } from './components/VenueCard';
 import { VenueSheet } from './components/VenueSheet';
 import { Celebration, type CelebrationData } from './components/Celebration';
 import type { NearbyVenue } from './components/VenueMap';
+import { Sheet } from './components/Sheet';
+import { BetaBadge } from './components/BetaBadge';
 import { useVenueToken } from './components/venue/useVenueToken';
 import { OG, OV } from './orderStrings';
 import { DEMO, DEMO_PIN, DEMO_VENUE_CODE } from './demo';
@@ -37,7 +39,7 @@ function Segmented<T extends string>({ value, options, onChange }: { value: T; o
     <div className="flex bg-card rounded-full p-1 border border-line">
       {options.map(([v, label]) => (
         <button key={v} onClick={() => { haptic(6); onChange(v); }}
-          className={`press flex-1 h-9 rounded-full text-sm font-bold ${value === v ? 'bg-white text-ink' : 'text-muted'}`}>
+          className={`press flex-1 h-11 rounded-full text-sm font-bold ${value === v ? 'bg-white text-ink' : 'text-muted'}`}>
           {label}
         </button>
       ))}
@@ -47,6 +49,7 @@ function Segmented<T extends string>({ value, options, onChange }: { value: T; o
 
 export function App() {
   const [lang, setLangState] = useState<Language>(initialLang);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const s = S[lang];
   const t = TRANSLATIONS[lang];
   const setLang = (l: Language) => {
@@ -147,14 +150,14 @@ export function App() {
       <div className="w-full max-w-md pb-32">
         {/* Hlavička: peňaženka a séria – vždy na očiach */}
         <header className="sticky top-0 z-30 bg-ink/85 backdrop-blur-xl px-4 pt-4 pb-3 flex items-center justify-between">
-          <div className="text-2xl font-black tracking-tight">Snack<span className="brand-text">pot</span></div>
+          <div className="flex items-center gap-2"><div className="text-2xl font-black tracking-tight">Snack<span className="brand-text">pot</span></div><BetaBadge label={OG(lang).beta} info={OG(lang).betaInfo} /></div>
           <div className="flex items-center gap-2">
             {me.streakWeeks > 0 && (
-              <span className="flex items-center gap-1 rounded-full bg-card border border-line px-2.5 h-9 text-sm font-bold text-coral">
+              <span className="flex items-center gap-1 rounded-full bg-card border border-line px-3 h-11 text-sm font-bold text-coral">
                 <Flame className="w-4 h-4" /> {me.streakWeeks}
               </span>
             )}
-            <button onClick={() => setTab('rewards')} className="press rounded-full bg-card border border-line pl-3 pr-3.5 h-9 flex items-center gap-1.5">
+            <button onClick={() => setTab('rewards')} className="press rounded-full bg-card border border-line pl-3 pr-3.5 h-11 flex items-center gap-1.5">
               <span className="text-xs text-muted">{s.balance}</span>
               <span className="font-black text-money tabular-nums">{money(wallet, lang)}</span>
             </button>
@@ -187,7 +190,7 @@ export function App() {
             <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar px-4">
               {([['all', s.filterAll], ['happy', s.filterHappy], ['cafe', s.filterCafe], ['restaurant', s.filterRestaurant], ['bar', s.filterBar], ['bakery', s.filterBakery]] as [typeof filter, string][]).map(([f, label]) => (
                 <button key={f} onClick={() => { haptic(6); setFilter(f); }} aria-pressed={filter === f}
-                  className={`press shrink-0 h-9 px-4 rounded-full text-sm font-bold border ${filter === f ? 'bg-white text-ink border-white' : 'bg-card text-white border-line'}`}>
+                  className={`press shrink-0 h-11 px-4 rounded-full text-sm font-bold border ${filter === f ? 'bg-white text-ink border-white' : 'bg-card text-white border-line'}`}>
                   {label}
                 </button>
               ))}
@@ -244,7 +247,7 @@ export function App() {
         {tab === 'venue' && businessVenue && (
           <div className="px-4 mt-3 space-y-4">
             <h1 className="text-[32px] font-black">{s.business}</h1>
-            <select value={businessVenue.id} onChange={(e) => setBusinessVenueId(e.target.value)}
+            <select aria-label={s.business} value={businessVenue.id} onChange={(e) => setBusinessVenueId(e.target.value)}
               className="w-full h-12 rounded-2xl bg-card border border-line px-4 font-bold text-white">
               {partners.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
             </select>
@@ -309,11 +312,10 @@ export function App() {
       )}
 
       {nearbySheet && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true">
-          <button aria-label="Zavrieť" onClick={() => setNearbySheet(null)} className="absolute inset-0 bg-black/60" />
-          <div className="anim-sheet relative w-full max-w-md bg-card rounded-t-[28px] border-t border-line p-5 safe-bottom space-y-3">
-            <button onClick={() => setNearbySheet(null)} aria-label="Zavrieť" className="press absolute top-3 right-3 w-9 h-9 rounded-full bg-card2 grid place-items-center"><X className="w-5 h-5" /></button>
-            <h2 className="text-2xl font-black pr-10">{nearbySheet.name}</h2>
+        <Sheet onClose={() => setNearbySheet(null)} labelledBy="nearby-title" closeLabel="Zavrieť">
+          <div className="p-5 space-y-3 relative">
+            <button onClick={() => setNearbySheet(null)} aria-label="Zavrieť" className="press absolute top-3 right-3 w-11 h-11 rounded-full bg-card2 grid place-items-center"><X className="w-5 h-5" /></button>
+            <h2 id="nearby-title" className="text-2xl font-black pr-12">{nearbySheet.name}</h2>
             <p className="text-muted">{nearbySheet.category}{myPos && ` · ${dist(nearbySheet)}`}</p>
             <p className="rounded-2xl bg-card2 p-3 text-sm text-muted">{s.notPartnerYet}</p>
             <button onClick={() => { wantHere(nearbySheet); setNearbySheet(null); }} disabled={wanted.includes(nearbySheet.id)}
@@ -322,7 +324,7 @@ export function App() {
             </button>
             <p className="text-xs text-muted text-center">{s.osm}</p>
           </div>
-        </div>
+        </Sheet>
       )}
 
       <Suspense fallback={null}>

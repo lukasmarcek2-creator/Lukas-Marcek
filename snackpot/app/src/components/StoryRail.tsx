@@ -18,8 +18,8 @@ export function StoryRail({ s, venues, onOpen }: { s: Strings; venues: LiveVenue
                 {venueEmoji(v.category)}
               </div>
             </div>
-            <div className="mt-1.5 text-[11px] font-semibold text-white truncate">{v.name.replace(/^Demo /, '')}</div>
-            <div className={`text-[10px] font-bold ${v.jackpot ? 'text-coral' : 'text-gold'}`}>
+            <div className="mt-1.5 text-xs font-semibold text-white truncate">{v.name.replace(/^Demo /, '')}</div>
+            <div className={`text-xs font-bold ${v.jackpot ? 'text-coral' : 'text-gold'}`}>
               {v.jackpot ? s.jackpot : `×${v.happyHourNow!.multiplier}`}
             </div>
           </button>
