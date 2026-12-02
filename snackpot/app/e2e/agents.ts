@@ -187,10 +187,10 @@ async function venueSetup(b: Browser) {
     if (!popup) return 'bez popup okna (tlač v tom istom okne)';
     await popup.waitForLoadState();
     const html = await popup.content();
-    const n = (html.match(/<svg/g) ?? []).length;
+    const n = (html.match(/<img[^>]+src="data:image\/png/g) ?? []).length;
     const cashbackPromise = /Cashback/i.test(html);
     await popup.close();
-    if (cashbackPromise) throw new Error(`stojan sľubuje Cashback, hoci podnik cashback nemá (${n} SVG)`);
+    if (cashbackPromise) throw new Error(`stojan sľubuje Cashback, hoci podnik cashback nemá (${n} QR)`);
     return `${n} QR`;
   });
   r.ms += Date.now() - t0;
@@ -468,9 +468,17 @@ async function gameJourney(p: Page, r: AgentResult) {
       await p.getByRole('checkbox').click();
       await p.getByRole('checkbox').and(p.locator(':not(:checked)')).waitFor({ timeout: 5000 });
       await p.waitForTimeout(300);
-      const still = await p.locator('ol li', { hasText: `(${g.you})` }).count();
-      if (still) throw new Error('po skrytí som stále v rebríčku');
-      return 'som v rebríčku → skrytý (opt-out funguje)';
+      // skrytý hráč vidí len sám seba; ostatní ho v rebríčku nesmú vidieť
+      const seen = await p.evaluate(async () => {
+        const mine = await (await fetch('/api/game/leaderboard', { headers: { 'x-user-id': localStorage.getItem('snackpot-device-id') ?? '' } })).json();
+        const other = await (await fetch('/api/game/leaderboard', { headers: { 'x-user-id': crypto.randomUUID() } })).json();
+        const me = [...mine.top, ...(mine.me ? [mine.me] : [])].find((x: { me: boolean }) => x.me);
+        if (!me) return 'self-missing';
+        return other.top.some((x: { nick: number[]; xp: number }) => x.nick.join() === me.nick.join() && x.xp === me.xp) ? 'visible' : 'hidden';
+      });
+      if (seen === 'self-missing') throw new Error('po skrytí nevidím ani sám seba');
+      if (seen === 'visible') throw new Error('po skrytí ma ostatní stále vidia v rebríčku');
+      return 'skrytý pre ostatných, sám sa vidím (opt-out funguje)';
     }
     if (!me) throw new Error('nie som v rebríčku');
     return 'som v rebríčku (prezývka)';
