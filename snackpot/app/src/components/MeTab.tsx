@@ -1,3 +1,4 @@
+import { PS } from '../partnerStrings';
 import React, { useEffect, useState } from 'react';
 import { Flame, Gift, Map, Share2, Users } from 'lucide-react';
 import { api } from '../api';
@@ -245,6 +246,8 @@ export function MeTab({ lang, onStatus }: { lang: Language; onStatus: (s: { type
         />
         <button type="submit" className="w-full h-12 press rounded-2xl bg-purple-400 text-ink font-black text-base">{t.tipBtn}</button>
       </form>
+
+      <a href="./?partner" className="press flex items-center justify-center min-h-12 rounded-2xl border border-line text-muted font-bold">{PS[lang].forVenues} →</a>
     </div>
   );
 }

@@ -47,11 +47,12 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
   const [tableOk, setTableOk] = useState<boolean | null>(table ? null : false);
   const [order, setOrder] = useState<Order | null>(null); // posledná objednávka pri tomto podniku
   const [showStatus, setShowStatus] = useState(false);
+  const [cashback, setCashback] = useState(true); // samoobslužne registrované podniky zatiaľ bez cashbacku
   const sections = useRef<Record<string, HTMLElement | null>>({});
 
   useEffect(() => {
     (takePreloadedMenu(venueId) ?? api(`/api/venues/${encodeURIComponent(venueId)}/menu`))
-      .then((d) => { setVenueName(d.venue.name); setItems(d.items); setCat(d.items[0]?.category ?? ''); })
+      .then((d) => { setVenueName(d.venue.name); setCashback(d.cashback !== false); setItems(d.items); setCat(d.items[0]?.category ?? ''); })
       .catch((e) => { setItems([]); setError((e as Error).message); });
     if (table && code) {
       api(`/api/venues/${encodeURIComponent(venueId)}/table?table=${encodeURIComponent(table)}&t=${encodeURIComponent(code)}`)
@@ -169,13 +170,13 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
               ))}
               <li className="flex justify-between p-3 font-black"><span>{t.total}</span><span className="tabular-nums">{money(order.total, lang)}</span></li>
             </ul>
-            <p className="mt-3 text-sm text-muted">{t.payInfo}</p>
+            <p className="mt-3 text-sm text-muted">{cashback ? t.payInfo : t.payPlain}</p>
             {error && <p className="mt-3 rounded-2xl bg-coral/15 text-coral p-3 font-semibold">{error}</p>}
           </div>
           <div className="grid gap-3 pt-4">
-            <button onClick={() => onScan(venueId)} className="press h-14 rounded-2xl brand-grad text-ink font-black text-lg flex items-center justify-center gap-2">
+            {cashback && <button onClick={() => onScan(venueId)} className="press h-14 rounded-2xl brand-grad text-ink font-black text-lg flex items-center justify-center gap-2">
               <ScanLine className="w-6 h-6" /> {t.scanAfter}
-            </button>
+            </button>}
             {order.status === 'new' && <button onClick={cancelOrder} className="press h-12 rounded-2xl bg-card2 font-bold">{t.cancel}</button>}
             {order.status !== 'new' && canOrder && (
               <button onClick={() => setShowStatus(false)} className="press h-12 rounded-2xl bg-card2 font-bold">{t.orderMore}</button>
@@ -305,7 +306,7 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
                   className="mt-1 w-full rounded-2xl bg-card2 border border-line p-3 text-white" />
               </label>
               <div className="mt-3 flex justify-between text-lg font-black"><span>{t.total}</span><span className="tabular-nums">{money(total, lang)}</span></div>
-              <p className="mt-1 text-xs text-muted">{t.prices} {t.payInfo}</p>
+              <p className="mt-1 text-xs text-muted">{t.prices} {cashback ? t.payInfo : t.payPlain}</p>
               {error && <p className="mt-3 rounded-2xl bg-coral/15 text-coral p-3 font-semibold">{error}</p>}
               <button onClick={submit} disabled={sending || count === 0} className="press mt-4 w-full h-14 rounded-2xl brand-grad text-ink font-black text-lg disabled:opacity-60">
                 {sending ? t.sending : `${t.order} · ${money(total, lang)}`}

@@ -16,6 +16,9 @@ if (venue && table) {
   // QR na stole: menu sa začne sťahovať hneď a načíta sa iba ľahká časť appky
   preloadMenu(venue);
   root.render(<React.StrictMode><TableApp venueId={venue} table={table} code={q.get('t')} /></React.StrictMode>);
+} else if (q.has('partner')) {
+  // portál a registrácia pre podniky
+  import('./PartnerApp').then(({ PartnerApp }) => root.render(<React.StrictMode><PartnerApp /></React.StrictMode>));
 } else {
   import('./App').then(({ App }) => root.render(<React.StrictMode><App /></React.StrictMode>));
 }

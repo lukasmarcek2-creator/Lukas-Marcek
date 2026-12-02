@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pencil, Plus, Printer, Trash2 } from 'lucide-react';
-import { api } from '../../api';
+import { API_BASE, api } from '../../api';
 import type { Language } from '../../data';
 import { OG, OV, parseTableLabels } from '../../orderStrings';
 import { printStands } from '../../print';
@@ -10,8 +10,10 @@ import { allergenList } from '../../allergens';
 interface Item { id: string; category: string; name: string; description?: string; price: number; emoji?: string; available: boolean; allergens?: string[] }
 interface Table { label: string; code: string }
 
-const tableUrl = (venueId: string, t: Table) =>
-  `https://www.snackpot.eu/app/?venue=${encodeURIComponent(venueId)}&table=${encodeURIComponent(t.label)}&t=${encodeURIComponent(t.code)}`;
+// Na webe odkaz na tú istú doménu (aj testovacie prostredie); v natívnej appke na snackpot.eu
+const ORIGIN = API_BASE || (location.protocol.startsWith('http') ? location.origin : 'https://www.snackpot.eu');
+export const tableUrl = (venueId: string, t: Table) =>
+  `${ORIGIN}/app/?venue=${encodeURIComponent(venueId)}&table=${encodeURIComponent(t.label)}&t=${encodeURIComponent(t.code)}`;
 
 const empty = { id: '', category: '', name: '', description: '', price: '', emoji: '', allergens: [] as string[] };
 

@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import { BONUS, FEE_PER_VISIT, isNextWeek, localTime, referralCodeFor, type HappyHourOverride } from './rewards';
 import { inTrial, trialEnd, type PeriodStats, type VenueAccount } from './billing';
 import { DEMO_MENUS } from '../src/data';
+import type { RegisteredVenue } from './venues';
 import { OPEN_STATUSES, ORDER_RETENTION_DAYS, newTableCode, type MenuItem, type Order, type OrderStatus, type Table } from './orders';
 
 export interface OutboxMessage {
@@ -94,11 +95,12 @@ interface Db {
   menus: Record<string, MenuItem[]>;
   tables: Record<string, Table[]>;
   orders: Order[];
+  venues: RegisteredVenue[];
 }
 
 const empty = (): Db => ({
   users: {}, receiptHashes: {}, visits: [], bonuses: [], stempelLogs: [], staff: [],
-  venueTips: [], managers: [], happyHourOverrides: {}, venueAccounts: {}, outbox: [], menus: {}, tables: {}, orders: []
+  venueTips: [], managers: [], happyHourOverrides: {}, venueAccounts: {}, outbox: [], menus: {}, tables: {}, orders: [], venues: []
 });
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -404,6 +406,33 @@ export class Store {
   private ownMenu(venueId: string): MenuItem[] {
     if (!this.db.menus[venueId]) this.db.menus[venueId] = this.menu(venueId);
     return this.db.menus[venueId];
+  }
+
+  /** Hromadné uloženie menu (napr. po importe z PDF). replace = nahradí celé menu. */
+  addMenuItems(venueId: string, items: MenuItem[], replace: boolean) {
+    const list = replace ? [] : this.ownMenu(venueId);
+    const base = list.length;
+    items.forEach((it, i) => list.push({ ...it, venueId, sort: base + i }));
+    this.db.menus[venueId] = list;
+    this.save();
+    return list;
+  }
+
+  // --- samoobslužne zaregistrované podniky -------------------------------------------
+
+  registerVenue(v: RegisteredVenue) {
+    this.db.venues.push(v);
+    this.db.menus[v.id] ??= [];
+    this.save();
+    return v;
+  }
+
+  registeredVenues(): RegisteredVenue[] {
+    return this.db.venues;
+  }
+
+  registeredVenue(id: string): RegisteredVenue | undefined {
+    return this.db.venues.find((v) => v.id === id);
   }
 
   upsertMenuItem(item: MenuItem) {

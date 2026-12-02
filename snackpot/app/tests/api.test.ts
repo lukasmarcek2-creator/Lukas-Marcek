@@ -121,3 +121,42 @@ test('chyby majú kód na preklad (aj s parametrami)', async () => {
   assert.equal((await (await post('/api/referral', { code: 'XXXXXX' }, fresh)).json()).code, 'ref_invalid');
   assert.equal((await (await post('/api/referral', { code: 'XXXXXX' })).json()).code, 'ref_after_visit');
 });
+
+test('registrácia prevádzky: kód, menu naraz, stoly, objednávka hosťa – bez cashbacku', async () => {
+  const bad = await post('/api/partner/register', { name: 'X', email: 'zly' });
+  assert.equal(bad.status, 400);
+  const r = await post('/api/partner/register', { name: 'Gasthaus Test', email: 'Test@Example.at', category: 'Wirtshaus', lang: 'de' });
+  const reg = await r.json();
+  assert.equal(r.status, 200);
+  assert.match(reg.venue.id, /^gasthaus-test-[0-9a-f]{6}$/);
+  const id = reg.venue.id;
+  const auth = { authorization: `Bearer ${reg.token}` };
+  // bez kódu nič
+  assert.equal((await fetch(`${base}/api/venue/${id}/info`)).status, 401);
+  const info = await (await fetch(`${base}/api/venue/${id}/info`, { headers: auth })).json();
+  assert.deepEqual([info.venue.cashback, info.items, info.tables], [false, 0, 0]);
+  // AI import bez kľúča je vypnutý (žiadna simulácia)
+  const cfg = await (await fetch(`${base}/api/partner/config`)).json();
+  assert.equal(cfg.menuImport, false);
+  assert.equal((await post(`/api/venue/${id}/menu/import`, { mimeType: 'application/pdf', data: 'eA==' }, auth)).status, 503);
+  // menu naraz, chybná položka zastaví celé uloženie
+  assert.equal((await post(`/api/venue/${id}/menu/bulk`, { items: [{ name: 'Gulasch', price: 'x' }] }, auth)).status, 400);
+  const bulk = await (await post(`/api/venue/${id}/menu/bulk`, { items: [
+    { category: 'Hauptspeisen', name: 'Gulasch', price: 12.9, allergens: ['a', 'Z', 'G'] },
+    { category: 'Getränke', name: 'Almdudler', price: 3.6 }
+  ] }, auth)).json();
+  assert.equal(bulk.items.length, 2);
+  assert.deepEqual(bulk.items[0].allergens, ['A', 'G']);
+  const tables = await (await post(`/api/venue/${id}/tables`, { labels: ['1', '2'] }, auth)).json();
+  const t = tables.tables[0];
+  const menu = await (await fetch(`${base}/api/venues/${id}/menu`)).json();
+  assert.equal(menu.ordering, true);
+  const order = await post('/api/orders', { venueId: id, table: t.label, t: t.code, items: [{ id: bulk.items[0].id, qty: 2 }] },
+    { 'x-user-id': '77777777-7777-4777-8777-777777777777' });
+  assert.equal((await order.json()).order.total, 25.8);
+  // nie je na mape cashbacku ani v overovaní bločkov
+  const venues = await (await fetch(`${base}/api/venues`)).json();
+  assert.equal(venues.venues.some((v: { id: string }) => v.id === id), false);
+  const visit = await post('/api/verify-visit', { venueId: id, qrPayload: freshRksv(), imageBase64: 'x', ...inWirtshaus });
+  assert.equal(visit.status, 404);
+});

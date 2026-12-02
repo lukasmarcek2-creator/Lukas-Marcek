@@ -8,6 +8,7 @@ import { verifyReceipt } from './server/receipts';
 import { Store, type Visit } from './server/store';
 import { fetchNearby } from './server/nearby';
 import { errorCode } from './server/errors';
+import { MENU_IMPORT_MAX_BYTES, MENU_IMPORT_PROMPT, MENU_IMPORT_TYPES, parseMenuDraft, rateLimiter, validateRegistration } from './server/venues';
 import { MAX_OPEN_ORDERS_PER_USER, buildLines, canTransition, safeEqual, validateMenuItem, type OrderStatus } from './server/orders';
 import { PLANS, TRIAL_MONTHS, type PlanId, type ReportLang } from './server/billing';
 import { autoSendEnabled, runTrialJobs, sendMessage, smtpMailer } from './server/trial-jobs';
@@ -54,6 +55,11 @@ function userId(req: express.Request): string | null {
 
 function venueById(id: unknown) {
   return VENUES.find((v) => v.id === id && v.isPartner);
+}
+
+/** Podnik, ktorý môže prijímať objednávky zo stola: partner alebo samoobslužne zaregistrovaný. */
+function shopById(id: unknown) {
+  return venueById(id) ?? store.registeredVenue(String(id ?? ''));
 }
 
 /** Poloha musí prísť z telefónu (navigator.geolocation) – súradnice podniku berie server zo svojich dát. */
@@ -351,7 +357,7 @@ app.post('/api/admin/staff', (req, res) => {
 // --- Podnik (Authorization: Bearer <token podniku>) ---------------------------------
 
 function requireManager(req: express.Request, res: express.Response) {
-  const venue = venueById(req.params.id);
+  const venue = shopById(req.params.id);
   const token = String(req.header('authorization') || '').replace(/^Bearer /, '');
   if (!venue || !token || !store.isManager(venue.id, token)) {
     res.status(401).json({ success: false, error: 'Neplatný prístupový kód podniku.' });
@@ -400,19 +406,84 @@ app.post('/api/venue/:id/happy-hour', (req, res) => {
 
 app.post('/api/admin/venue-token', (req, res) => {
   if (!requireAdmin(req, res)) return;
-  const venue = venueById(req.body?.venueId);
+  const venue = shopById(req.body?.venueId);
   if (!venue) return res.status(404).json({ success: false, error: 'Neznámy podnik.' });
   res.json({ success: true, venueId: venue.id, token: store.createManagerToken(venue.id) });
+});
+
+// --- Samoobslužná registrácia prevádzky (/partner) ------------------------------------
+
+const registerLimit = rateLimiter(5, 60 * 60_000);
+const importLimit = rateLimiter(10, 60 * 60_000);
+
+app.get('/api/partner/config', (_req, res) => res.json({ success: true, menuImport: Boolean(ai) }));
+
+app.post('/api/partner/register', (req, res) => {
+  if (!registerLimit(req.ip || 'x')) return res.status(429).json({ success: false, error: 'Príliš veľa pokusov. Skúste to o hodinu.' });
+  const v = validateRegistration(req.body ?? {});
+  if ('error' in v) return res.status(400).json({ success: false, error: v.error });
+  store.registerVenue(v);
+  const token = store.createManagerToken(v.id);
+  console.log(`[partner] nová prevádzka ${v.id} (${v.country ?? '?'})`);
+  res.json({ success: true, venue: { id: v.id, name: v.name }, token });
+});
+
+/** Overenie prístupového kódu + základné údaje pre portál podniku */
+app.get('/api/venue/:id/info', (req, res) => {
+  const venue = requireManager(req, res);
+  if (!venue) return;
+  const reg = store.registeredVenue(venue.id);
+  res.json({ success: true, venue: { id: venue.id, name: venue.name, cashback: venue.isPartner || reg?.status === 'partner' }, tables: store.tables(venue.id).length, items: store.menu(venue.id).length });
+});
+
+/** Návrh menu z PDF alebo fotky jedálneho lístka (Gemini). Nič neukladá – podnik návrh skontroluje. */
+app.post('/api/venue/:id/menu/import', async (req, res) => {
+  const venue = requireManager(req, res);
+  if (!venue) return;
+  if (!ai) return res.status(503).json({ success: false, error: 'Načítanie menu zo súboru nie je zapnuté.' });
+  const mimeType = String(req.body?.mimeType || '');
+  const data = String(req.body?.data || '').replace(/^data:[^;]+;base64,/, '');
+  if (!MENU_IMPORT_TYPES.includes(mimeType)) return res.status(400).json({ success: false, error: 'Nepodporovaný súbor. Nahrajte PDF alebo fotku (JPG, PNG).' });
+  if (!data || data.length * 0.75 > MENU_IMPORT_MAX_BYTES) return res.status(400).json({ success: false, error: 'Súbor je príliš veľký (max. 7 MB).' });
+  if (!importLimit(venue.id)) return res.status(429).json({ success: false, error: 'Príliš veľa pokusov. Skúste to o hodinu.' });
+  try {
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: [{ role: 'user', parts: [{ text: MENU_IMPORT_PROMPT }, { inlineData: { data, mimeType } }] }],
+      config: { responseMimeType: 'application/json' }
+    });
+    const items = parseMenuDraft(response.text || '', venue.id);
+    if (!items.length) return res.status(422).json({ success: false, error: 'V súbore sme nenašli položky s cenou.' });
+    res.json({ success: true, items });
+  } catch (e) {
+    console.error('menu import', e);
+    res.status(502).json({ success: false, error: 'Súbor sa nepodarilo prečítať. Skúste ho znova alebo zadajte menu ručne.' });
+  }
+});
+
+/** Uloženie skontrolovaného návrhu menu naraz */
+app.post('/api/venue/:id/menu/bulk', (req, res) => {
+  const venue = requireManager(req, res);
+  if (!venue) return;
+  const raw = Array.isArray(req.body?.items) ? req.body.items.slice(0, 300) : [];
+  const items = [];
+  for (const r of raw) {
+    const it = validateMenuItem(r ?? {}, venue.id);
+    if ('error' in it) return res.status(400).json({ success: false, error: it.error });
+    items.push(it);
+  }
+  if (!items.length) return res.status(400).json({ success: false, error: 'Košík je prázdny.' });
+  res.json({ success: true, items: store.addMenuItems(venue.id, items, Boolean(req.body?.replace)) });
 });
 
 // --- Objednávanie zo stola: hostia ---------------------------------------------------
 
 /** Verejné menu podniku (len dostupné položky) */
 app.get('/api/venues/:id/menu', (req, res) => {
-  const venue = venueById(req.params.id);
+  const venue = shopById(req.params.id);
   if (!venue) return res.status(404).json({ success: false, error: 'Neznámy podnik.' });
   const items = store.menu(venue.id).filter((m) => m.available);
-  res.json({ success: true, venue: { id: venue.id, name: venue.name }, items, ordering: store.tables(venue.id).length > 0 });
+  res.json({ success: true, venue: { id: venue.id, name: venue.name }, items, ordering: store.tables(venue.id).length > 0, cashback: Boolean(venueById(venue.id)) });
 });
 
 /** Overenie QR kódu stola (objednávať sa dá len pri skutočnom stole) */
@@ -422,7 +493,7 @@ function checkTable(venueId: string, label: unknown, code: unknown) {
 }
 
 app.get('/api/venues/:id/table', (req, res) => {
-  const venue = venueById(req.params.id);
+  const venue = shopById(req.params.id);
   const t = venue && checkTable(venue.id, req.query.table, req.query.t);
   if (!t) return res.status(403).json({ success: false, error: 'Neplatný QR kód stola. Naskenujte kód priamo na stole.' });
   res.json({ success: true, table: t.label });
@@ -431,7 +502,7 @@ app.get('/api/venues/:id/table', (req, res) => {
 app.post('/api/orders', (req, res) => {
   const uid = userId(req);
   if (!uid) return res.status(400).json({ success: false, error: 'Chýba ID zariadenia.' });
-  const venue = venueById(req.body?.venueId);
+  const venue = shopById(req.body?.venueId);
   if (!venue) return res.status(404).json({ success: false, error: 'Neznámy podnik.' });
   const table = checkTable(venue.id, req.body?.table, req.body?.t);
   if (!table) return res.status(403).json({ success: false, error: 'Neplatný QR kód stola. Naskenujte kód priamo na stole.' });
@@ -600,6 +671,7 @@ app.use('/app', express.static(path.join(ROOT, 'dist'), {
   }
 }));
 // Staré odkazy na appku (napr. QR stojany ?venue=…) presmerovať do /app/
+app.get(['/partner', '/partner/'], (_req, res) => res.redirect(302, '/app/?partner'));
 app.get('/', (req, res, next) => (req.query.venue ? res.redirect(302, '/app/' + req.url.slice(1)) : next()));
 for (const [route, file] of [['impressum', 'impressum.html'], ['datenschutz', 'datenschutz.html']]) {
   app.get([`/${route}`, `/${file}`], (_req, res) => {

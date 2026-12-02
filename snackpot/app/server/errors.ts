@@ -48,7 +48,13 @@ const RULES: Rule[] = [
   [/^Kód kamaráta ste už zadali/, 'ref_used'],
   [/^Kód sa dá zadať len pred prvou návštevou/, 'ref_after_visit'],
   [/^Neplatný kód\.$/, 'ref_invalid'],
-  [/^Vlastný kód sa použiť nedá/, 'ref_own']
+  [/^Vlastný kód sa použiť nedá/, 'ref_own'],
+  [/^Príliš veľa pokusov/, 'too_many_attempts'],
+  [/^Načítanie menu zo súboru nie je zapnuté/, 'import_off'],
+  [/^Nepodporovaný súbor/, 'file_type'],
+  [/^Súbor je príliš veľký/, 'file_big'],
+  [/^V súbore sme nenašli položky/, 'import_empty'],
+  [/^Súbor sa nepodarilo prečítať/, 'import_failed']
 ];
 
 export function errorCode(message: string): { code: string; params?: Record<string, string | number> } | null {

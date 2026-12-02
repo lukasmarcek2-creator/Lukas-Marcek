@@ -3,6 +3,7 @@ import type { Language } from './data';
 
 const guest = {
   sk: {
+    payPlain: 'Platíte ako vždy pri stole.',
     beta: 'Beta', betaInfo: 'Testovacia verzia Snackpotu', prices: 'Ceny vrátane DPH. Žiadne poplatky navyše.', allergens: 'Alergény', allergensInfo: 'Informácie o alergénoch vám rád poskytne aj personál.', imprint: 'Impressum', privacy: 'Ochrana údajov',
     menu: 'Menu', table: (t: string) => `Stôl ${t}`, browseOnly: 'Objednať môžete po naskenovaní QR kódu na stole.',
     add: 'Pridať', cart: 'Košík', items: (n: number) => `${n} ${n === 1 ? 'položka' : n >= 2 && n <= 4 ? 'položky' : 'položiek'}`,
@@ -14,6 +15,7 @@ const guest = {
     empty: 'Podnik zatiaľ nemá menu.', unavailable: 'Momentálne nedostupné', invalidTable: 'QR kód stola je neplatný. Naskenujte kód priamo na stole.'
   },
   de: {
+    payPlain: 'Bezahlt wird wie immer am Tisch.',
     beta: 'Beta', betaInfo: 'Testversion von Snackpot', prices: 'Preise inkl. MwSt. Keine zusätzlichen Gebühren.', allergens: 'Allergene', allergensInfo: 'Unser Personal informiert Sie gerne über Allergene.', imprint: 'Impressum', privacy: 'Datenschutz',
     menu: 'Speisekarte', table: (t: string) => `Tisch ${t}`, browseOnly: 'Bestellen können Sie nach dem Scannen des QR-Codes am Tisch.',
     add: 'Hinzufügen', cart: 'Warenkorb', items: (n: number) => `${n} ${n === 1 ? 'Artikel' : 'Artikel'}`,
@@ -25,6 +27,7 @@ const guest = {
     empty: 'Das Lokal hat noch keine Speisekarte.', unavailable: 'Derzeit nicht verfügbar', invalidTable: 'Ungültiger Tisch-QR-Code. Bitte den Code direkt am Tisch scannen.'
   },
   en: {
+    payPlain: 'Pay at the table as usual.',
     beta: 'Beta', betaInfo: 'Test version of Snackpot', prices: 'Prices include VAT. No extra fees.', allergens: 'Allergens', allergensInfo: 'Our staff will gladly tell you more about allergens.', imprint: 'Legal notice', privacy: 'Privacy',
     menu: 'Menu', table: (t: string) => `Table ${t}`, browseOnly: 'You can order after scanning the QR code on your table.',
     add: 'Add', cart: 'Cart', items: (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`,
@@ -36,6 +39,7 @@ const guest = {
     empty: 'This venue has no menu yet.', unavailable: 'Currently unavailable', invalidTable: 'Invalid table QR code. Please scan the code on your table.'
   },
   cs: {
+    payPlain: 'Platíte jako vždy u stolu.',
     beta: 'Beta', betaInfo: 'Testovací verze Snackpotu', prices: 'Ceny včetně DPH. Žádné poplatky navíc.', allergens: 'Alergeny', allergensInfo: 'Informace o alergenech vám rád poskytne i personál.', imprint: 'Impressum', privacy: 'Ochrana údajů',
     menu: 'Menu', table: (t: string) => `Stůl ${t}`, browseOnly: 'Objednat můžete po naskenování QR kódu na stole.',
     add: 'Přidat', cart: 'Košík', items: (n: number) => `${n} ${n === 1 ? 'položka' : n >= 2 && n <= 4 ? 'položky' : 'položek'}`,
@@ -47,6 +51,7 @@ const guest = {
     empty: 'Podnik zatím nemá menu.', unavailable: 'Momentálně nedostupné', invalidTable: 'Neplatný QR kód stolu. Naskenujte kód přímo na stole.'
   },
   hu: {
+    payPlain: 'Fizetés a szokásos módon az asztalnál.',
     beta: 'Béta', betaInfo: 'A Snackpot tesztverziója', prices: 'Az árak tartalmazzák az áfát. Nincs további díj.', allergens: 'Allergének', allergensInfo: 'Az allergénekről a személyzet is szívesen tájékoztat.', imprint: 'Impresszum', privacy: 'Adatvédelem',
     menu: 'Étlap', table: (t: string) => `${t}. asztal`, browseOnly: 'Rendelni az asztalon lévő QR-kód beolvasása után lehet.',
     add: 'Hozzáadás', cart: 'Kosár', items: (n: number) => `${n} tétel`,

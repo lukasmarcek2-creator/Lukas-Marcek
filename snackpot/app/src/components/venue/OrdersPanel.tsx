@@ -12,7 +12,7 @@ interface Order {
 }
 
 /** Krátky „ding“ cez Web Audio (bez súboru) */
-function ding() {
+export function ding() {
   try {
     const ctx = new AudioContext();
     const o = ctx.createOscillator();
