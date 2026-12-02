@@ -21,6 +21,7 @@ const ScanFlow = lazy(() => import('./components/ScanFlow').then((m) => ({ defau
 const MeTab = lazy(() => import('./components/MeTab').then((m) => ({ default: m.MeTab })));
 const VenueTab = lazy(() => import('./components/VenueTab').then((m) => ({ default: m.VenueTab })));
 const WalletCard = lazy(() => import('./components/WalletCard').then((m) => ({ default: m.WalletCard })));
+const GameCard = lazy(() => import('./components/GameCard').then((m) => ({ default: m.GameCard })));
 const OrderFlow = lazy(() => import('./components/OrderFlow').then((m) => ({ default: m.OrderFlow })));
 const OrdersPanel = lazy(() => import('./components/venue/OrdersPanel').then((m) => ({ default: m.OrdersPanel })));
 const MenuPanel = lazy(() => import('./components/venue/MenuPanel').then((m) => ({ default: m.MenuPanel })));
@@ -239,6 +240,7 @@ export function App() {
             <h1 className="text-[32px] font-black mb-4">{s.navRewards}</h1>
             <Suspense fallback={<Loading />}>
               <div className="mb-4"><WalletCard lang={lang} wallet={me.wallet} /></div>
+              <div className="mb-4"><GameCard lang={lang} onStatus={setToast} /></div>
               <MeTab lang={lang} onStatus={setToast} />
             </Suspense>
           </div>

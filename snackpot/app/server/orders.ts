@@ -42,6 +42,10 @@ export interface Order {
   status: OrderStatus;
   createdAt: string;
   updatedAt: string;
+  /** dostal hosť bonus „Stôl spolu“ */
+  social?: boolean;
+  /** XP za podanú objednávku už pripísané */
+  xpAwarded?: boolean;
 }
 
 export const OPEN_STATUSES: OrderStatus[] = ['new', 'accepted', 'preparing'];

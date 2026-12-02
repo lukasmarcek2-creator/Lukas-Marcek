@@ -218,3 +218,39 @@ test('prihlásenie: anonymný účet prevezme zariadenie, Google účet na novom
     setAuthVerifier(null);
   }
 });
+
+test('hra: truhlica raz denne, úloha za objednávku, rebríček s prezývkami, Stôl spolu', async () => {
+  const G = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  const h = { 'x-user-id': G };
+  let g = await (await fetch(`${base}/api/game`, { headers: h })).json();
+  assert.equal(g.chest.available, true);
+  const c = await (await post('/api/game/chest', {}, h)).json();
+  assert.ok(c.xp >= 10 && c.xp <= 40);
+  assert.equal((await post('/api/game/chest', {}, h)).status, 409);
+  // úloha „objednaj pri stole“ – až keď obsluha podá
+  assert.equal((await post('/api/game/quests/order/claim', {}, h)).status, 409);
+  const reg = await (await post('/api/partner/register', { name: 'Game Bar', email: 'g@example.at' })).json();
+  const auth = { authorization: `Bearer ${reg.token}` };
+  const menu = await (await post(`/api/venue/${reg.venue.id}/menu/bulk`, { items: [{ name: 'Cola', category: 'Drinks', price: 3 }] }, auth)).json();
+  const t = (await (await post(`/api/venue/${reg.venue.id}/tables`, { labels: ['1'] }, auth)).json()).tables[0];
+  const order = (u: string) => post('/api/orders', { venueId: reg.venue.id, table: '1', t: t.code, items: [{ id: menu.items[0].id, qty: 1 }] }, { 'x-user-id': u });
+  const o1 = await (await order(G)).json();
+  assert.equal(o1.socialXp, 0);
+  await order('dddddddd-dddd-4ddd-8ddd-dddddddddddd');
+  const o3 = await (await order('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee')).json();
+  assert.equal(o3.socialXp, 30);
+  assert.equal(o3.socialGuests, 3);
+  for (const s of ['accepted', 'served']) await post(`/api/venue/${reg.venue.id}/orders/${o1.order.id}`, { status: s }, auth);
+  const q = await (await post('/api/game/quests/order/claim', {}, h)).json();
+  assert.equal(q.xp, 50);
+  assert.equal((await post('/api/game/quests/order/claim', {}, h)).status, 409);
+  g = q.game;
+  assert.equal(g.weekXp, c.xp + 30 + 20 + 50);
+  // rebríček: prezývky, nie ID; skrytie
+  const lb = await (await fetch(`${base}/api/game/leaderboard`, { headers: h })).json();
+  assert.ok(lb.top.some((r: { me: boolean }) => r.me));
+  assert.ok(!JSON.stringify(lb).includes(G));
+  await post('/api/game/rank-visibility', { hide: true }, h);
+  const lb2 = await (await fetch(`${base}/api/game/leaderboard`)).json();
+  assert.equal(lb2.top.length, lb.top.length - 1);
+});

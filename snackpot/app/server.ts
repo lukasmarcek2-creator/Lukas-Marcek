@@ -8,6 +8,7 @@ import { verifyReceipt } from './server/receipts';
 import { Store, type Visit } from './server/store';
 import { fetchNearby } from './server/nearby';
 import { errorCode } from './server/errors';
+import { XP } from './server/game';
 import { firebaseVerifier, type Verifier } from './server/auth';
 import { commandPrompt, parseCommandReply, planActions } from './server/commands';
 import { MENU_IMPORT_MAX_BYTES, MENU_IMPORT_PROMPT, MENU_IMPORT_TYPES, parseMenuDraft, rateLimiter, validateRegistration } from './server/venues';
@@ -597,6 +598,41 @@ app.get('/api/admin/feedback', (req, res) => {
   res.json({ success: true, items: store.feedback() });
 });
 
+// --- Hra: truhlica, úlohy, ligy, rebríček (len XP, nikdy nebráni objednávke) --------------
+
+app.get('/api/game', (req, res) => {
+  const uid = userId(req);
+  if (!uid) return res.status(400).json({ success: false, error: 'Chýba ID zariadenia.' });
+  res.json({ success: true, ...store.game(uid) });
+});
+
+app.post('/api/game/chest', (req, res) => {
+  const uid = userId(req);
+  if (!uid) return res.status(400).json({ success: false, error: 'Chýba ID zariadenia.' });
+  const r = store.openChest(uid);
+  if (!r) return res.status(409).json({ success: false, error: 'Truhlicu ste dnes už otvorili.' });
+  res.json({ success: true, ...r, game: store.game(uid) });
+});
+
+app.post('/api/game/quests/:id/claim', (req, res) => {
+  const uid = userId(req);
+  if (!uid) return res.status(400).json({ success: false, error: 'Chýba ID zariadenia.' });
+  const r = store.claimQuest(uid, req.params.id);
+  if (typeof r === 'string') return res.status(409).json({ success: false, error: r });
+  res.json({ success: true, xp: r, game: store.game(uid) });
+});
+
+app.get('/api/game/leaderboard', (req, res) => {
+  res.json({ success: true, ...store.leaderboard(userId(req)) });
+});
+
+app.post('/api/game/rank-visibility', (req, res) => {
+  const uid = userId(req);
+  if (!uid) return res.status(400).json({ success: false, error: 'Chýba ID zariadenia.' });
+  store.setHideRank(uid, Boolean(req.body?.hide));
+  res.json({ success: true, hideRank: Boolean(req.body?.hide) });
+});
+
 // --- Objednávanie zo stola: hostia ---------------------------------------------------
 
 /** Verejné menu podniku (len dostupné položky) */
@@ -637,7 +673,8 @@ app.post('/api/orders', (req, res) => {
     id: crypto.randomUUID(), venueId: venue.id, table: table.label, userId: uid,
     lines: built.lines, note: built.note, total: built.total, status: 'new', createdAt: now, updatedAt: now
   });
-  res.json({ success: true, order });
+  const social = store.awardSocial(venue.id, table.label);
+  res.json({ success: true, order, socialXp: social.includes(uid) ? XP.social : 0, socialGuests: social.length });
 });
 
 /** Moje objednávky za posledných 24 h (stav sa sleduje opakovaným dopytom) */

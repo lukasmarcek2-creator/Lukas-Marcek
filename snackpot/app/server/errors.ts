@@ -57,6 +57,10 @@ const RULES: Rule[] = [
   [/^Súbor sa nepodarilo prečítať/, 'import_failed'],
   [/^Chýba text/, 'text_missing'],
   [/^Prihlásenie vypršalo/, 'auth_expired'],
+  [/^Truhlicu ste dnes už otvorili/, 'chest_opened'],
+  [/^Odmenu za túto úlohu ste už dostali/, 'quest_claimed'],
+  [/^Úloha ešte nie je splnená/, 'quest_open'],
+  [/^Neznáma úloha/, 'quest_unknown'],
   [/^Menu sa medzitým zmenilo/, 'menu_changed']
 ];
 

@@ -4,6 +4,7 @@ import { API_BASE, api } from '../api';
 import { allergenList, allergenName } from '../allergens';
 import { BetaBadge } from './BetaBadge';
 import { SaveAccount } from './SaveAccount';
+import { GS } from '../gameStrings';
 import type { Language } from '../data';
 import { OG } from '../orderStrings';
 import { haptic, money } from '../ui';
@@ -48,6 +49,7 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
   const [tableOk, setTableOk] = useState<boolean | null>(table ? null : false);
   const [order, setOrder] = useState<Order | null>(null); // posledná objednávka pri tomto podniku
   const [showStatus, setShowStatus] = useState(false);
+  const [socialXp, setSocialXp] = useState(0);
   const [cashback, setCashback] = useState(true); // samoobslužne registrované podniky zatiaľ bez cashbacku
   const sections = useRef<Record<string, HTMLElement | null>>({});
 
@@ -109,6 +111,7 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
         items: Object.entries(cart).map(([id, qty]) => ({ id, qty }))
       });
       setOrder(d.order);
+      setSocialXp(d.socialXp || 0);
       setCart({});
       setNote('');
       setCartOpen(false);
@@ -171,6 +174,7 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
               ))}
               <li className="flex justify-between p-3 font-black"><span>{t.total}</span><span className="tabular-nums">{money(order.total, lang)}</span></li>
             </ul>
+            {socialXp > 0 && <p role="status" className="mt-3 rounded-2xl bg-gold/15 text-gold p-3 font-bold">🎉 {GS[lang].social(socialXp)}</p>}
             <p className="mt-3 text-sm text-muted">{cashback ? t.payInfo : t.payPlain}</p>
             <div className="mt-4"><SaveAccount lang={lang} dismissible /></div>
             {error && <p className="mt-3 rounded-2xl bg-coral/15 text-coral p-3 font-semibold">{error}</p>}

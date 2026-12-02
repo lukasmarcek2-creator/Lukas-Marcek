@@ -8,6 +8,7 @@ import { BONUS, FEE_PER_VISIT, isNextWeek, localTime, referralCodeFor, type Happ
 import { inTrial, trialEnd, type PeriodStats, type VenueAccount } from './billing';
 import { DEMO_MENUS } from '../src/data';
 import type { RegisteredVenue } from './venues';
+import { LEAGUES, QUESTS, XP, chestReward, chestStreak, leagueFor, nickFor, socialGroup, type QuestProgress } from './game';
 import { OPEN_STATUSES, ORDER_RETENTION_DAYS, newTableCode, type MenuItem, type Order, type OrderStatus, type Table } from './orders';
 
 export interface OutboxMessage {
@@ -88,7 +89,15 @@ export interface User {
   lastStreakWeek?: string;
   venuesVisited: string[];
   discoveryRewarded: number[];
+  /** dni (YYYY-MM-DD), keď hosť otvoril dennú truhlicu – posledných 14 */
+  chestDays?: string[];
+  /** vyzdvihnuté týždenné úlohy: týždeň → id úloh */
+  questClaims?: Record<string, string[]>;
+  /** nezobrazovať v rebríčku */
+  hideRank?: boolean;
 }
+
+export interface XpEntry { userId: string; amount: number; reason: string; weekKey: string; at: string }
 
 interface Db {
   users: Record<string, User>;
@@ -113,13 +122,15 @@ interface Db {
   mergedDevices: Record<string, string>;
   /** Firebase UID trvalých účtov (Google/Apple/e-mail) */
   permanentAccounts: Record<string, true>;
+  xpLog: XpEntry[];
 }
 
 const empty = (): Db => ({
   users: {}, receiptHashes: {}, visits: [], bonuses: [], stempelLogs: [], staff: [],
-  venueTips: [], managers: [], happyHourOverrides: {}, venueAccounts: {}, outbox: [], menus: {}, tables: {}, orders: [], venues: [], feedback: [], accounts: {}, mergedDevices: {}, permanentAccounts: {}
+  venueTips: [], managers: [], happyHourOverrides: {}, venueAccounts: {}, outbox: [], menus: {}, tables: {}, orders: [], venues: [], feedback: [], accounts: {}, mergedDevices: {}, permanentAccounts: {}, xpLog: []
 });
 
+const prevDayKey = (d: string) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() - 1); return x.toISOString().slice(0, 10); };
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 
@@ -200,13 +211,121 @@ export class Store {
       delete this.db.users[from];
       for (const u of Object.values(this.db.users)) if (u.referredBy === from) u.referredBy = to;
     }
-    for (const list of [this.db.visits, this.db.bonuses, this.db.venueTips, this.db.orders] as { userId: string }[][]) {
+    if (a) {
+      const b = this.user(to);
+      b.chestDays = [...new Set([...(b.chestDays ?? []), ...(a.chestDays ?? [])])].sort().slice(-14);
+    }
+    for (const list of [this.db.visits, this.db.bonuses, this.db.venueTips, this.db.orders, this.db.xpLog] as { userId: string }[][]) {
       for (const x of list) if (x.userId === from) x.userId = to;
     }
     this.db.mergedDevices[from] = to;
     // anonymné účty tohto zariadenia odteraz ukazujú na zlúčený účet
     for (const [uid, id] of Object.entries(this.db.accounts)) if (id === from) this.db.accounts[uid] = to;
     this.save();
+  }
+
+  // --- hra: XP, truhlica, úlohy, ligy, rebríček ---------------------------------------
+
+  private logXp(userId: string, amount: number, reason: string, now: Date) {
+    this.user(userId).xp += amount;
+    this.db.xpLog.push({ userId, amount, reason, weekKey: localTime(now).weekKey, at: now.toISOString() });
+    // stačí ~8 týždňov histórie na rebríček a ligy
+    if (this.db.xpLog.length > 50_000) {
+      const cutoff = Date.now() - 56 * 864e5;
+      this.db.xpLog = this.db.xpLog.filter((e) => Date.parse(e.at) >= cutoff);
+    }
+  }
+
+  weekXp(userId: string, weekKey: string) {
+    return this.db.xpLog.reduce((s, e) => s + (e.userId === userId && e.weekKey === weekKey ? e.amount : 0), 0);
+  }
+
+  /** Denná truhlica – raz za deň (viedenský čas) */
+  openChest(userId: string, now = new Date()): { xp: number; streak: number } | null {
+    const u = this.user(userId);
+    const today = localTime(now).dateKey;
+    if (u.chestDays?.includes(today)) return null;
+    u.chestDays = [...(u.chestDays ?? []), today].slice(-14);
+    const streak = chestStreak(u.chestDays, today);
+    const xp = chestReward(streak);
+    this.logXp(userId, xp, 'chest', now);
+    this.save();
+    return { xp, streak };
+  }
+
+  questProgress(userId: string, now = new Date()): QuestProgress {
+    const wk = localTime(now).weekKey;
+    const inWeek = (iso: string) => localTime(new Date(iso)).weekKey === wk;
+    return {
+      order: this.db.orders.filter((o) => o.userId === userId && o.status === 'served' && inWeek(o.createdAt)).length,
+      venues: new Set(this.db.visits.filter((v) => v.userId === userId && v.status === 'verified' && inWeek(v.createdAt)).map((v) => v.venueId)).size,
+      chest: (this.user(userId).chestDays ?? []).filter((d) => localTime(new Date(`${d}T12:00:00Z`)).weekKey === wk).length
+    };
+  }
+
+  /** Stav hry pre hosťa */
+  game(userId: string, now = new Date()) {
+    const u = this.user(userId);
+    const t = localTime(now);
+    const progress = this.questProgress(userId, now);
+    const claimed = u.questClaims?.[t.weekKey] ?? [];
+    const weekXp = this.weekXp(userId, t.weekKey);
+    return {
+      totalXp: u.xp,
+      weekXp,
+      league: leagueFor(weekXp),
+      leagues: LEAGUES.map((l) => ({ id: l.id, min: l.min })),
+      chest: { available: !u.chestDays?.includes(t.dateKey), streak: chestStreak(u.chestDays ?? [], u.chestDays?.includes(t.dateKey) ? t.dateKey : prevDayKey(t.dateKey)) },
+      quests: QUESTS.map((q) => ({ id: q.id, goal: q.goal, xp: q.xp, progress: Math.min(progress[q.id], q.goal), claimed: claimed.includes(q.id) })),
+      hideRank: Boolean(u.hideRank)
+    };
+  }
+
+  claimQuest(userId: string, questId: string, now = new Date()): number | string {
+    const q = QUESTS.find((x) => x.id === questId);
+    if (!q) return 'Neznáma úloha.';
+    const wk = localTime(now).weekKey;
+    const u = this.user(userId);
+    const claimed = (u.questClaims ??= {})[wk] ?? [];
+    if (claimed.includes(q.id)) return 'Odmenu za túto úlohu ste už dostali.';
+    if (this.questProgress(userId, now)[q.id] < q.goal) return 'Úloha ešte nie je splnená.';
+    // staré týždne netreba
+    u.questClaims = { [wk]: [...claimed, q.id] };
+    this.logXp(userId, q.xp, `quest:${q.id}`, now);
+    this.save();
+    return q.xp;
+  }
+
+  setHideRank(userId: string, hide: boolean) {
+    this.user(userId).hideRank = hide;
+    this.save();
+  }
+
+  /** Týždenný rebríček podľa XP – len skutoční hostia s XP, s prezývkou namiesto mena */
+  leaderboard(userId: string | null, now = new Date(), limit = 20) {
+    const wk = localTime(now).weekKey;
+    const sums = new Map<string, number>();
+    for (const e of this.db.xpLog) if (e.weekKey === wk) sums.set(e.userId, (sums.get(e.userId) ?? 0) + e.amount);
+    const ranked = [...sums.entries()]
+      .filter(([id, xp]) => xp > 0 && (!this.db.users[id]?.hideRank || id === userId))
+      .sort((a, b) => b[1] - a[1]);
+    const row = ([id, xp]: [string, number], i: number) => ({ rank: i + 1, nick: nickFor(id), xp, me: id === userId });
+    const top = ranked.slice(0, limit).map(row);
+    const myIndex = userId ? ranked.findIndex(([id]) => id === userId) : -1;
+    return { week: wk, top, me: myIndex >= limit ? row(ranked[myIndex], myIndex) : null };
+  }
+
+  /** „Stôl spolu“: keď pri jednom stole objednajú 3+ rôzni hostia do 30 min, každý dostane XP. */
+  awardSocial(venueId: string, table: string, now = new Date()): string[] {
+    const orders = this.db.orders.filter((o) => o.venueId === venueId && o.table === table);
+    const todo = socialGroup(orders, now.getTime());
+    if (!todo) return [];
+    for (const uid of todo) {
+      this.logXp(uid, XP.social, 'social', now);
+      for (const o of orders) if (o.userId === uid) o.social = true;
+    }
+    this.save();
+    return todo;
   }
 
   isReceiptUsed(hash: string) {
@@ -261,7 +380,7 @@ export class Store {
     const u = this.user(v.userId);
     const out: Bonus[] = [];
     u.wallet = round2(u.wallet + v.reward);
-    u.xp += 150;
+    this.logXp(v.userId, XP.visit, 'visit', now);
 
     // séria – aspoň 1 overená návšteva každý týždeň
     const week = localTime(now).weekKey;
@@ -577,6 +696,10 @@ export class Store {
     const o = this.order(id);
     if (!o) return null;
     o.status = status;
+    if (status === 'served' && !o.xpAwarded) {
+      o.xpAwarded = true;
+      this.logXp(o.userId, XP.order, 'order', new Date());
+    }
     o.updatedAt = new Date().toISOString();
     this.save();
     return o;
