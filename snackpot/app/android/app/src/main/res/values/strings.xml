@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Snackpot</string>
+    <string name="title_activity_main">Snackpot</string>
+    <string name="package_name">eu.snackpot.app</string>
+    <string name="custom_url_scheme">eu.snackpot.app</string>
+</resources>

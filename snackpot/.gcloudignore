@@ -1,0 +1,12 @@
+# gcloud run deploy --source: čo sa NEposiela do Cloud Build
+**/node_modules
+**/dist
+**/build
+**/data
+app/android
+app/ios
+growth/leads
+agents
+marketing
+*.md
+!web/**

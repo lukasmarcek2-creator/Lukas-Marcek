@@ -1,0 +1,22 @@
+{
+  "name": "Snackpot – cashback za jedlo",
+  "short_name": "Snackpot",
+  "description": "Jedz v partnerských podnikoch, naskenuj bloček a získaj peniaze späť.",
+  "id": "/app/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0b0f",
+  "theme_color": "#0b0b0f",
+  "lang": "sk",
+  "categories": ["food", "lifestyle", "shopping"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Skenovať bloček", "short_name": "Skenuj", "url": "./?scan=1", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

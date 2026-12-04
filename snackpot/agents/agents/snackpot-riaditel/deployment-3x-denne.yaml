@@ -1,0 +1,16 @@
+# Spúšťa riaditeľa 3× denne (07:15, 13:15, 19:15 viedenského času).
+# Po vytvorení sa deployment hneď POZASTAVÍ (setup.sh) – spustí ho až majiteľ.
+agent: ./agent.md
+environment_id: ./environment.yaml
+resources:
+  - ./memory_store-snackpot.yaml
+schedule: {type: cron, expression: "15 7,13,19 * * *", timezone: Europe/Vienna}
+# Strop na jeden beh: 4 USD (3 behy denne = max ~12 USD/deň, ~360 USD/mesiac).
+budget: {type: limit, max_list_cost: {amount: "400", currency: USD}}
+initial_events:
+  - type: user.message
+    content:
+      - type: text
+        text: |
+          Naplánovaný beh. Zisti, či je ráno, obed alebo večer, a urob prácu podľa svojich inštrukcií.
+          Najprv si prečítaj riadenie/pravidla.md a riadenie/stav.md. Na konci aktualizuj riadenie/stav.md.

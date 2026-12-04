@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="sk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Snackpot</title>
+    <meta name="theme-color" content="#0b0b0f" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Snackpot" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <script>
+      // QR na stole: menu sa začne sťahovať hneď s HTML, ešte pred JavaScriptom appky
+      (function () {
+        try {
+          var q = new URLSearchParams(location.search), v = q.get('venue');
+          if (v && q.get('table') && !window.__SNACKPOT_API_BASE__) {
+            window.__menuPreload = { venueId: v, promise: fetch('/api/venues/' + encodeURIComponent(v) + '/menu').then(function (r) { return r.json(); }) };
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

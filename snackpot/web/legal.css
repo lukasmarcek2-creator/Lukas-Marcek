@@ -1,0 +1,25 @@
+@font-face { font-family: "Inter"; font-display: swap; font-weight: 100 900; src: url(fonts/inter-latin-ext-wght-normal.woff2) format("woff2-variations"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Inter"; font-display: swap; font-weight: 100 900; src: url(fonts/inter-latin-wght-normal.woff2) format("woff2-variations"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
+:root { color-scheme: light dark; --bg: #fffaf2; --ink: #1d1a16; --muted: #6b6359; --line: #eadfce; --brand: #f5a300; --warn: #fff0c2; }
+@media (prefers-color-scheme: dark) { :root { --bg: #15130f; --ink: #f4efe7; --muted: #b3a998; --line: #332e26; --brand: #ffb627; --warn: #3a2f12; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Inter, system-ui, sans-serif; }
+.wrap { max-width: 820px; margin: 0 auto; padding: 24px max(5vw, 16px) 64px; }
+.logo { font-weight: 800; font-size: 22px; text-decoration: none; color: inherit; }
+.logo span { color: var(--brand); }
+.langs { display: flex; gap: 16px; margin: 16px 0 8px; flex-wrap: wrap; }
+.langs a, a { color: inherit; font-weight: 600; }
+section { padding-top: 24px; border-top: 1px solid var(--line); margin-top: 24px; }
+h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.1; margin: 0 0 8px; }
+h2 { font-size: 19px; margin: 28px 0 6px; }
+.muted { color: var(--muted); }
+dl { display: grid; grid-template-columns: minmax(0, 14em) minmax(0, 1fr); gap: 6px 16px; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+ul { padding-left: 1.2em; }
+li { margin: 4px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.scroll { overflow-x: auto; }
+.notice { background: var(--warn); border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-weight: 600; }
+@media (max-width: 560px) { dl { grid-template-columns: 1fr; } dt { margin-top: 8px; } }
