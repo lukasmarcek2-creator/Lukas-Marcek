@@ -49,7 +49,7 @@ Týždenná slučka, ktorú pripravuje `growth/`:
 - **Firma**: s.r.o. alebo živnosť; obchodné podmienky pre hostí aj pre podniky (zmluva o partnerstve).
 - **GDPR**: zásady ochrany osobných údajov, poloha a fotky sú osobné údaje → súhlas, účel, doba uchovania. Dochádzka zamestnancov = spracúvanie údajov zamestnancov, podnik je prevádzkovateľ, Snackpot sprostredkovateľ (zmluva podľa čl. 28 GDPR).
 - **Nevyžiadaný e-mail marketing**: na Slovensku aj v Rakúsku (§ 174 TKG) je hromadné posielanie reklamných e-mailov bez súhlasu rizikové aj voči firmám. Preto `growth/` iba pripravuje koncepty a odporúča osobný kontakt / telefonát / kontaktný formulár.
-- **Peniaze v peňaženke**: ak si hostia môžu cashback vyberať v hotovosti, môže ísť o regulovanú činnosť (e-peniaze / platobné služby). Bezpečnejší štart: kredit použiteľný len v partnerských podnikoch alebo výplata cez partnera (napr. Stripe Connect). **Overiť s právnikom.**
+- **Peniaze v peňaženke**: podrobný prieskum je v `PRAVNE-CASHBACK.md`. Bez licencie je to možné, ak cashback vypláca Snackpot zo svojej provízie (ako cashback portály) a zostatok sa nedá dobiť ani ním platiť v podnikoch. Kredit použiteľný v partnerských podnikoch je podľa FMA **rizikovejší** (platobný prostriedok, hranica ~350 prevádzok). **Potvrdiť cez FMA Kontaktstelle FinTech.**
 - **Dane**: cashback pre hostí a provízie od podnikov – konzultovať s účtovníkom (DPH).
 - **Údaje OpenStreetMap**: licencia ODbL – pri zverejnení uviesť „© OpenStreetMap contributors“.
 

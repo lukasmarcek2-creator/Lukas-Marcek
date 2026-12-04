@@ -110,11 +110,12 @@ fi
 gcloud run deploy "$SERVICE" --source . --region "$REGION" \
   --no-traffic --tag beta \
   --execution-environment gen2 \
-  --max-instances 1 --min-instances 0 --memory 512Mi --cpu 1 \
+  --max-instances 1 --min-instances 0 --memory 1Gi --cpu 1 \
   "${VOLUME_ARGS[@]}" \
   --update-env-vars "$ENV_VARS" \
   --update-secrets "$SECRETS"
 # max-instances 1: dáta sú v jednom súbore, viac inštancií naraz by si ho prepisovalo
+# memory 1Gi: záťažový test (e2e/load.ts) – pri 5000 hosťoch naraz mal server ~660 MB; 512 Mi by nestačilo
 
 NEW_REV="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.latestCreatedRevisionName)')"
 BETA_URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format=json \

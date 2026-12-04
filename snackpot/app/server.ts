@@ -861,7 +861,19 @@ app.use('/', express.static(WEB_DIR, { maxAge: '10m' }));
 
 const PORT = Number(process.env.PORT || 3000);
 if (process.env.NODE_ENV !== 'test') {
-  app.listen(PORT, () => console.log(`Snackpot Server running on http://localhost:${PORT}`));
+  const server = app.listen(PORT, () => console.log(`Snackpot Server running on http://localhost:${PORT}`));
+  // nečinné spojenia držať dlhšie ako klient / load balancer, inak pri nápore padajú na ECONNRESET
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
+  // Cloud Run pošle pred vypnutím SIGTERM – dopísať databázu a až potom skončiť
+  const shutdown = (sig: string) => {
+    console.log(`${sig}: ukladám dáta a končím`);
+    server.close();
+    store.close().catch((e) => console.error('Uloženie pri vypnutí zlyhalo:', e)).finally(() => process.exit(0));
+  };
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
+  process.once('exit', () => store.flushSyncOnExit());
   // Reporty na konci skúšobnej doby – pri štarte a potom každých 6 hodín
   const tick = () => runTrialJobs(store).catch((err) => console.error('Trial jobs:', err));
   tick();

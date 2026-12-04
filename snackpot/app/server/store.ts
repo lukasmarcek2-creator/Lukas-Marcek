@@ -141,11 +141,75 @@ export class Store {
     this.db = fs.existsSync(file) ? { ...empty(), ...JSON.parse(fs.readFileSync(file, 'utf8')) } : empty();
   }
 
-  /** Zapíše atomicky (najprv do .tmp, potom premenuje), aby sa súbor pri páde nepoškodil. */
+  // Zápisy sa zlučujú: pri náporе by synchrónny zápis celej databázy pri každej zmene
+  // blokoval server (na Cloud Run ide súbor navyše do Cloud Storage). Zmeny v pamäti platia
+  // okamžite; na disk idú najneskôr po saveDelay ms a pri vypnutí (close) sa dopíšu.
+  private saveDelay = Number(process.env.SAVE_DELAY_MS ?? (process.env.NODE_ENV === 'test' ? 0 : 500));
+  private saveTimer: NodeJS.Timeout | null = null;
+  private dirty = false;
+  private writing: Promise<void> | null = null;
+  private writes = 0;
+
+  // Indexy v pamäti (na disk sa neukladajú): objednávky podľa hosťa a týždenné XP.
+  // Bez nich by sa pri každom dopyte prechádzala celá história – pri tisícoch hostí naraz pomalé.
+  private idx: { ordersByUser: Map<string, Order[]>; xpWeek: Map<string, Map<string, number>> } | null = null;
+  private index() {
+    if (!this.idx) {
+      const ordersByUser = new Map<string, Order[]>();
+      for (const o of this.db.orders) { const l = ordersByUser.get(o.userId); if (l) l.push(o); else ordersByUser.set(o.userId, [o]); }
+      const xpWeek = new Map<string, Map<string, number>>();
+      for (const e of this.db.xpLog) this.addXpToIndex(xpWeek, e.weekKey, e.userId, e.amount);
+      this.idx = { ordersByUser, xpWeek };
+    }
+    return this.idx;
+  }
+  private addXpToIndex(xpWeek: Map<string, Map<string, number>>, wk: string, userId: string, amount: number) {
+    let m = xpWeek.get(wk);
+    if (!m) xpWeek.set(wk, (m = new Map()));
+    m.set(userId, (m.get(userId) ?? 0) + amount);
+  }
+  private userOrders(userId: string): Order[] {
+    return this.index().ordersByUser.get(userId) ?? [];
+  }
+
   private save() {
-    const tmp = this.file + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(this.db, null, 2));
+    if (this.saveDelay <= 0) return this.writeSync();
+    this.dirty = true;
+    if (!this.saveTimer) this.saveTimer = setTimeout(() => { this.saveTimer = null; void this.flush(); }, this.saveDelay);
+  }
+
+  /** Zapíše atomicky (najprv do dočasného súboru, potom premenuje), aby sa súbor pri páde nepoškodil. */
+  private writeSync() {
+    this.dirty = false;
+    const tmp = `${this.file}.${process.pid}.${++this.writes}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(this.db));
     fs.renameSync(tmp, this.file);
+  }
+
+  /** Zapíše čakajúce zmeny na pozadí (nikdy dva zápisy naraz). */
+  async flush(): Promise<void> {
+    while (this.writing) await this.writing;
+    if (!this.dirty) return;
+    this.dirty = false;
+    const data = JSON.stringify(this.db);
+    const tmp = `${this.file}.${process.pid}.${++this.writes}.tmp`;
+    this.writing = fs.promises.writeFile(tmp, data)
+      .then(() => fs.promises.rename(tmp, this.file))
+      .catch((e) => { console.error('Zápis databázy zlyhal, skúsim znova:', e); this.dirty = true; this.save(); })
+      .finally(() => { this.writing = null; });
+    await this.writing;
+  }
+
+  /** Pri vypnutí servera: dokončí rozbehnutý zápis a uloží všetko, čo ešte nie je na disku. */
+  async close(): Promise<void> {
+    if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; }
+    while (this.writing) await this.writing;
+    if (this.dirty) this.writeSync();
+  }
+
+  /** Núdzovo pri ukončení procesu (bez čakania) – len ak práve nebeží iný zápis. */
+  flushSyncOnExit() {
+    if (this.dirty && !this.writing) this.writeSync();
   }
 
   user(id: string): User {
@@ -187,7 +251,7 @@ export class Store {
   }
 
   hasUser(id: string) {
-    return Boolean(this.db.users[id]) || this.db.orders.some((o) => o.userId === id);
+    return Boolean(this.db.users[id]) || this.userOrders(id).length > 0;
   }
 
   linkAccount(firebaseUid: string, internalId: string) {
@@ -218,6 +282,7 @@ export class Store {
     for (const list of [this.db.visits, this.db.bonuses, this.db.venueTips, this.db.orders, this.db.xpLog] as { userId: string }[][]) {
       for (const x of list) if (x.userId === from) x.userId = to;
     }
+    this.idx = null; // ID sa zmenili – indexy postaviť nanovo
     this.db.mergedDevices[from] = to;
     // anonymné účty tohto zariadenia odteraz ukazujú na zlúčený účet
     for (const [uid, id] of Object.entries(this.db.accounts)) if (id === from) this.db.accounts[uid] = to;
@@ -228,16 +293,19 @@ export class Store {
 
   private logXp(userId: string, amount: number, reason: string, now: Date) {
     this.user(userId).xp += amount;
-    this.db.xpLog.push({ userId, amount, reason, weekKey: localTime(now).weekKey, at: now.toISOString() });
+    const weekKey = localTime(now).weekKey;
+    this.db.xpLog.push({ userId, amount, reason, weekKey, at: now.toISOString() });
+    if (this.idx) this.addXpToIndex(this.idx.xpWeek, weekKey, userId, amount);
     // stačí 8 týždňov histórie na rebríček a ligy (tak to uvádza aj Datenschutz)
     const cutoff = Date.now() - 56 * 864e5;
     if (this.db.xpLog.length && Date.parse(this.db.xpLog[0].at) < cutoff) {
       this.db.xpLog = this.db.xpLog.filter((e) => Date.parse(e.at) >= cutoff);
+      this.idx = null;
     }
   }
 
   weekXp(userId: string, weekKey: string) {
-    return this.db.xpLog.reduce((s, e) => s + (e.userId === userId && e.weekKey === weekKey ? e.amount : 0), 0);
+    return this.index().xpWeek.get(weekKey)?.get(userId) ?? 0;
   }
 
   /** Denná truhlica – raz za deň (viedenský čas) */
@@ -257,7 +325,7 @@ export class Store {
     const wk = localTime(now).weekKey;
     const inWeek = (iso: string) => localTime(new Date(iso)).weekKey === wk;
     return {
-      order: this.db.orders.filter((o) => o.userId === userId && o.status === 'served' && inWeek(o.createdAt)).length,
+      order: this.userOrders(userId).filter((o) => o.status === 'served' && inWeek(o.createdAt)).length,
       venues: new Set(this.db.visits.filter((v) => v.userId === userId && v.status === 'verified' && inWeek(v.createdAt)).map((v) => v.venueId)).size,
       chest: (this.user(userId).chestDays ?? []).filter((d) => localTime(new Date(`${d}T12:00:00Z`)).weekKey === wk).length
     };
@@ -304,8 +372,7 @@ export class Store {
   /** Týždenný rebríček podľa XP – len skutoční hostia s XP, s prezývkou namiesto mena */
   leaderboard(userId: string | null, now = new Date(), limit = 20) {
     const wk = localTime(now).weekKey;
-    const sums = new Map<string, number>();
-    for (const e of this.db.xpLog) if (e.weekKey === wk) sums.set(e.userId, (sums.get(e.userId) ?? 0) + e.amount);
+    const sums = this.index().xpWeek.get(wk) ?? new Map<string, number>();
     const ranked = [...sums.entries()]
       .filter(([id, xp]) => xp > 0 && (!this.db.users[id]?.hideRank || id === userId))
       .sort((a, b) => b[1] - a[1]);
@@ -698,14 +765,17 @@ export class Store {
   }
 
   openOrdersOfUser(userId: string) {
-    return this.db.orders.filter((o) => o.userId === userId && OPEN_STATUSES.includes(o.status));
+    return this.userOrders(userId).filter((o) => OPEN_STATUSES.includes(o.status));
   }
 
   addOrder(o: Omit<Order, 'number'>): Order {
     const today = new Date().toISOString().slice(0, 10);
-    const n = this.db.orders.filter((x) => x.venueId === o.venueId && x.createdAt.startsWith(today)).length;
+    // objednávky pribúdajú chronologicky – stačí prejsť dnešné od konca
+    let n = 0;
+    for (let i = this.db.orders.length - 1; i >= 0 && this.db.orders[i].createdAt >= today; i--) if (this.db.orders[i].venueId === o.venueId) n++;
     const order = { ...o, number: (n % 999) + 1 };
     this.db.orders.push(order);
+    if (this.idx) { const l = this.idx.ordersByUser.get(order.userId); if (l) l.push(order); else this.idx.ordersByUser.set(order.userId, [order]); }
     this.pruneOrders();
     this.save();
     return order;
@@ -729,7 +799,7 @@ export class Store {
   }
 
   ordersOfUser(userId: string, sinceMs = Date.now() - 864e5) {
-    return this.db.orders.filter((o) => o.userId === userId && Date.parse(o.createdAt) >= sinceMs).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return this.userOrders(userId).filter((o) => Date.parse(o.createdAt) >= sinceMs).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
   /** Otvorené objednávky podniku + dnes vybavené (pre prehľad obsluhy) */
@@ -743,7 +813,9 @@ export class Store {
   /** Objednávky staršie ako 90 dní sa mažú (súlad so zásadami ochrany údajov) */
   private pruneOrders() {
     const limit = Date.now() - ORDER_RETENTION_DAYS * 864e5;
+    if (!this.db.orders.length || Date.parse(this.db.orders[0].createdAt) >= limit) return;
     this.db.orders = this.db.orders.filter((o) => Date.parse(o.createdAt) >= limit);
+    this.idx = null;
   }
 
   // --- personál, tipy ---------------------------------------------------------------

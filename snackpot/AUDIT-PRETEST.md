@@ -57,18 +57,47 @@ Vývoj behov: v 1. behu agenti našli chyby nižšie. Po opravách mal 4. beh 37
 
 Overené ako **zámer, nie chyba**: hosť, ktorý sa skryje v rebríčku, vidí svoje poradie len on sám, ostatní ho nevidia. Test teraz overuje oboje.
 
-## Zostáva / na rozhodnutie
+## Doplnené 4. 12. 2026 (podľa rozhodnutí majiteľa)
 
-1. **Vypredaná položka sa hosťovi úplne skryje.** Alternatíva: zobraziť ju sivú s nápisom „nedostupné“ (text v appke už existuje). Rozhodnutie je na tebe.
-2. **Zmazanie položky menu nemá potvrdenie.** Odporúčam pridať potvrdenie „Naozaj zmazať?“.
-3. **Prijatú objednávku hosť nezruší** (server vráti 409). Je to zámer, aby kuchyňa nevarila zbytočne.
-4. **Netestovateľné bez kľúčov:**
-   - Gemini (kontrola fotky jedla, import menu z PDF, textové príkazy),
-   - prihlásenie cez Firebase,
-   - odosielanie e-mailov (SMTP).
+- **Vypredaná položka** sa hosťovi ukazuje sivá s nápisom „nedostupné“ (v 5 jazykoch) a nedá sa pridať do košíka. Ak sa položka vypredá, kým ju má hosť v košíku, objednávku server odmietne, appka načíta menu znova a položku z košíka vyhodí.
+- **Mazanie položky menu** sa pýta „Naozaj zmazať?“. „Nechať“ položku ponechá, „Zmazať“ ju vymaže.
+- **Gemini kľúč**: Google kľúč prijal, ale projekt nemá predplatený kredit (chyba 402 „prepayment credits are depleted“). Skutočnú AI kontrolu fotky, import menu a príkazy preto zatiaľ nebolo možné vyskúšať. Kľúč nie je uložený v repozitári.
+  - **Nájdená kritická chyba:** pri výpadku AI (bez kreditu, prekročený limit, výpadok siete) skončilo **každé skenovanie bločku chybou servera**.
+  - Opravené: výpadok AI cashback nezablokuje, len sa zapíše do logu. Bloček, GPS a ochrana pred opakovaním platia ďalej.
+  - Pridaný časový limit (15 s pre fotku, 60 s pre import menu).
+  - Správna hláška pri príkazoch („Asistent je dočasne nedostupný“) v 5 jazykoch.
+  - Celá sada 51 agentov prešla aj so skutočným kľúčom bez kreditu.
+- **Firebase a e-maily (SMTP)** sa stále nedali otestovať, chýbajú nastavenia projektu.
 
-   V teste boli tieto funkcie správne skryté alebo vypnuté. Po nasadení s kľúčmi ich treba prejsť ručne.
-5. **Mapa:** dlaždice mapy boli v testovacom prostredí blokované; zoznam a vyhľadávanie fungujú.
-6. **Kamera v ukážke (artefakt)** nemusí dostať povolenie kamery; vtedy sa ponúkne galéria. Skutočná appka potrebuje povolenie CAMERA (Android/iOS je už nastavené v projekte mobilnej appky).
-7. **Právne:** zostatky cashbacku môžu spadať pod e-peniaze/ZaDiG. Pred spustením je potrebné stanovisko FMA alebo daňového poradcu.
-8. Testy bežia na jednom serveri s JSON úložiskom. Záťaž (stovky súčasných hostí) zatiaľ testovaná nebola.
+## Záťažový test (e2e/load.ts)
+
+Virtuálni hostia prechádzajú celú cestu:
+- QR na stole → menu → objednávka → sledovanie stavu (3×),
+- hra a truhlica,
+- sken bločku s fotkou ~200 kB (každý druhý hosť),
+- peňaženka a rebríček.
+
+Popri nich 4 podniky obsluhujú objednávky (obnovenie každé 3 s) a 20 hostí ide cez skutočný prehliadač. Server beží na jednom procese ako na Cloud Run (1 inštancia).
+
+| Scenár | Pred opravou | Po oprave |
+|---|---|---|
+| 1000 hostí počas 60 s | 0 chýb, pauzy servera až 1,4 s | 0 chýb, pauzy max 9 ms; objednávka p95 2 ms |
+| 1000 hostí naraz | 0 chýb, pauzy až **8,5 s**; v prehliadači QR → objednávka p95 **17,4 s** | 0 chýb, pauzy max 44 ms; v prehliadači p95 **1,6 s** |
+| 5000 hostí naraz | **2365 chýb** (ECONNRESET, timeouty) | **0 chýb**; pomalšie (sken p95 7 s), procesor na hranici |
+
+Opravy:
+1. **Zlúčené zápisy databázy.** Predtým sa pri každej zmene synchrónne zapisovala celá databáza; na Cloud Run ide navyše do Cloud Storage s verziami. Teraz sa zapisuje najviac raz za 500 ms na pozadí a pri vypnutí (SIGTERM) sa všetko dopíše. Pokrývajú to 3 nové testy, vrátane ukončenia procesu.
+2. **Indexy v pamäti** pre objednávky hosťa a týždenné XP. Predtým každý dopyt prechádzal celú históriu.
+3. **Keep-alive 65 s.** Odstránilo chyby ECONNRESET pri nápore.
+4. **Cloud Run pamäť 512 MB → 1 GB** v `deploy/cloudrun.sh` (pri 5000 hosťoch mal server ~660 MB). Nenasadené, zmení sa až pri ďalšom nasadení.
+
+Záver: pre pilot (desiatky podnikov) je rezerva veľká. Pri 1000 hosťoch naraz odpovedá server v milisekundách. Hranica jedného procesu je niekde nad 5000 súčasnými hosťmi. Potom treba prejsť z JSON súboru na databázu (napr. Firestore), aby mohlo bežať viac inštancií.
+
+## Zostáva
+
+1. **Gemini**: dobiť kredit v AI Studio (ai.studio/projects) a otestovať kontrolu fotky, import menu a príkazy naživo.
+2. **Firebase a SMTP**: po doplnení nastavení otestovať prihlásenie a odosielanie e-mailov.
+3. **Prijatú objednávku hosť nezruší** (409). Je to zámer, aby kuchyňa nevarila zbytočne.
+4. **Mapa**: dlaždice mapy boli v testovacom prostredí blokované. Zoznam a vyhľadávanie fungujú.
+5. **Kamera v ukážke (artefakt)** nemusí dostať povolenie; vtedy sa ponúkne galéria. Mobilná appka má povolenie CAMERA nastavené (Android aj iOS).
+6. **Právne:** pozri `PRAVNE-CASHBACK.md`. Bez licencie áno, ak cashback vypláca Snackpot zo svojej provízie a zostatok sa nedá dobiť ani ním platiť v podnikoch. Potvrdiť cez FMA Kontaktstelle FinTech.
