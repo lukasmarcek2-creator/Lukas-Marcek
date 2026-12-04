@@ -10,7 +10,8 @@ export const BONUS = {
   streakEveryWeeks: 4, // séria: aspoň 1 návšteva každý týždeň
   streak: 2,
   discovery: { 5: 2, 10: 5 } as Record<number, number>, // „gastro bingo“: počet rôznych podnikov → bonus
-  jackpotMax: 3 // denný jackpot: zdvojnásobenie cashbacku, max +3 €
+  jackpotMax: 3, // denný jackpot: zdvojnásobenie cashbacku, max +3 €
+  freezeEveryWeeks: 4 // ochrana série: 1 vynechaný týždeň sa odpustí najviac raz za 4 týždne
 };
 
 
@@ -45,6 +46,16 @@ export function isoWeekKey(dateKey: string): string {
   const week = Math.ceil(((d.getTime() - yearStart) / 864e5 + 1) / 7);
   return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
 }
+
+/** Poradové číslo ISO týždňa (rozdiel dvoch = počet týždňov medzi nimi) */
+export function weekIndex(key: string): number {
+  const [y, w] = key.split('-W').map(Number);
+  const jan4 = Date.UTC(y, 0, 4);
+  const monday1 = jan4 - (((new Date(jan4).getUTCDay() || 7) - 1) * 864e5);
+  return Math.round((monday1 + (w - 1) * 7 * 864e5) / (7 * 864e5));
+}
+
+export const weeksBetween = (a: string, b: string) => weekIndex(b) - weekIndex(a);
 
 /** Je týždeň `b` hneď po týždni `a`? */
 export function isNextWeek(a: string, b: string): boolean {

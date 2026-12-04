@@ -2,12 +2,15 @@ import { useEffect, useMemo } from 'react';
 import { bonusNote, haptic, money, useCountUp, type Strings } from '../ui';
 import { useDialog } from '../useDialog';
 import type { Language } from '../data';
+import { L as ML } from '../meStrings';
 
 export interface CelebrationData {
   status: 'verified' | 'pending';
   amount: number; // pripísaný cashback
   percent: number | null;
   bonuses: { note: string; amount: number }[];
+  /** míľnik série (každé 4 týždne) alebo ochrana série, ktorá ju práve zachránila */
+  streak?: { weeks: number; milestone: boolean; freezeUsed: boolean } | null;
 }
 
 const COLORS = ['#ffb627', '#ff6b4a', '#3fdc8f', '#7b5cff', '#ffffff'];
@@ -58,6 +61,15 @@ export function Celebration({ s, lang, data, onClose, onShare }: {
             <div id="celebration-title" className="text-muted font-semibold">{s.youGot}</div>
             <div className="anim-pop text-6xl font-black text-money mt-1 tabular-nums">+{money(shown, lang)}</div>
             {data.percent !== null && <div className="text-muted mt-1">{data.percent} % {s.back}</div>}
+            {data.streak?.milestone && (
+              <div className="anim-pop mt-6 rounded-3xl brand-grad text-ink p-4" style={{ animationDelay: '0.35s' }}>
+                <div className="text-5xl" aria-hidden>🔥</div>
+                <div className="text-2xl font-black">{ML[lang].milestone(data.streak.weeks)}</div>
+              </div>
+            )}
+            {data.streak?.freezeUsed && (
+              <p className="anim-rise mt-4 rounded-2xl bg-card border border-line p-3 font-bold text-gold" style={{ animationDelay: '0.45s' }}>{ML[lang].freezeSaved}</p>
+            )}
             {data.bonuses.length > 0 && (
               <div className="mt-6 space-y-2">
                 {data.bonuses.map((b, i) => (

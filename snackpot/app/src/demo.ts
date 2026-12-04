@@ -154,6 +154,7 @@ const advance = (o: DemoOrder) => {
   if (o.status !== 'cancelled' && o.userId === 'me') o.status = flow[Math.min(3, Math.floor(age / 6))];
   return o;
 };
+const PREP: Record<string, number> = {};
 type DemoCall = { id: string; venueId: string; table: string; kind: 'help' | 'bill'; createdAt: string; doneAt: string | null };
 let CALLS: DemoCall[] = [];
 // ukážka: obsluha výzvu sama „vybaví“ po 8 s, po ďalších 2 min zmizne
@@ -169,7 +170,7 @@ routes.push(
   [/^\/api\/venues\/([\w-]+)\/menu$/, 'GET', (_b, _h, url) => {
     const id = url.pathname.split('/')[3];
     const v = VENUES.find((x) => x.id === id);
-    return [200, { success: true, venue: { id, name: v?.name ?? id }, items: MENUS[id] ?? [], ordering: true }];
+    return [200, { success: true, venue: { id, name: v?.name ?? id }, items: MENUS[id] ?? [], ordering: true, prepMinutes: PREP[id] ?? null }];
   }],
   [/^\/api\/venues\/([\w-]+)\/table$/, 'GET', (_b, _h, url) => [200, { success: true, table: url.searchParams.get('table') }]],
   [/^\/api\/orders$/, 'POST', (b) => {
@@ -213,7 +214,16 @@ routes.push(
     return [200, { success: true, order: o }];
   }],
   [/^\/api\/venue\/([\w-]+)\/menu$/, 'GET', (_b, h, url) => venueAuth(h)
-    ? [200, { success: true, items: MENUS[url.pathname.split('/')[3]] ?? [] }] : [401, { success: false, error: 'Neplatný prístupový kód podniku.' }]],
+    ? [200, { success: true, items: MENUS[url.pathname.split('/')[3]] ?? [], prepMinutes: PREP[url.pathname.split('/')[3]] ?? null }] : [401, { success: false, error: 'Neplatný prístupový kód podniku.' }]],
+  [/^\/api\/venue\/([\w-]+)\/prep-time$/, 'POST', (b, h, url) => {
+    if (!venueAuth(h)) return [401, { success: false, error: 'Neplatný prístupový kód podniku.' }];
+    const id = url.pathname.split('/')[3];
+    if (b?.minutes === null || b?.minutes === '') { delete PREP[id]; return [200, { success: true, prepMinutes: null }]; }
+    const n = Number(b?.minutes);
+    if (!Number.isInteger(n) || n < 1 || n > 120) return [400, { success: false, error: 'Čas prípravy musí byť 1 až 120 minút.' }];
+    PREP[id] = n;
+    return [200, { success: true, prepMinutes: n }];
+  }],
   [/^\/api\/venue\/([\w-]+)\/menu$/, 'POST', (b, h, url) => {
     if (!venueAuth(h)) return [401, { success: false, error: 'Neplatný prístupový kód podniku.' }];
     const id = url.pathname.split('/')[3];

@@ -58,6 +58,7 @@ const RULES: Rule[] = [
   [/^Asistent je dočasne nedostupný/, 'ai_unavailable'],
   [/^Príkazy pre menu nie sú zapnuté/, 'ai_off'],
   [/^Neznáma požiadavka/, 'call_kind'],
+  [/^Čas prípravy musí byť/, 'prep_range'],
   [/^Obsluhu ste už volali viackrát/, 'call_limit'],
   [/^Obsluha má práve veľa požiadaviek/, 'call_busy'],
   [/^Požiadavka už neexistuje/, 'call_missing'],

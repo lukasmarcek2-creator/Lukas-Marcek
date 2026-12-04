@@ -199,6 +199,7 @@ async function venueSetup(b: Browser) {
   const tabs = await api(`/api/venue/${venue.id}/tables`, undefined, { authorization: 'Bearer ' + venue.code!.split('.').slice(1).join('.') }).catch(() => null);
   const list = (tabs?.tables ?? []) as { label: string; code: string }[];
   venue.tables = list.map((t) => ({ label: t.label, url: `${BASE}/app/?venue=${encodeURIComponent(venue.id!)}&table=${encodeURIComponent(t.label)}&t=${encodeURIComponent(t.code)}` }));
+  await api(`/api/venue/${venue.id}/prep-time`, { minutes: 15 }, { authorization: 'Bearer ' + venue.code!.split('.').slice(1).join('.') });
   await step(r, 'stoly dostupné cez API', async () => { if (venue.tables.length < 13) throw new Error(`len ${venue.tables.length} stolov`); return `${venue.tables.length} stolov`; });
 
   // smena: obsluha spracúva objednávky v reálnom čase
@@ -235,6 +236,13 @@ async function venueAfter(b: Browser, r: AgentResult, p: Page) {
   const V = OV('de');
   await step(r, 'karta Menü & Tische', async () => { await p.getByRole('tab', { name: P.menu }).click(); await p.getByText('Backhendl').first().waitFor(); });
   await axe(p, r, 'portal-menu');
+  await step(r, 'čas prípravy cez rozhranie (20 min)', async () => {
+    await p.fill('#prep-min', '20');
+    await p.getByRole('button', { name: OV('de').prepSave }).click();
+    await p.getByText(OV('de').prepSaved).first().waitFor();
+    const m = await api(`/api/venues/${venue.id}/menu`);
+    if (m.prepMinutes !== 20) throw new Error(`server má ${m.prepMinutes}`);
+  });
   await step(r, 'vypredané: Spinatknödel', async () => {
     const row = p.locator('li', { hasText: 'Spinatknödel' }).first();
     await row.getByRole('button', { name: V.available }).click();
@@ -339,6 +347,9 @@ async function guestOrder(b: Browser, r: AgentResult, tableIdx: number, opts: { 
     await p.getByRole('button', { name: new RegExp(`^${t.order} ·`) }).click();
     await p.locator('h1', { hasText: new RegExp(t.orderNo(4242).replace('4242', '\\d+')) }).waitFor({ timeout: 8000 });
   });
+  await step(r, 'čas prípravy podľa podniku', async () => {
+    await p.getByText(t.prepInfo(15)).waitFor({ timeout: 3000 });
+  });
   await step(r, 'čas QR → odoslaná objednávka', async () => {
     const s = (Date.now() - t0) / 1000;
     if (s > 30) throw new Error(`${s.toFixed(1)} s > 30 s`);
@@ -412,6 +423,11 @@ async function guestScan(b: Browser, r: AgentResult, kind: Journey, no: string) 
   } else {
     await step(r, 'odfotiť jedlo (z galérie)', async () => { await p.setInputFiles('input[type=file]', PHOTO); await p.getByText(s.step2).waitFor(); });
   }
+  await step(r, 'tipy na sken (prvé skenovanie)', async () => {
+    await p.getByText(s.tipsTitle).waitFor({ timeout: 5000 });
+    await p.getByRole('button', { name: s.tipsOk }).click();
+    await p.getByRole('button', { name: s.tipsShow }).waitFor();
+  });
   if (kind === 'scan-camera') {
     await step(r, 'QR kamera beží, kód zadaný ručne', async () => {
       const t = await p.getByText(s.camError).or(p.getByText(s.manual)).first().textContent({ timeout: 5000 });

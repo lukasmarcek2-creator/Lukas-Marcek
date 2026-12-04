@@ -51,11 +51,40 @@ Dátum: 4. 12. 2026. Mobbin MCP vyžaduje platený plán, preto rozbor vychádza
 - Firebase Auth ani skenovanie bločkov sa nemenili. Ich testy a kroky agentov prešli.
 - **Nenasadené.** Nasadí sa spolu s ďalším nasadením, po tvojom „y“.
 
-## Ďalšie odporúčania (nezapracované, na tvoje rozhodnutie)
-1. **Tipy pri fotení bločku** (Fetch: používatelia sú zmätení zo skenovania). Krátky návod „celý QR v rámčeku, bez odleskov“ pred prvým skenom.
-2. **Oslava míľnika série** pri 4, 8 a 12 týždňoch. Duolingo: animácia míľnika zvýšila 7-dňovú retenciu nových používateľov o 1,7 %.
-3. **Ochrana série** (Duolingo „Streak Freeze“, „Weekend Amulet“). Napríklad 1 „voľný týždeň“ za mesiac. Pozor: mení pravidlá bonusov, rozhodnutie je na tebe.
-4. **Odhad času prípravy** len vtedy, keď ho zadá podnik. Nevymýšľať.
+## Druhé kolo (4. 12. 2026, schválené majiteľom: „Všetky“)
+
+### 4. Tipy na sken bločku
+Pri prvom skenovaní sa nad kamerou ukážu 4 tipy:
+- celý QR kód v rámčeku,
+- pri odlesku bloček nakloniť,
+- pokrčený bloček vyrovnať,
+- ak to nejde, zadať kód ručne.
+
+Po „Rozumiem“ sa skryjú a dajú sa znova otvoriť tlačidlom „Tipy“. Ako inšpirácia poslúžila appka Fetch, kde skenovanie používateľov mätie.
+
+### 5. Oslava míľnika série
+Keď séria dosiahne 4, 8, 12… týždňov, na obrazovke s odmenou sa zobrazí veľká karta „🔥 N týždňov v sérii!“. Je to presne tá návšteva, za ktorú hosť dostane bonus za sériu. Inšpirácia: Duolingo.
+
+### 6. Ochrana série (nové pravidlo)
+- **Pravidlo:** jeden vynechaný týždeň séria odpustí, najviac raz za 4 týždne. Vynechaný týždeň sa do série nezapočíta, séria len nespadne na 1.
+- **Hosť vidí:**
+  - na karte Séria: „Ochrana série pripravená 🛡️“ alebo „…sa obnoví o pár týždňov“, s vysvetlením,
+  - ak ho ochrana kryje: „Minulý týždeň ťa kryla ochrana série. Navštív podnik do nedele.“,
+  - pri odmene: „Ochrana série ti zachránila sériu 🛡️“.
+- **Vplyv na náklady:** bonus za sériu (2 € každé 4 týždne) dostane aj hosť, ktorý jeden týždeň vynechal. Za 4 týždne to môže byť najviac 1 odpustený týždeň.
+
+### 7. Čas prípravy (len od podniku)
+- **Podnik:** v karte „Menu a stoly“ môže zadať bežný čas prípravy (1–120 min) alebo pole nechať prázdne.
+- **Hosť:** po objednávke uvidí „Podnik uvádza bežný čas prípravy ~N min.“
+- Ak podnik čas nezadá, nič sa neukazuje. Appka nič neodhaduje.
+
+### Overenie druhého kola
+- Unit testy: **78/78**. Ochranu série skúšajú celou cestou pripísania návštevy: týždeň vynechaný a odpustený, míľnik 4 týždňov s bonusom, druhý vynechaný týždeň už neodpustený. Test pokrýva aj rok 2026 s 53 týždňami.
+- 51 agentov: **458/458 krokov OK**, 0 chýb a 0 nálezov prístupnosti.
+  - 21× sa zobrazili tipy na sken.
+  - 22× hosť videl čas prípravy.
+  - Podnik zmenil čas prípravy cez rozhranie.
+- Míľnik a správa o ochrane série: overené screenshotom so simulovanou odpoveďou servera (naživo by na to bolo treba 4 týždne).
 
 ## Zdroje
 - The Apps Developers: QR Code Ordering App Design – UX Best Practices (30. 11. 2026)

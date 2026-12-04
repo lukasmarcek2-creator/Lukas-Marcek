@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Camera, Check, Keyboard, MapPin, X } from 'lucide-react';
+import { ArrowLeft, Camera, Check, Keyboard, Lightbulb, MapPin, X } from 'lucide-react';
 import { api, getPosition, pct, type LiveVenue } from '../api';
 import { distanceMeters } from '../data';
 import { haptic, venueEmoji, venueGradient, type Strings } from '../ui';
@@ -9,6 +9,7 @@ import type { CelebrationData } from './Celebration';
 import { DEMO, DEMO_PHOTO, demoReceipt } from '../demo';
 
 type Step = 'venue' | 'photo' | 'qr' | 'send';
+const TIPS_KEY = 'snackpot-scan-tips';
 
 /** Skenovanie na celú obrazovku v jasných krokoch: podnik → fotka → QR → odoslanie. */
 export function ScanFlow({ s, venues, initialVenueId, onClose, onDone }: {
@@ -28,6 +29,9 @@ export function ScanFlow({ s, venues, initialVenueId, onClose, onDone }: {
   const [manual, setManual] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  // tipy na sken bločku – automaticky pri prvom skenovaní, potom na ťuknutie
+  const [tips, setTips] = useState(() => { try { return !localStorage.getItem(TIPS_KEY); } catch { return true; } });
+  const closeTips = () => { setTips(false); try { localStorage.setItem(TIPS_KEY, '1'); } catch { /* nič */ } };
   const venue = partners.find((v) => v.id === venueId) ?? null;
 
   useEffect(() => {
@@ -61,7 +65,8 @@ export function ScanFlow({ s, venues, initialVenueId, onClose, onDone }: {
         status: d.status,
         amount: d.status === 'verified' ? d.credited : 0,
         percent: d.percent,
-        bonuses: (d.bonuses ?? []).map((b: { note: string; amount: number }) => ({ note: b.note, amount: b.amount }))
+        bonuses: (d.bonuses ?? []).map((b: { note: string; amount: number }) => ({ note: b.note, amount: b.amount })),
+        streak: d.streak ?? null
       });
     } catch (e) {
       haptic([40, 40, 40]);
@@ -144,8 +149,24 @@ export function ScanFlow({ s, venues, initialVenueId, onClose, onDone }: {
 
           {step === 'qr' && (
             <section className="anim-rise">
-              <h1 className="text-3xl font-black text-white">{s.step2}</h1>
+              <div className="flex items-start justify-between gap-3">
+                <h1 className="text-3xl font-black text-white">{s.step2}</h1>
+                {!tips && !qr && (
+                  <button onClick={() => setTips(true)} className="press shrink-0 h-11 px-3 rounded-full bg-card2 text-sm font-bold flex items-center gap-1.5">
+                    <Lightbulb className="w-4 h-4 text-gold" /> {s.tipsShow}
+                  </button>
+                )}
+              </div>
               <p className="text-muted mt-1">{s.step2Hint}</p>
+              {tips && !qr && (
+                <section aria-labelledby="scan-tips" className="mt-4 rounded-3xl bg-card border border-gold/50 p-4">
+                  <h2 id="scan-tips" className="font-black flex items-center gap-2"><Lightbulb className="w-5 h-5 text-gold" /> {s.tipsTitle}</h2>
+                  <ul className="mt-2 space-y-1.5 text-sm">
+                    {s.tips.map((x) => <li key={x} className="flex gap-2"><Check className="w-4 h-4 text-money shrink-0 mt-0.5" /> {x}</li>)}
+                  </ul>
+                  <button onClick={closeTips} className="press mt-3 w-full h-11 rounded-2xl bg-card2 font-bold">{s.tipsOk}</button>
+                </section>
+              )}
               <div className="mt-6">
                 {qr ? (
                   <div className="rounded-3xl bg-money/15 text-money p-5 flex items-center gap-3 font-bold"><Check className="w-6 h-6" /> {s.qrOk}</div>

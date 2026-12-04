@@ -52,7 +52,8 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
   const [order, setOrder] = useState<Order | null>(null); // posledná objednávka pri tomto podniku
   const [showStatus, setShowStatus] = useState(false);
   const [socialXp, setSocialXp] = useState(0);
-  const [cashback, setCashback] = useState(true); // samoobslužne registrované podniky zatiaľ bez cashbacku
+  const [cashback, setCashback] = useState(true);
+  const [prepMinutes, setPrepMinutes] = useState<number | null>(null); // zadáva podnik, inak sa nič neukazuje // samoobslužne registrované podniky zatiaľ bez cashbacku
   const sections = useRef<Record<string, HTMLElement | null>>({});
   const mainRef = useRef<HTMLElement | null>(null);
   const [calls, setCalls] = useState<TableCall[]>([]);
@@ -61,7 +62,7 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
 
   useEffect(() => {
     (takePreloadedMenu(venueId) ?? api(`/api/venues/${encodeURIComponent(venueId)}/menu`))
-      .then((d) => { setVenueName(d.venue.name); setCashback(d.cashback !== false); setItems(d.items); setCat(d.items[0]?.category ?? ''); })
+      .then((d) => { setVenueName(d.venue.name); setCashback(d.cashback !== false); setPrepMinutes(d.prepMinutes ?? null); setItems(d.items); setCat(d.items[0]?.category ?? ''); })
       .catch((e) => { setItems([]); setError((e as Error).message); });
     if (table && code) {
       api(`/api/venues/${encodeURIComponent(venueId)}/table?table=${encodeURIComponent(table)}&t=${encodeURIComponent(code)}`)
@@ -252,6 +253,9 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
                   </li>
                 ))}
               </ol>
+            )}
+            {prepMinutes && ['new', 'accepted', 'preparing'].includes(order.status) && (
+              <p className="mt-4 text-center text-sm text-muted">⏱️ {t.prepInfo(prepMinutes)}</p>
             )}
             <ul className="mt-6 bg-card rounded-3xl border border-line divide-y divide-line">
               {order.lines.map((l) => (

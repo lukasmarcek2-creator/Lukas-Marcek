@@ -12,6 +12,8 @@ interface Me {
   hasReferrer: boolean;
   streakWeeks: number;
   streakThisWeek?: boolean;
+  streakFreezeAvailable?: boolean;
+  streakCovered?: boolean;
   venuesVisited: number;
   bonusRules: { referral: number; streakEveryWeeks: number; streak: number; discovery: Record<string, number> };
 }
@@ -169,7 +171,13 @@ export function MeTab({ lang, onStatus }: { lang: Language; onStatus: (s: { type
           <Progress label={t.streak} value={(me?.streakWeeks ?? 0) % (me?.bonusRules.streakEveryWeeks ?? 4)} max={me?.bonusRules.streakEveryWeeks ?? 4} />
           {me && (
             <p className={`text-xs font-bold ${me.streakThisWeek ? 'text-money' : me.streakWeeks > 0 ? 'text-gold' : 'text-muted'}`}>
-              {me.streakThisWeek ? t.streakSafe : me.streakWeeks > 0 ? t.streakRisk(me.streakWeeks) : t.streakStart}
+              {me.streakThisWeek ? t.streakSafe : me.streakCovered ? t.streakCovered : me.streakWeeks > 0 ? t.streakRisk(me.streakWeeks) : t.streakStart}
+            </p>
+          )}
+          {me && (
+            <p className={`text-xs ${me.streakFreezeAvailable ? 'text-white' : 'text-muted'}`}>
+              <span className="block font-bold">{me.streakFreezeAvailable ? t.freezeOk : t.freezeUsed}</span>
+              <span className="block text-muted">{t.freezeInfo}</span>
             </p>
           )}
           <p className="text-xs text-muted">{t.streakDesc(me?.bonusRules.streakEveryWeeks ?? 4, me?.bonusRules.streak ?? 2)}</p>

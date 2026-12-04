@@ -33,9 +33,10 @@ export function MenuPanel({ lang, venueId, venueName, token, onStatus }: {
   const [form, setForm] = useState<typeof empty | null>(null);
   const [tableInput, setTableInput] = useState('');
   const [cashback, setCashback] = useState(false);
+  const [prep, setPrep] = useState('');
 
   const load = () => {
-    api(`/api/venue/${venueId}/menu`, undefined, auth).then((d) => { setItems(d.items); setCashback(Boolean(d.cashback)); }).catch((e) => onStatus({ type: 'err', text: e.message }));
+    api(`/api/venue/${venueId}/menu`, undefined, auth).then((d) => { setItems(d.items); setCashback(Boolean(d.cashback)); setPrep(d.prepMinutes ? String(d.prepMinutes) : ''); }).catch((e) => onStatus({ type: 'err', text: e.message }));
     api(`/api/venue/${venueId}/tables`, undefined, auth).then((d) => setTables(d.tables)).catch(() => {});
   };
   useEffect(load, [venueId, token]);
@@ -71,6 +72,16 @@ export function MenuPanel({ lang, venueId, venueName, token, onStatus }: {
       const d = await api(`/api/venue/${venueId}/tables`, { labels: parseTableLabels(tableInput) }, auth);
       setTables(d.tables);
       setTableInput('');
+    } catch (e) {
+      onStatus({ type: 'err', text: (e as Error).message });
+    }
+  };
+
+  const savePrep = async () => {
+    try {
+      const d = await api(`/api/venue/${venueId}/prep-time`, { minutes: prep.trim() === '' ? null : Number(prep) }, auth);
+      setPrep(d.prepMinutes ? String(d.prepMinutes) : '');
+      onStatus({ type: 'ok', text: v.prepSaved });
     } catch (e) {
       onStatus({ type: 'err', text: (e as Error).message });
     }
@@ -144,6 +155,17 @@ export function MenuPanel({ lang, venueId, venueName, token, onStatus }: {
             </ul>
           </div>
         ))}
+      </section>
+
+      <section className="bg-card rounded-3xl border border-line p-5 space-y-3">
+        <h3 className="font-black text-lg"><label htmlFor="prep-min">{v.prepTitle}</label></h3>
+        <p className="text-sm text-muted">{v.prepHint}</p>
+        <div className="flex gap-2">
+          <input id="prep-min" value={prep} onChange={(e) => setPrep(e.target.value.replace(/\D/g, '').slice(0, 3))} inputMode="numeric" placeholder="15"
+            className={`${input} w-24`} />
+          <span className="self-center text-muted">min</span>
+          <button onClick={savePrep} className="press ml-auto h-11 px-4 rounded-xl brand-grad text-ink font-black">{v.prepSave}</button>
+        </div>
       </section>
 
       <section className="bg-card rounded-3xl border border-line p-5 space-y-3">

@@ -211,6 +211,8 @@ app.get('/api/me', (req, res) => {
     hasReferrer: Boolean(u.referredBy),
     streakWeeks: streak.weeks,
     streakThisWeek: streak.thisWeek,
+    streakFreezeAvailable: streak.freezeAvailable,
+    streakCovered: streak.covered,
     venuesVisited: u.venuesVisited.length,
     bonusRules: BONUS
   });
@@ -311,6 +313,9 @@ app.post('/api/verify-visit', async (req, res) => {
       pendingAmount: check.status === 'pending' ? visit.reward : 0,
       bonuses: bonuses.filter((b) => b.userId === uid).map((b) => ({ type: b.type, amount: b.amount, note: b.note })),
       xpEarned: check.status === 'verified' ? 150 : 0,
+      streak: check.status === 'verified'
+        ? { weeks: store.streak(uid, now).weeks, milestone: bonuses.some((b) => b.userId === uid && b.type === 'streak'), freezeUsed: Boolean(visit.streakFreeze) }
+        : null,
       wallet: u.wallet,
       pending: u.pending,
       xp: u.xp,
@@ -661,7 +666,7 @@ app.get('/api/venues/:id/menu', (req, res) => {
   const venue = shopById(req.params.id);
   if (!venue) return res.status(404).json({ success: false, error: 'Neznámy podnik.' });
   const items = store.menu(venue.id);
-  res.json({ success: true, venue: { id: venue.id, name: venue.name }, items, ordering: store.tables(venue.id).length > 0, cashback: Boolean(venueById(venue.id)) });
+  res.json({ success: true, venue: { id: venue.id, name: venue.name }, items, ordering: store.tables(venue.id).length > 0, cashback: Boolean(venueById(venue.id)), prepMinutes: store.prepMinutes(venue.id) });
 });
 
 /** Overenie QR kódu stola (objednávať sa dá len pri skutočnom stole) */
@@ -771,7 +776,22 @@ app.post('/api/venue/:id/orders/:oid', (req, res) => {
 app.get('/api/venue/:id/menu', (req, res) => {
   const venue = requireManager(req, res);
   if (!venue) return;
-  res.json({ success: true, items: store.menu(venue.id), cashback: Boolean(venueById(venue.id)) });
+  res.json({ success: true, items: store.menu(venue.id), cashback: Boolean(venueById(venue.id)), prepMinutes: store.prepMinutes(venue.id) });
+});
+
+/** Bežný čas prípravy, ktorý hosť uvidí pri objednávke (null = nezobrazovať) */
+app.post('/api/venue/:id/prep-time', (req, res) => {
+  const venue = requireManager(req, res);
+  if (!venue) return;
+  const raw = req.body?.minutes;
+  if (raw === null || raw === '' || raw === undefined) {
+    store.setPrepMinutes(venue.id, null);
+    return res.json({ success: true, prepMinutes: null });
+  }
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1 || n > 120) return res.status(400).json({ success: false, error: 'Čas prípravy musí byť 1 až 120 minút.' });
+  store.setPrepMinutes(venue.id, n);
+  res.json({ success: true, prepMinutes: n });
 });
 
 app.post('/api/venue/:id/menu', (req, res) => {

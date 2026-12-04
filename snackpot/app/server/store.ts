@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { BONUS, isNextWeek, localTime, referralCodeFor, type HappyHourOverride } from './rewards';
+import { BONUS, localTime, weekIndex, weeksBetween, referralCodeFor, type HappyHourOverride } from './rewards';
 import { DEDUPE_WINDOW_MS, commissionRate, inTrial, trialEnd, type PeriodStats, type VenueAccount } from './billing';
 import { DEMO_MENUS } from '../src/data';
 import type { RegisteredVenue } from './venues';
@@ -51,6 +51,8 @@ export interface Visit {
   status: 'verified' | 'pending' | 'rejected';
   reason: string;
   createdAt: string;
+  /** séria pokračovala vďaka ochrane (vynechaný týždeň bol odpustený) */
+  streakFreeze?: boolean;
 }
 
 export interface Bonus {
@@ -87,6 +89,8 @@ export interface User {
   referralRewarded?: boolean;
   streakWeeks: number;
   lastStreakWeek?: string;
+  /** vynechané týždne, ktoré odpustila ochrana série (posledných pár) */
+  freezeWeeks?: string[];
   venuesVisited: string[];
   discoveryRewarded: number[];
   /** dni (YYYY-MM-DD), keď hosť otvoril dennú truhlicu – posledných 14 */
@@ -123,12 +127,22 @@ interface Db {
   /** Firebase UID trvalých účtov (Google/Apple/e-mail) */
   permanentAccounts: Record<string, true>;
   xpLog: XpEntry[];
+  /** bežný čas prípravy objednávky v minútach – zadáva podnik (nepovinné) */
+  prepMinutes: Record<string, number>;
 }
 
 const empty = (): Db => ({
   users: {}, receiptHashes: {}, visits: [], bonuses: [], stempelLogs: [], staff: [],
-  venueTips: [], managers: [], happyHourOverrides: {}, venueAccounts: {}, outbox: [], menus: {}, tables: {}, orders: [], venues: [], feedback: [], accounts: {}, mergedDevices: {}, permanentAccounts: {}, xpLog: []
+  venueTips: [], managers: [], happyHourOverrides: {}, venueAccounts: {}, outbox: [], menus: {}, tables: {}, orders: [], venues: [], feedback: [], accounts: {}, mergedDevices: {}, permanentAccounts: {}, xpLog: [], prepMinutes: {}
 });
+
+/** ISO týždeň pred daným týždňom */
+const weekKeyBefore = (week: string) => {
+  const [y, w] = week.split('-W').map(Number);
+  const jan4 = Date.UTC(y, 0, 4);
+  const monday = jan4 - (((new Date(jan4).getUTCDay() || 7) - 1) * 864e5) + (w - 2) * 7 * 864e5;
+  return localTime(new Date(monday + 3 * 864e5 + 12 * 36e5)).weekKey;
+};
 
 const prevDayKey = (d: string) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() - 1); return x.toISOString().slice(0, 10); };
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -452,7 +466,14 @@ export class Store {
     // séria – aspoň 1 overená návšteva každý týždeň
     const week = localTime(now).weekKey;
     if (u.lastStreakWeek !== week) {
-      u.streakWeeks = u.lastStreakWeek && isNextWeek(u.lastStreakWeek, week) ? u.streakWeeks + 1 : 1;
+      const gap = u.lastStreakWeek ? weeksBetween(u.lastStreakWeek, week) : 0;
+      if (gap === 1) u.streakWeeks += 1;
+      else if (gap === 2 && this.freezeAvailable(u, week)) {
+        // ochrana série: jeden vynechaný týždeň sa odpustí (nepočíta sa do série)
+        u.streakWeeks += 1;
+        u.freezeWeeks = [...(u.freezeWeeks ?? []), weekKeyBefore(week)].slice(-6);
+        v.streakFreeze = true;
+      } else u.streakWeeks = 1;
       u.lastStreakWeek = week;
       if (u.streakWeeks % BONUS.streakEveryWeeks === 0) {
         out.push(this.addBonus(v.userId, 'streak', BONUS.streak, `Séria ${u.streakWeeks} týždňov`, now));
@@ -530,8 +551,18 @@ export class Store {
     const u = this.user(userId);
     const wk = localTime(now).weekKey;
     const thisWeek = u.lastStreakWeek === wk;
-    const alive = thisWeek || Boolean(u.lastStreakWeek && isNextWeek(u.lastStreakWeek, wk));
-    return { weeks: alive ? u.streakWeeks : 0, thisWeek };
+    const gap = u.lastStreakWeek ? weeksBetween(u.lastStreakWeek, wk) : Infinity;
+    const freeze = this.freezeAvailable(u, wk);
+    // minulý týždeň vynechaný, ale ochrana ho odpustí, ak hosť príde tento týždeň
+    const covered = gap === 2 && freeze;
+    const alive = gap <= 1 || covered;
+    return { weeks: alive ? u.streakWeeks : 0, thisWeek, freezeAvailable: freeze, covered };
+  }
+
+  /** Môže ochrana série odpustiť týždeň pred `week`? (najviac raz za BONUS.freezeEveryWeeks týždňov) */
+  private freezeAvailable(u: User, week: string) {
+    const missed = weekIndex(week) - 1;
+    return !(u.freezeWeeks ?? []).some((f) => { const d = missed - weekIndex(f); return d >= 0 && d < BONUS.freezeEveryWeeks; });
   }
 
   /** Štatistika pre zdieľateľnú kartu „Môj mesiac“. */
@@ -758,6 +789,16 @@ export class Store {
     this.db.menus[venueId] = list.filter((m) => m.id !== id);
     this.save();
     return this.db.menus[venueId].length < before;
+  }
+
+  prepMinutes(venueId: string): number | null {
+    return this.db.prepMinutes[venueId] ?? null;
+  }
+
+  setPrepMinutes(venueId: string, minutes: number | null) {
+    if (minutes === null) delete this.db.prepMinutes[venueId];
+    else this.db.prepMinutes[venueId] = minutes;
+    this.save();
   }
 
   tables(venueId: string): Table[] {

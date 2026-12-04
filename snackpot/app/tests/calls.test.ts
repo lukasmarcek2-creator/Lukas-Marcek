@@ -87,6 +87,18 @@ test('limit: najviac 10 privolaní za hodinu na hosťa', async () => {
   assert.equal(last, 429);
 });
 
+test('čas prípravy: zadáva ho len podnik, hosť ho vidí v menu', async () => {
+  assert.equal((await (await call('GET', '/api/venues/demo-4/menu')).json()).prepMinutes, null);
+  assert.equal((await call('POST', '/api/venue/demo-4/prep-time', { minutes: 20 })).status, 401);
+  const bad = await call('POST', '/api/venue/demo-4/prep-time', { minutes: 500 }, staff);
+  assert.equal(bad.status, 400);
+  assert.equal((await bad.json()).code, 'prep_range');
+  assert.equal((await (await call('POST', '/api/venue/demo-4/prep-time', { minutes: 20 }, staff)).json()).prepMinutes, 20);
+  assert.equal((await (await call('GET', '/api/venues/demo-4/menu')).json()).prepMinutes, 20);
+  await call('POST', '/api/venue/demo-4/prep-time', { minutes: null }, staff);
+  assert.equal((await (await call('GET', '/api/venues/demo-4/menu')).json()).prepMinutes, null);
+});
+
 test('TableCalls: výzvy po čase zmiznú', () => {
   const c = new TableCalls();
   const t0 = Date.parse('2026-12-04T18:00:00Z');
