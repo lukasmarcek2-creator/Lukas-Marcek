@@ -126,8 +126,8 @@ async function api(pathname: string, body?: unknown, headers: Record<string, str
 }
 
 // ---------------------------------------------------------------- podnik (registrovaný cez /partner)
-interface VenueState { id?: string; code?: string; tables: { label: string; url: string }[]; ordersSeen: Set<number>; served: number; stop: boolean }
-const venue: VenueState = { tables: [], ordersSeen: new Set(), served: 0, stop: false };
+interface VenueState { id?: string; code?: string; tables: { label: string; url: string }[]; ordersSeen: Set<number>; served: number; calls: number; stop: boolean }
+const venue: VenueState = { tables: [], ordersSeen: new Set(), served: 0, calls: 0, stop: false };
 const MENU = [
   { cat: 'Suppen', name: 'Rindsuppe', price: '4,80' },
   { cat: 'Hauptspeisen', name: 'Backhendl', price: '14,90' },
@@ -218,14 +218,16 @@ async function venueShift(r: AgentResult, p: Page) {
   while (!venue.stop) {
     const acc = p.getByRole('button', { name: V.accept, exact: true });
     const srv = p.getByRole('button', { name: V.serve, exact: true });
+    const call = p.getByRole('button', { name: V.callDoneBtn });
     try {
-      if (await acc.count()) { await acc.first().click(); actions++; }
+      if (await call.count()) { await call.first().click(); actions++; venue.calls++; }
+      else if (await acc.count()) { await acc.first().click(); actions++; }
       else if (await srv.count()) { await srv.first().click(); actions++; venue.served++; }
       else await p.waitForTimeout(700);
     } catch { await p.waitForTimeout(300); }
     await p.waitForTimeout(250);
   }
-  r.steps.push({ name: 'smena: prijať → podať objednávky (UI)', ok: venue.served > 0, ms: Date.now() - t0, note: `${actions} kliknutí, ${venue.served} podaných` });
+  r.steps.push({ name: 'smena: prijať → podať objednávky (UI)', ok: venue.served > 0, ms: Date.now() - t0, note: `${actions} kliknutí, ${venue.served} podaných, ${venue.calls} privolaní vybavených` });
 }
 
 async function venueAfter(b: Browser, r: AgentResult, p: Page) {
@@ -356,6 +358,19 @@ async function guestOrder(b: Browser, r: AgentResult, tableIdx: number, opts: { 
     await p.locator('ol li span.font-bold', { hasText: t.status.served }).waitFor({ timeout: 45_000 });
     return `${((Date.now() - t1) / 1000).toFixed(1)} s od odoslania`;
   });
+  if (!opts.twice) {
+    await step(r, 'privolať obsluhu: účet', async () => {
+      await p.getByRole('button', { name: t.callTitle }).click();
+      await p.getByRole('button', { name: t.callBill }).click();
+      await p.getByText(t.callWaiting.bill).or(p.getByText(t.callDone)).first().waitFor({ timeout: 8000 });
+    });
+    await i18nCheck(p, r, 'privolanie');
+    await step(r, 'obsluha vybavila privolanie', async () => {
+      const t1 = Date.now();
+      await p.getByText(t.callDone).first().waitFor({ timeout: 45_000 });
+      return `${((Date.now() - t1) / 1000).toFixed(1)} s`;
+    });
+  }
   await step(r, '„Stôl spolu“ bonus', async () => {
     const n = await p.getByText(GS[r.lang].social(30)).count();
     return n ? 'zobrazený' : 'nie (menej ako 3 hostia pri stole)';

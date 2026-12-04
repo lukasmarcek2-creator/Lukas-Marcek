@@ -73,7 +73,7 @@ const routes: [RegExp, string, Handler][] = [
   [/^\/api\/venues$/, 'GET', () => [200, { venues: liveVenues() }]],
   [/^\/api\/me$/, 'GET', () => [200, {
     success: true, wallet: st.wallet, pending: 0, xp: st.xp, pendingCount: 0, referralCode: 'SNACK7', hasReferrer: st.referred,
-    streakWeeks: st.streakWeeks, venuesVisited: st.visited.length,
+    streakWeeks: st.streakWeeks, streakThisWeek: st.visits.some((v) => Date.now() - v.at < 7 * 864e5), venuesVisited: st.visited.length,
     bonusRules: { referral: 3, streakEveryWeeks: 4, streak: 2, discovery: { 5: 2, 10: 5 }, jackpotMax: 3 }
   }]],
   [/^\/api\/me\/month$/, 'GET', () => [200, {
@@ -154,6 +154,15 @@ const advance = (o: DemoOrder) => {
   if (o.status !== 'cancelled' && o.userId === 'me') o.status = flow[Math.min(3, Math.floor(age / 6))];
   return o;
 };
+type DemoCall = { id: string; venueId: string; table: string; kind: 'help' | 'bill'; createdAt: string; doneAt: string | null };
+let CALLS: DemoCall[] = [];
+// ukážka: obsluha výzvu sama „vybaví“ po 8 s, po ďalších 2 min zmizne
+const liveCalls = () => {
+  const now = Date.now();
+  CALLS = CALLS.filter((c) => !c.doneAt || now - Date.parse(c.doneAt) < 120_000);
+  for (const c of CALLS) if (!c.doneAt && now - Date.parse(c.createdAt) > 8000) c.doneAt = new Date().toISOString();
+  return CALLS;
+};
 const venueAuth = (h: Record<string, string>) => (h.authorization || '') === `Bearer ${DEMO_VENUE_CODE}`;
 
 routes.push(
@@ -175,6 +184,16 @@ routes.push(
     ORDERS.push(o);
     return [200, { success: true, order: o }];
   }],
+  [/^\/api\/venues\/([\w-]+)\/calls$/, 'POST', (b, _h, url) => {
+    const venueId = url.pathname.split('/')[3];
+    if (b?.kind !== 'help' && b?.kind !== 'bill') return [400, { success: false, error: 'Neznáma požiadavka.' }];
+    const open = liveCalls().find((c) => c.venueId === venueId && c.table === b.table && c.kind === b.kind && !c.doneAt);
+    const call = open ?? { id: String(Date.now()), venueId, table: String(b.table), kind: b.kind, createdAt: new Date().toISOString(), doneAt: null };
+    if (!open) CALLS.push(call);
+    return [200, { success: true, call, calls: CALLS.filter((c) => c.venueId === venueId && c.table === call.table) }];
+  }],
+  [/^\/api\/venues\/([\w-]+)\/calls$/, 'GET', (_b, _h, url) => [200, { success: true,
+    calls: liveCalls().filter((c) => c.venueId === url.pathname.split('/')[3] && c.table === url.searchParams.get('table')) }]],
   [/^\/api\/orders\/mine$/, 'GET', () => [200, { success: true, orders: ORDERS.map(advance).slice().reverse() }]],
   [/^\/api\/orders\/(\w+)\/cancel$/, 'POST', (_b, _h, url) => {
     const o = ORDERS.find((x) => x.id === url.pathname.split('/')[3]);
@@ -183,7 +202,8 @@ routes.push(
     return [200, { success: true, order: o }];
   }],
   [/^\/api\/venue\/([\w-]+)\/orders$/, 'GET', (_b, h, url) => venueAuth(h)
-    ? [200, { success: true, orders: ORDERS.filter((o) => o.venueId === url.pathname.split('/')[3]).map(advance) }]
+    ? [200, { success: true, orders: ORDERS.filter((o) => o.venueId === url.pathname.split('/')[3]).map(advance),
+      calls: liveCalls().filter((c) => c.venueId === url.pathname.split('/')[3] && !c.doneAt) }]
     : [401, { success: false, error: `Neplatný kód. V ukážke použite „${DEMO_VENUE_CODE}“.` }]],
   [/^\/api\/venue\/([\w-]+)\/orders\/(\w+)$/, 'POST', (b, h, url) => {
     if (!venueAuth(h)) return [401, { success: false, error: 'Neplatný prístupový kód podniku.' }];

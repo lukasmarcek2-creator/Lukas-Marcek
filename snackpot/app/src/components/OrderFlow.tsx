@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, ChefHat, ChevronRight, Minus, Plus, ScanLine, ShoppingBag, X } from 'lucide-react';
+import { ArrowLeft, BellRing, Check, ChefHat, ChevronRight, HandHelping, Minus, Plus, ReceiptEuro, ScanLine, ShoppingBag, X } from 'lucide-react';
 import { API_BASE, api } from '../api';
 import { allergenList, allergenName } from '../allergens';
 import { BetaBadge } from './BetaBadge';
@@ -18,6 +18,8 @@ interface Order {
   status: 'new' | 'accepted' | 'preparing' | 'served' | 'cancelled';
   lines: { itemId: string; name: string; price: number; qty: number }[];
 }
+
+interface TableCall { id: string; table: string; kind: 'help' | 'bill'; createdAt: string; doneAt: string | null }
 
 const STEPS: Order['status'][] = ['new', 'accepted', 'preparing', 'served'];
 const ORDER_KEY = 'snackpot-active-order';
@@ -52,6 +54,10 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
   const [socialXp, setSocialXp] = useState(0);
   const [cashback, setCashback] = useState(true); // samoobslužne registrované podniky zatiaľ bez cashbacku
   const sections = useRef<Record<string, HTMLElement | null>>({});
+  const mainRef = useRef<HTMLElement | null>(null);
+  const [calls, setCalls] = useState<TableCall[]>([]);
+  const [callOpen, setCallOpen] = useState(false);
+  const [calling, setCalling] = useState(false);
 
   useEffect(() => {
     (takePreloadedMenu(venueId) ?? api(`/api/venues/${encodeURIComponent(venueId)}/menu`))
@@ -92,6 +98,78 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
   const total = (items ?? []).reduce((s, i) => s + (cart[i.id] ?? 0) * i.price, 0);
   const isOff = (i: MenuItem) => i.available === false;
   const canOrder = Boolean(table && tableOk);
+  useEffect(() => {
+    if (cat) document.querySelector(`[data-chip="${CSS.escape(cat)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [cat]);
+  const callQuery = `table=${encodeURIComponent(table ?? '')}&t=${encodeURIComponent(code ?? '')}`;
+
+  // privolanie obsluhy: stav sa sleduje, kým ho obsluha nevybaví (server výzvu potom sám zmaže)
+  useEffect(() => {
+    if (!canOrder) return;
+    const load = () => api(`/api/venues/${encodeURIComponent(venueId)}/calls?${callQuery}`).then((d) => setCalls(d.calls)).catch(() => {});
+    load();
+    if (!calls.length) return;
+    const id = setInterval(load, 5000);
+    return () => clearInterval(id);
+  }, [canOrder, venueId, callQuery, calls.length]);
+
+  const callStaff = async (kind: TableCall['kind']) => {
+    setCalling(true);
+    setError(null);
+    try {
+      const d = await api(`/api/venues/${encodeURIComponent(venueId)}/calls`, { table, t: code, kind });
+      setCalls(d.calls);
+      haptic([20, 40, 20]);
+      setCallOpen(false);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setCalling(false);
+    }
+  };
+
+  // aktívna kategória sleduje, kam hosť práve scrolluje
+  useEffect(() => {
+    const root = mainRef.current;
+    if (!root || !items?.length || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver((entries) => {
+      const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      const c = top && (top.target as HTMLElement).dataset.cat;
+      if (c) setCat(c);
+    }, { root, rootMargin: '0px 0px -70% 0px' });
+    Object.values(sections.current).forEach((el) => el && io.observe(el));
+    return () => io.disconnect();
+  }, [items]);
+
+  const callBanner = calls.length > 0 && (
+    <div role="status" className="mx-4 mb-2 space-y-1">
+      {calls.map((c) => (
+        <p key={c.id} className={`rounded-2xl px-4 py-2.5 text-sm font-bold flex items-center gap-2 ${c.doneAt ? 'bg-money/15 text-money' : 'bg-gold/15 text-gold'}`}>
+          {c.doneAt ? <Check className="w-4 h-4 shrink-0" /> : <BellRing className="w-4 h-4 shrink-0" />}
+          {c.doneAt ? t.callDone : t.callWaiting[c.kind]}
+        </p>
+      ))}
+    </div>
+  );
+
+  const callSheet = callOpen && (
+    <Sheet onClose={() => setCallOpen(false)} labelledBy="call-title" closeLabel={t.close} z="z-[57]">
+      <div className="p-5">
+        <h2 id="call-title" className="text-2xl font-black">{t.callTitle}</h2>
+        <p className="text-sm text-muted">{t.callInfo(table ?? '')}</p>
+        <div className="mt-4 grid gap-3">
+          {([['help', HandHelping, t.callHelp, t.callHelpSub], ['bill', ReceiptEuro, t.callBill, t.callBillSub]] as const).map(([kind, Icon, label, sub]) => (
+            <button key={kind} onClick={() => callStaff(kind)} disabled={calling}
+              className="press w-full rounded-2xl bg-card2 border border-line p-4 flex items-center gap-3 text-left disabled:opacity-60">
+              <span className="w-12 h-12 rounded-full brand-grad text-ink grid place-items-center shrink-0"><Icon className="w-6 h-6" /></span>
+              <span className="min-w-0"><span className="block font-black text-lg">{label}</span><span className="block text-sm text-muted">{sub}</span></span>
+            </button>
+          ))}
+        </div>
+        {error && <p className="mt-3 rounded-2xl bg-coral/15 text-coral p-3 font-semibold">{error}</p>}
+      </div>
+    </Sheet>
+  );
 
   const change = (id: string, d: number) => {
     haptic(6);
@@ -181,6 +259,7 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
               ))}
               <li className="flex justify-between p-3 font-black"><span>{t.total}</span><span className="tabular-nums">{money(order.total, lang)}</span></li>
             </ul>
+            {canOrder && <div className="-mx-4 mt-4">{callBanner}</div>}
             {socialXp > 0 && <p role="status" className="mt-3 rounded-2xl bg-gold/15 text-gold p-3 font-bold">🎉 {GS[lang].social(socialXp)}</p>}
             <p className="mt-3 text-sm text-muted">{cashback ? t.payInfo : t.payPlain}</p>
             <div className="mt-4"><SaveAccount lang={lang} dismissible /></div>
@@ -194,8 +273,14 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
             {order.status !== 'new' && canOrder && (
               <button onClick={() => setShowStatus(false)} className="press h-12 rounded-2xl bg-card2 font-bold">{t.orderMore}</button>
             )}
+            {canOrder && order.status !== 'cancelled' && (
+              <button onClick={() => setCallOpen(true)} className="press h-12 rounded-2xl bg-card2 font-bold flex items-center justify-center gap-2">
+                <BellRing className="w-5 h-5" /> {t.callTitle}
+              </button>
+            )}
           </div>
         </div>
+        {callSheet}
       </div>
     );
   }
@@ -210,8 +295,15 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
             <h1 className="font-black text-xl leading-tight line-clamp-2">{venueName || t.menu}</h1>
             <div className="text-sm text-muted flex items-center gap-2">{table && tableOk ? t.table(table) : t.menu} <BetaBadge label={t.beta} info={t.betaInfo} /></div>
           </div>
+          {canOrder && (
+            <button onClick={() => setCallOpen(true)} aria-label={t.callTitle}
+              className="press h-11 shrink-0 rounded-full bg-card border border-line px-3 flex items-center gap-1.5 text-sm font-bold">
+              <BellRing className="w-4 h-4 text-gold" /> <span className="hidden min-[380px]:inline">{t.callBtn}</span>
+            </button>
+          )}
           <LangPicker lang={lang} onLang={onLang} />
         </header>
+        {callBanner}
         {order && !showStatus && (
           <button onClick={() => setShowStatus(true)} className="press mx-4 mb-2 h-12 rounded-2xl bg-card border border-gold/60 px-4 flex items-center justify-between text-left">
             <span className="flex items-center gap-2 min-w-0"><ChefHat className="w-5 h-5 text-gold shrink-0" /><span className="truncate font-semibold">{t.orderNo(order.number)} · {t.status[order.status]}</span></span>
@@ -223,14 +315,16 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
           <div className="flex gap-2 overflow-x-auto no-scrollbar px-4 py-2">
             {categories.map((c) => (
               <button key={c} onClick={() => jump(c)}
+                aria-current={cat === c ? 'true' : undefined}
+                data-chip={c}
                 className={`press shrink-0 h-11 px-4 rounded-full text-sm font-bold border ${cat === c ? 'bg-white text-ink border-white' : 'bg-card border-line'}`}>{c}</button>
             ))}
           </div>
         )}
-        <main className="flex-1 overflow-y-auto px-4 pb-32">
+        <main ref={mainRef} className="flex-1 overflow-y-auto px-4 pb-32">
           {items && items.length === 0 && <p className="text-muted text-center py-10">{t.empty}</p>}
           {categories.map((c) => (
-            <section key={c} ref={(el) => { sections.current[c] = el; }} className="pt-4">
+            <section key={c} ref={(el) => { sections.current[c] = el; }} data-cat={c} className="pt-4">
               <h2 className="text-lg font-black mb-2">{c}</h2>
               <ul className="space-y-2">
                 {(items ?? []).filter((i) => i.category === c).map((i) => (
@@ -285,6 +379,7 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
           </div>
         )}
 
+        {callSheet}
         {legendOpen && (
           <Sheet onClose={() => setLegendOpen(false)} labelledBy="allergen-title" closeLabel={t.close} z="z-[56]">
             <div className="p-5">

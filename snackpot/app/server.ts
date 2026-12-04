@@ -11,6 +11,7 @@ import { errorCode } from './server/errors';
 import { XP } from './server/game';
 import { firebaseVerifier, type Verifier } from './server/auth';
 import { commandPrompt, parseCommandReply, planActions } from './server/commands';
+import { CALL_KINDS, TableCalls, publicCall, type CallKind } from './server/tableCalls';
 import { MENU_IMPORT_MAX_BYTES, MENU_IMPORT_PROMPT, MENU_IMPORT_TYPES, parseMenuDraft, rateLimiter, validateRegistration } from './server/venues';
 import { MAX_OPEN_ORDERS_PER_USER, buildLines, canTransition, safeEqual, validateMenuItem, type OrderStatus } from './server/orders';
 import { TRIAL_MONTHS, commissionRate, type ReportLang } from './server/billing';
@@ -201,13 +202,15 @@ app.get('/api/me', (req, res) => {
   const uid = userId(req);
   if (!uid) return res.status(400).json({ success: false, error: 'Chýba ID zariadenia.' });
   const u = store.user(uid);
+  const streak = store.streak(uid);
   res.json({
     success: true,
     wallet: u.wallet, pending: u.pending, xp: u.xp,
     pendingCount: store.pendingVisits().filter((v) => v.userId === uid).length,
     referralCode: u.referralCode,
     hasReferrer: Boolean(u.referredBy),
-    streakWeeks: u.streakWeeks,
+    streakWeeks: streak.weeks,
+    streakThisWeek: streak.thisWeek,
     venuesVisited: u.venuesVisited.length,
     bonusRules: BONUS
   });
@@ -710,12 +713,49 @@ app.post('/api/orders/:id/cancel', (req, res) => {
   res.json({ success: true, order: store.setOrderStatus(o.id, 'cancelled') });
 });
 
+// --- Privolanie obsluhy zo stola -----------------------------------------------------
+
+const tableCalls = new TableCalls();
+const callLimit = rateLimiter(10, 60 * 60_000);
+
+/** Hosť pri stole: „Zavolať obsluhu“ alebo „Chcem platiť“ */
+app.post('/api/venues/:id/calls', (req, res) => {
+  const uid = userId(req);
+  if (!uid) return res.status(400).json({ success: false, error: 'Chýba ID zariadenia.' });
+  const venue = shopById(req.params.id);
+  if (!venue) return res.status(404).json({ success: false, error: 'Neznámy podnik.' });
+  const table = checkTable(venue.id, req.body?.table, req.body?.t);
+  if (!table) return res.status(403).json({ success: false, error: 'Neplatný QR kód stola. Naskenujte kód priamo na stole.' });
+  const kind = String(req.body?.kind) as CallKind;
+  if (!CALL_KINDS.includes(kind)) return res.status(400).json({ success: false, error: 'Neznáma požiadavka.' });
+  if (!callLimit(uid)) return res.status(429).json({ success: false, error: 'Obsluhu ste už volali viackrát. Počkajte, prosím, chvíľu.' });
+  const r = tableCalls.add(venue.id, table.label, kind, uid);
+  if (!r) return res.status(429).json({ success: false, error: 'Obsluha má práve veľa požiadaviek. Skúste to o chvíľu.' });
+  res.json({ success: true, call: publicCall(r.call), calls: tableCalls.forTable(venue.id, table.label).map(publicCall) });
+});
+
+/** Stav výziev pri stole (hosť vidí, či ich obsluha vybavila) */
+app.get('/api/venues/:id/calls', (req, res) => {
+  const venue = shopById(req.params.id);
+  const table = venue && checkTable(venue.id, req.query.table, req.query.t);
+  if (!venue || !table) return res.status(403).json({ success: false, error: 'Neplatný QR kód stola. Naskenujte kód priamo na stole.' });
+  res.json({ success: true, calls: tableCalls.forTable(venue.id, table.label).map(publicCall) });
+});
+
 // --- Objednávanie zo stola: podnik -------------------------------------------------
 
 app.get('/api/venue/:id/orders', (req, res) => {
   const venue = requireManager(req, res);
   if (!venue) return;
-  res.json({ success: true, orders: store.venueOrders(venue.id) });
+  res.json({ success: true, orders: store.venueOrders(venue.id), calls: tableCalls.open(venue.id).map(publicCall) });
+});
+
+app.post('/api/venue/:id/calls/:cid/done', (req, res) => {
+  const venue = requireManager(req, res);
+  if (!venue) return;
+  const c = tableCalls.done(venue.id, req.params.cid);
+  if (!c) return res.status(404).json({ success: false, error: 'Požiadavka už neexistuje.' });
+  res.json({ success: true, call: publicCall(c), calls: tableCalls.open(venue.id).map(publicCall) });
 });
 
 app.post('/api/venue/:id/orders/:oid', (req, res) => {

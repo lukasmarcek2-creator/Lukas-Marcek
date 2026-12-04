@@ -12,7 +12,8 @@ const guest = {
     sending: 'Odosielam…', sent: 'Objednávka odoslaná', orderNo: (n: number) => `Objednávka č. ${n}`,
     status: { new: 'Odoslaná – čaká na obsluhu', accepted: 'Prijatá', preparing: 'Pripravuje sa', served: 'Podané – dobrú chuť!', cancelled: 'Zrušená' },
     cancel: 'Zrušiť objednávku', orderMore: 'Objednať ešte niečo', close: 'Zavrieť', scanAfter: 'Zaplatené? Naskenuj bloček',
-    empty: 'Podnik zatiaľ nemá menu.', unavailable: 'Momentálne nedostupné', invalidTable: 'QR kód stola je neplatný. Naskenujte kód priamo na stole.'
+    empty: 'Podnik zatiaľ nemá menu.', unavailable: 'Momentálne nedostupné', invalidTable: 'QR kód stola je neplatný. Naskenujte kód priamo na stole.',
+    callBtn: 'Obsluha', callTitle: 'Privolať obsluhu', callHelp: 'Zavolať obsluhu', callHelpSub: 'Otázka, prianie alebo pomoc s objednávkou', callBill: 'Chcem platiť', callBillSub: 'Obsluha príde k stolu s účtom', callWaiting: { help: 'Obsluha je privolaná', bill: 'Účet je vyžiadaný' }, callDone: 'Obsluha požiadavku prevzala', callInfo: (t: string) => `Personál dostane upozornenie pre stôl ${t}.`,
   },
   de: {
     payPlain: 'Bezahlt wird wie immer am Tisch.',
@@ -24,7 +25,8 @@ const guest = {
     sending: 'Wird gesendet…', sent: 'Bestellung gesendet', orderNo: (n: number) => `Bestellung Nr. ${n}`,
     status: { new: 'Gesendet – wartet auf das Service', accepted: 'Angenommen', preparing: 'Wird zubereitet', served: 'Serviert – Mahlzeit!', cancelled: 'Storniert' },
     cancel: 'Bestellung stornieren', orderMore: 'Noch etwas bestellen', close: 'Schließen', scanAfter: 'Bezahlt? Beleg scannen',
-    empty: 'Das Lokal hat noch keine Speisekarte.', unavailable: 'Derzeit nicht verfügbar', invalidTable: 'Ungültiger Tisch-QR-Code. Bitte den Code direkt am Tisch scannen.'
+    empty: 'Das Lokal hat noch keine Speisekarte.', unavailable: 'Derzeit nicht verfügbar', invalidTable: 'Ungültiger Tisch-QR-Code. Bitte den Code direkt am Tisch scannen.',
+    callBtn: 'Service', callTitle: 'Service rufen', callHelp: 'Service rufen', callHelpSub: 'Frage, Wunsch oder Hilfe beim Bestellen', callBill: 'Zahlen, bitte', callBillSub: 'Das Service kommt mit der Rechnung an den Tisch', callWaiting: { help: 'Das Service ist gerufen', bill: 'Rechnung ist angefragt' }, callDone: 'Das Service hat die Anfrage übernommen', callInfo: (t: string) => `Das Personal bekommt einen Hinweis für Tisch ${t}.`,
   },
   en: {
     payPlain: 'Pay at the table as usual.',
@@ -36,7 +38,8 @@ const guest = {
     sending: 'Sending…', sent: 'Order sent', orderNo: (n: number) => `Order #${n}`,
     status: { new: 'Sent – waiting for staff', accepted: 'Accepted', preparing: 'Being prepared', served: 'Served – enjoy!', cancelled: 'Cancelled' },
     cancel: 'Cancel order', orderMore: 'Order something else', close: 'Close', scanAfter: 'Paid? Scan your receipt',
-    empty: 'This venue has no menu yet.', unavailable: 'Currently unavailable', invalidTable: 'Invalid table QR code. Please scan the code on your table.'
+    empty: 'This venue has no menu yet.', unavailable: 'Currently unavailable', invalidTable: 'Invalid table QR code. Please scan the code on your table.',
+    callBtn: 'Staff', callTitle: 'Call the staff', callHelp: 'Call a waiter', callHelpSub: 'A question, a request or help with ordering', callBill: 'Request the bill', callBillSub: 'Staff will bring the bill to your table', callWaiting: { help: 'A waiter has been called', bill: 'Bill requested' }, callDone: 'Staff have picked up your request', callInfo: (t: string) => `Staff get a notification for table ${t}.`,
   },
   cs: {
     payPlain: 'Platíte jako vždy u stolu.',
@@ -48,7 +51,8 @@ const guest = {
     sending: 'Odesílám…', sent: 'Objednávka odeslána', orderNo: (n: number) => `Objednávka č. ${n}`,
     status: { new: 'Odeslána – čeká na obsluhu', accepted: 'Přijata', preparing: 'Připravuje se', served: 'Podáno – dobrou chuť!', cancelled: 'Zrušena' },
     cancel: 'Zrušit objednávku', orderMore: 'Objednat ještě něco', close: 'Zavřít', scanAfter: 'Zaplaceno? Naskenuj účtenku',
-    empty: 'Podnik zatím nemá menu.', unavailable: 'Momentálně nedostupné', invalidTable: 'Neplatný QR kód stolu. Naskenujte kód přímo na stole.'
+    empty: 'Podnik zatím nemá menu.', unavailable: 'Momentálně nedostupné', invalidTable: 'Neplatný QR kód stolu. Naskenujte kód přímo na stole.',
+    callBtn: 'Obsluha', callTitle: 'Přivolat obsluhu', callHelp: 'Zavolat obsluhu', callHelpSub: 'Dotaz, přání nebo pomoc s objednávkou', callBill: 'Chci platit', callBillSub: 'Obsluha přijde ke stolu s účtem', callWaiting: { help: 'Obsluha je přivolána', bill: 'Účet je vyžádán' }, callDone: 'Obsluha požadavek převzala', callInfo: (t: string) => `Personál dostane upozornění pro stůl ${t}.`,
   },
   hu: {
     payPlain: 'Fizetés a szokásos módon az asztalnál.',
@@ -60,7 +64,8 @@ const guest = {
     sending: 'Küldés…', sent: 'Rendelés elküldve', orderNo: (n: number) => `${n}. számú rendelés`,
     status: { new: 'Elküldve – a felszolgálóra vár', accepted: 'Elfogadva', preparing: 'Készül', served: 'Felszolgálva – jó étvágyat!', cancelled: 'Törölve' },
     cancel: 'Rendelés törlése', orderMore: 'Még valamit rendelek', close: 'Bezárás', scanAfter: 'Fizettél? Szkenneld a blokkot',
-    empty: 'A helynek még nincs étlapja.', unavailable: 'Jelenleg nem elérhető', invalidTable: 'Érvénytelen asztali QR-kód. Szkenneld a kódot az asztalon.'
+    empty: 'A helynek még nincs étlapja.', unavailable: 'Jelenleg nem elérhető', invalidTable: 'Érvénytelen asztali QR-kód. Szkenneld a kódot az asztalon.',
+    callBtn: 'Felszolgáló', callTitle: 'Felszolgáló hívása', callHelp: 'Felszolgáló hívása', callHelpSub: 'Kérdés, kérés vagy segítség a rendeléshez', callBill: 'Fizetni szeretnék', callBillSub: 'A felszolgáló kihozza a számlát az asztalhoz', callWaiting: { help: 'A felszolgálót hívtuk', bill: 'Számla kérve' }, callDone: 'A felszolgáló átvette a kérést', callInfo: (t: string) => `A személyzet értesítést kap a(z) ${t}. asztalhoz.`,
   }
 };
 
@@ -69,6 +74,7 @@ const venue = {
     allergensLabel: 'Alergény (ťuknite na všetky, ktoré jedlo obsahuje)',
     loginFirst: 'Prihláste sa prístupovým kódom podniku.', loginBtn: 'Prihlásiť', codePh: 'Prístupový kód podniku',
     orders: 'Objednávky', menuTab: 'Menu a stoly', noOrders: 'Zatiaľ žiadne objednávky. Nové sa objavia samé.', newOrder: 'Nová objednávka!',
+    callHelp: 'Volá obsluhu', callBill: 'Chce platiť', callDoneBtn: 'Vybavené', callsTitle: 'Stoly volajú',
     accept: 'Prijať', prepare: 'Pripravuje sa', serve: 'Podané', cancel: 'Zrušiť', done: 'Vybavené dnes',
     ago: (m: number) => (m < 1 ? 'práve teraz' : `pred ${m} min`), sound: 'Zvuk pri novej objednávke',
     menuTitle: 'Menu', addItem: 'Pridať položku', name: 'Názov', category: 'Kategória', price: 'Cena €', desc: 'Popis', emoji: 'Ikona',
@@ -81,6 +87,7 @@ const venue = {
     allergensLabel: 'Allergene (alle antippen, die enthalten sind)',
     loginFirst: 'Bitte mit dem Zugangscode des Lokals anmelden.', loginBtn: 'Anmelden', codePh: 'Zugangscode des Lokals',
     orders: 'Bestellungen', menuTab: 'Karte & Tische', noOrders: 'Noch keine Bestellungen. Neue erscheinen automatisch.', newOrder: 'Neue Bestellung!',
+    callHelp: 'Ruft das Service', callBill: 'Möchte zahlen', callDoneBtn: 'Erledigt', callsTitle: 'Tische rufen',
     accept: 'Annehmen', prepare: 'In Zubereitung', serve: 'Serviert', cancel: 'Stornieren', done: 'Heute erledigt',
     ago: (m: number) => (m < 1 ? 'gerade eben' : `vor ${m} Min.`), sound: 'Ton bei neuer Bestellung',
     menuTitle: 'Speisekarte', addItem: 'Artikel hinzufügen', name: 'Name', category: 'Kategorie', price: 'Preis €', desc: 'Beschreibung', emoji: 'Symbol',
@@ -93,6 +100,7 @@ const venue = {
     allergensLabel: 'Allergens (tap all that apply)',
     loginFirst: 'Sign in with the venue access code.', loginBtn: 'Sign in', codePh: 'Venue access code',
     orders: 'Orders', menuTab: 'Menu & tables', noOrders: 'No orders yet. New ones appear automatically.', newOrder: 'New order!',
+    callHelp: 'Calling a waiter', callBill: 'Wants to pay', callDoneBtn: 'Done', callsTitle: 'Tables calling',
     accept: 'Accept', prepare: 'Preparing', serve: 'Served', cancel: 'Cancel', done: 'Done today',
     ago: (m: number) => (m < 1 ? 'just now' : `${m} min ago`), sound: 'Sound for new orders',
     menuTitle: 'Menu', addItem: 'Add item', name: 'Name', category: 'Category', price: 'Price €', desc: 'Description', emoji: 'Icon',
@@ -105,6 +113,7 @@ const venue = {
     allergensLabel: 'Alergeny (ťukněte na všechny, které jídlo obsahuje)',
     loginFirst: 'Přihlaste se přístupovým kódem podniku.', loginBtn: 'Přihlásit', codePh: 'Přístupový kód podniku',
     orders: 'Objednávky', menuTab: 'Menu a stoly', noOrders: 'Zatím žádné objednávky. Nové se objeví samy.', newOrder: 'Nová objednávka!',
+    callHelp: 'Volá obsluhu', callBill: 'Chce platit', callDoneBtn: 'Vyřízeno', callsTitle: 'Stoly volají',
     accept: 'Přijmout', prepare: 'Připravuje se', serve: 'Podáno', cancel: 'Zrušit', done: 'Vyřízeno dnes',
     ago: (m: number) => (m < 1 ? 'právě teď' : `před ${m} min`), sound: 'Zvuk při nové objednávce',
     menuTitle: 'Menu', addItem: 'Přidat položku', name: 'Název', category: 'Kategorie', price: 'Cena €', desc: 'Popis', emoji: 'Ikona',
@@ -117,6 +126,7 @@ const venue = {
     allergensLabel: 'Allergének (koppintson mindegyikre, amit tartalmaz)',
     loginFirst: 'Lépjen be a hely hozzáférési kódjával.', loginBtn: 'Belépés', codePh: 'A hely hozzáférési kódja',
     orders: 'Rendelések', menuTab: 'Étlap és asztalok', noOrders: 'Még nincs rendelés. Az újak automatikusan megjelennek.', newOrder: 'Új rendelés!',
+    callHelp: 'Felszolgálót hív', callBill: 'Fizetni szeretne', callDoneBtn: 'Elintézve', callsTitle: 'Hívó asztalok',
     accept: 'Elfogad', prepare: 'Készül', serve: 'Felszolgálva', cancel: 'Törlés', done: 'Ma elintézve',
     ago: (m: number) => (m < 1 ? 'épp most' : `${m} perce`), sound: 'Hang új rendelésnél',
     menuTitle: 'Étlap', addItem: 'Tétel hozzáadása', name: 'Név', category: 'Kategória', price: 'Ár €', desc: 'Leírás', emoji: 'Ikon',

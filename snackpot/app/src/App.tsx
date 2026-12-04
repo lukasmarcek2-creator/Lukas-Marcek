@@ -14,6 +14,7 @@ import { BetaBadge } from './components/BetaBadge';
 import { useVenueToken } from './components/venue/useVenueToken';
 import { OG, OV } from './orderStrings';
 import { DEMO, DEMO_PIN, DEMO_VENUE_CODE } from './demo';
+import { L as ML } from './meStrings';
 
 // Ťažšie časti sa načítajú až pri použití (mapa, kamera, portál pre podniky, odmeny)
 const VenueMap = lazy(() => import('./components/VenueMap').then((m) => ({ default: m.VenueMap })));
@@ -60,7 +61,7 @@ export function App() {
 
   const [tab, setTab] = useState<NavTab>('discover');
   const [venues, setVenues] = useState<LiveVenue[]>(STATIC_VENUES);
-  const [me, setMe] = useState({ wallet: 0, pendingCount: 0, streakWeeks: 0 });
+  const [me, setMe] = useState({ wallet: 0, pendingCount: 0, streakWeeks: 0, streakThisWeek: false });
   const [view, setView] = useState<'list' | 'map'>(DEMO ? 'list' : 'map');
   const [sheetId, setSheetId] = useState<string | null>(null);
   const [scan, setScan] = useState<{ venueId: string | null } | null>(null);
@@ -119,7 +120,7 @@ export function App() {
       .catch(() => setToast({ type: 'err', text: s.nearbyNoGps }));
 
   const refresh = () => {
-    api('/api/me').then((d) => setMe({ wallet: d.wallet, pendingCount: d.pendingCount, streakWeeks: d.streakWeeks })).catch(() => {});
+    api('/api/me').then((d) => setMe({ wallet: d.wallet, pendingCount: d.pendingCount, streakWeeks: d.streakWeeks, streakThisWeek: Boolean(d.streakThisWeek) })).catch(() => {});
     api('/api/venues').then((d) => setVenues(d.venues)).catch(() => {});
   };
 
@@ -154,9 +155,12 @@ export function App() {
           <div className="flex items-center gap-2 min-w-0"><div className="text-2xl font-black tracking-tight">Snack<span className="brand-text">pot</span></div><BetaBadge label={OG(lang).beta} info={OG(lang).betaInfo} /></div>
           <div className="flex items-center gap-2 shrink-0">
             {me.streakWeeks > 0 && (
-              <span className="flex items-center gap-1 rounded-full bg-card border border-line px-3 h-11 text-sm font-bold text-coral">
+              <button onClick={() => setTab('rewards')} title={me.streakThisWeek ? ML[lang].streakSafe : ML[lang].streakRisk(me.streakWeeks)}
+                aria-label={`${ML[lang].streak} ${me.streakWeeks}. ${me.streakThisWeek ? ML[lang].streakSafe : ML[lang].streakRisk(me.streakWeeks)}`}
+                className={`press relative flex items-center gap-1 rounded-full bg-card border px-3 h-11 text-sm font-bold ${me.streakThisWeek ? 'border-line text-coral' : 'border-gold text-gold'}`}>
                 <Flame className="w-4 h-4" /> {me.streakWeeks}
-              </span>
+                {!me.streakThisWeek && <span aria-hidden className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-gold border-2 border-ink" />}
+              </button>
             )}
             <button onClick={() => setTab('rewards')} className="press rounded-full bg-card border border-line pl-3 pr-3.5 h-11 flex items-center gap-1.5">
               <span className="text-xs text-muted hidden min-[380px]:inline">{s.balance}</span>

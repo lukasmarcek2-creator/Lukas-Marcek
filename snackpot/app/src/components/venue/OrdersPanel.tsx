@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, BellOff, Clock } from 'lucide-react';
+import { Bell, BellOff, BellRing, Check, Clock } from 'lucide-react';
 import { api } from '../../api';
 import type { Language } from '../../data';
 import { OG, OV } from '../../orderStrings';
@@ -10,6 +10,8 @@ interface Order {
   status: 'new' | 'accepted' | 'preparing' | 'served' | 'cancelled';
   lines: { itemId: string; name: string; qty: number; price: number }[];
 }
+
+interface TableCall { id: string; table: string; kind: 'help' | 'bill'; createdAt: string; doneAt: string | null }
 
 /** Krátky „ding“ cez Web Audio (bez súboru) */
 export function ding() {
@@ -36,6 +38,8 @@ export function OrdersPanel({ lang, venueId, token, onStatus }: {
   const v = OV(lang);
   const g = OG(lang);
   const [orders, setOrders] = useState<Order[] | null>(null);
+  const [calls, setCalls] = useState<TableCall[]>([]);
+  const seenCalls = useRef<Set<string> | null>(null);
   const [sound, setSound] = useState(true);
   const seen = useRef<Set<string> | null>(null);
   const auth = { authorization: `Bearer ${token}` };
@@ -52,6 +56,15 @@ export function OrdersPanel({ lang, venueId, token, onStatus }: {
       }
       seen.current = new Set(list.map((o) => o.id));
       setOrders(list);
+      const cl: TableCall[] = d.calls ?? [];
+      const newCalls = cl.filter((c) => seenCalls.current && !seenCalls.current.has(c.id));
+      if (newCalls.length) {
+        haptic([60, 80, 60]);
+        if (sound) ding();
+        onStatus({ type: 'ok', text: newCalls.map((c) => `${g.table(c.table)}: ${c.kind === 'bill' ? v.callBill : v.callHelp}`).join(' · ') });
+      }
+      seenCalls.current = new Set(cl.map((c) => c.id));
+      setCalls(cl);
     } catch (e) {
       onStatus({ type: 'err', text: (e as Error).message });
     }
@@ -59,6 +72,7 @@ export function OrdersPanel({ lang, venueId, token, onStatus }: {
 
   useEffect(() => {
     seen.current = null;
+    seenCalls.current = null;
     load();
     const id = setInterval(load, 5000);
     return () => clearInterval(id);
@@ -74,6 +88,16 @@ export function OrdersPanel({ lang, venueId, token, onStatus }: {
     }
   };
 
+  const callDone = async (c: TableCall) => {
+    haptic(10);
+    try {
+      const d = await api(`/api/venue/${venueId}/calls/${c.id}/done`, {}, auth);
+      setCalls(d.calls);
+    } catch (e) {
+      onStatus({ type: 'err', text: (e as Error).message });
+    }
+  };
+
   const mins = (iso: string) => Math.floor((Date.now() - Date.parse(iso)) / 60000);
   const open = (orders ?? []).filter((o) => ['new', 'accepted', 'preparing'].includes(o.status));
   const done = (orders ?? []).filter((o) => !['new', 'accepted', 'preparing'].includes(o.status)).reverse();
@@ -83,6 +107,22 @@ export function OrdersPanel({ lang, venueId, token, onStatus }: {
       <button onClick={() => setSound((x) => !x)} className="press flex items-center gap-2 text-sm text-muted">
         {sound ? <Bell className="w-4 h-4 text-gold" /> : <BellOff className="w-4 h-4" />} {v.sound}
       </button>
+      {calls.length > 0 && (
+        <section aria-labelledby="calls-title" className="rounded-3xl border border-coral bg-coral/10 p-4">
+          <h3 id="calls-title" className="font-black flex items-center gap-2"><BellRing className="w-5 h-5 text-coral" /> {v.callsTitle}</h3>
+          <ul className="mt-2 space-y-2">
+            {calls.map((c) => (
+              <li key={c.id} className="anim-rise flex items-center gap-3 rounded-2xl bg-card p-3">
+                <span className="flex-1 min-w-0">
+                  <span className="block text-xl font-black">{g.table(c.table)}</span>
+                  <span className="block text-sm"><b className={c.kind === 'bill' ? 'text-money' : 'text-gold'}>{c.kind === 'bill' ? v.callBill : v.callHelp}</b> · <span className="text-muted">{v.ago(mins(c.createdAt))}</span></span>
+                </span>
+                <button onClick={() => callDone(c)} className="press shrink-0 h-12 px-4 rounded-2xl bg-white text-ink font-black flex items-center gap-1.5"><Check className="w-4 h-4" /> {v.callDoneBtn}</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {orders && open.length === 0 && <p className="bg-card rounded-3xl border border-line p-5 text-muted">{v.noOrders}</p>}
       {open.map((o) => (
         <article key={o.id} className={`anim-rise rounded-3xl border p-4 ${o.status === 'new' ? 'border-gold bg-gold/10' : 'border-line bg-card'}`}>

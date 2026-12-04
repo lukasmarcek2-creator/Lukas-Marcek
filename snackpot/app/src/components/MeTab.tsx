@@ -11,6 +11,7 @@ interface Me {
   referralCode: string;
   hasReferrer: boolean;
   streakWeeks: number;
+  streakThisWeek?: boolean;
   venuesVisited: number;
   bonusRules: { referral: number; streakEveryWeeks: number; streak: number; discovery: Record<string, number> };
 }
@@ -166,6 +167,11 @@ export function MeTab({ lang, onStatus }: { lang: Language; onStatus: (s: { type
           <h3 className="font-extrabold text-orange-400 flex items-center gap-1.5 text-sm"><Flame className="w-4 h-4" /> {t.streak}</h3>
           <div className="text-2xl font-black text-white">{me?.streakWeeks ?? 0} <span className="text-xs text-muted">{t.weeks(me?.streakWeeks ?? 0)}</span></div>
           <Progress label={t.streak} value={(me?.streakWeeks ?? 0) % (me?.bonusRules.streakEveryWeeks ?? 4)} max={me?.bonusRules.streakEveryWeeks ?? 4} />
+          {me && (
+            <p className={`text-xs font-bold ${me.streakThisWeek ? 'text-money' : me.streakWeeks > 0 ? 'text-gold' : 'text-muted'}`}>
+              {me.streakThisWeek ? t.streakSafe : me.streakWeeks > 0 ? t.streakRisk(me.streakWeeks) : t.streakStart}
+            </p>
+          )}
           <p className="text-xs text-muted">{t.streakDesc(me?.bonusRules.streakEveryWeeks ?? 4, me?.bonusRules.streak ?? 2)}</p>
         </div>
         <div className={card}>

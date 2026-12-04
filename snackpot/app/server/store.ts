@@ -522,6 +522,18 @@ export class Store {
     return [...visits, ...bonuses].sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
   }
 
+  /**
+   * Aktuálna séria: platí, ak bola posledná overená návšteva tento alebo minulý týždeň.
+   * `thisWeek` = tento týždeň už je séria zabezpečená; inak ju hosť udrží návštevou do nedele.
+   */
+  streak(userId: string, now = new Date()) {
+    const u = this.user(userId);
+    const wk = localTime(now).weekKey;
+    const thisWeek = u.lastStreakWeek === wk;
+    const alive = thisWeek || Boolean(u.lastStreakWeek && isNextWeek(u.lastStreakWeek, wk));
+    return { weeks: alive ? u.streakWeeks : 0, thisWeek };
+  }
+
   /** Štatistika pre zdieľateľnú kartu „Môj mesiac“. */
   monthSummary(userId: string, now = new Date()) {
     const month = localTime(now).dateKey.slice(0, 7);
@@ -534,7 +546,7 @@ export class Store {
       venues: new Set(visits.map((v) => v.venueId)).size,
       cashback: round2(visits.reduce((s, v) => s + v.reward, 0)),
       bonuses: round2(bonuses.reduce((s, b) => s + b.amount, 0)),
-      streakWeeks: this.user(userId).streakWeeks
+      streakWeeks: this.streak(userId, now).weeks
     };
   }
 
