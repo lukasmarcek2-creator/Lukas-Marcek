@@ -669,7 +669,7 @@ async function main() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snackpot-e2e-'));
   const srv = spawn('node', ['build/server.cjs'], {
     cwd: path.join(import.meta.dirname, '..'),
-    env: { ...process.env, PORT: String(PORT), DATA_FILE: path.join(dir, 'db.json'), ADMIN_TOKEN: ADMIN, GEMINI_API_KEY: '', SMTP_URL: '', FIREBASE_PROJECT_ID: '' },
+    env: { ...process.env, PORT: String(PORT), DATA_FILE: path.join(dir, 'db.json'), ADMIN_TOKEN: ADMIN, GEMINI_API_KEY: process.env.E2E_GEMINI_API_KEY ?? '', SMTP_URL: '', FIREBASE_PROJECT_ID: '' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   let srvLog = '';

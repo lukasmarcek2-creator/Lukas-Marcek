@@ -55,6 +55,8 @@ const RULES: Rule[] = [
   [/^Súbor je príliš veľký/, 'file_big'],
   [/^V súbore sme nenašli položky/, 'import_empty'],
   [/^Súbor sa nepodarilo prečítať/, 'import_failed'],
+  [/^Asistent je dočasne nedostupný/, 'ai_unavailable'],
+  [/^Príkazy pre menu nie sú zapnuté/, 'ai_off'],
   [/^Chýba text/, 'text_missing'],
   [/^Prihlásenie vypršalo/, 'auth_expired'],
   [/^Truhlicu ste dnes už otvorili/, 'chest_opened'],

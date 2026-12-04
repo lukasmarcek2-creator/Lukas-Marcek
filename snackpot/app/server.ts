@@ -128,6 +128,11 @@ function requireAdmin(req: express.Request, res: express.Response): boolean {
   return true;
 }
 
+const AI_TIMEOUT_MS = 15_000;
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(`AI timeout ${ms} ms`)), ms).unref?.())]);
+}
+
 async function checkFoodPhoto(imageBase64: string): Promise<{ ok: boolean; note: string }> {
   if (!ai) return { ok: true, note: 'AI kontrola fotky nie je nakonfigurovaná.' };
   const clean = imageBase64.replace(/^data:image\/\w+;base64,/, '');
@@ -137,13 +142,23 @@ Analyzuj túto fotku a odpovedz výhradne vo formáte JSON:
 Pravidlá:
 - isRealFood = true len ak je na fotke skutočné naservírované jedlo alebo nápoj.
 - isScreenPhoto = true ak ide o fotku obrazovky monitora/mobilu, prázdny tanier alebo suroviny.`;
-  const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash',
-    contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { data: clean, mimeType: 'image/jpeg' } }] }]
-  });
-  const json = (response.text || '').match(/\{[\s\S]*\}/);
+  let text: string;
+  try {
+    const response = await withTimeout(ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { data: clean, mimeType: 'image/jpeg' } }] }]
+    }), AI_TIMEOUT_MS);
+    text = response.text || '';
+  } catch (e) {
+    // Výpadok AI (kredit, limit, sieť) nesmie zablokovať cashback – bloček, poloha a
+    // ochrana pred opakovaním sa kontrolujú ďalej. Do logu, aby sme o výpadku vedeli.
+    console.error('AI kontrola fotky nedostupná:', (e as Error).message?.slice(0, 200));
+    return { ok: true, note: '' };
+  }
+  const json = text.match(/\{[\s\S]*\}/);
   if (!json) return { ok: false, note: 'AI nevedela fotku vyhodnotiť, skúste ju odfotiť znova.' };
-  const parsed = JSON.parse(json[0]);
+  let parsed: { isRealFood?: boolean; isScreenPhoto?: boolean; reason?: string };
+  try { parsed = JSON.parse(json[0]); } catch { return { ok: false, note: 'AI nevedela fotku vyhodnotiť, skúste ju odfotiť znova.' }; }
   if (!parsed.isRealFood || parsed.isScreenPhoto) return { ok: false, note: parsed.reason || 'Fotka neprešla AI kontrolou.' };
   return { ok: true, note: 'Fotka jedla overená AI.' };
 }
@@ -488,11 +503,11 @@ app.post('/api/venue/:id/menu/import', async (req, res) => {
   if (!data || data.length * 0.75 > MENU_IMPORT_MAX_BYTES) return res.status(400).json({ success: false, error: 'Súbor je príliš veľký (max. 7 MB).' });
   if (!importLimit(venue.id)) return res.status(429).json({ success: false, error: 'Príliš veľa pokusov. Skúste to o hodinu.' });
   try {
-    const response = await ai.models.generateContent({
+    const response = await withTimeout(ai.models.generateContent({
       model: 'gemini-2.5-flash',
       contents: [{ role: 'user', parts: [{ text: MENU_IMPORT_PROMPT }, { inlineData: { data, mimeType } }] }],
       config: { responseMimeType: 'application/json' }
-    });
+    }), 60_000);
     const items = parseMenuDraft(response.text || '', venue.id);
     if (!items.length) return res.status(422).json({ success: false, error: 'V súbore sme nenašli položky s cenou.' });
     res.json({ success: true, items });
@@ -526,22 +541,22 @@ const feedbackLimit = rateLimiter(10, 60 * 60_000);
 app.post('/api/venue/:id/command', async (req, res) => {
   const venue = requireManager(req, res);
   if (!venue) return;
-  if (!ai) return res.status(503).json({ success: false, error: 'Načítanie menu zo súboru nie je zapnuté.' });
+  if (!ai) return res.status(503).json({ success: false, error: 'Príkazy pre menu nie sú zapnuté.' });
   const text = String(req.body?.text ?? '').trim().slice(0, 500);
   if (!text) return res.status(400).json({ success: false, error: 'Chýba text.' });
   if (!commandLimit(venue.id)) return res.status(429).json({ success: false, error: 'Príliš veľa pokusov. Skúste to o hodinu.' });
   try {
     const menu = store.menu(venue.id);
-    const response = await ai.models.generateContent({
+    const response = await withTimeout(ai.models.generateContent({
       model: 'gemini-2.5-flash',
       contents: [{ role: 'user', parts: [{ text: commandPrompt(text, menu) }] }],
       config: { responseMimeType: 'application/json' }
-    });
+    }), AI_TIMEOUT_MS);
     const r = parseCommandReply(response.text || '');
     res.json({ success: true, changes: planActions(r.actions, menu, venue.id), reply: r.reply, notMenu: r.notMenu });
   } catch (e) {
-    console.error('command', e);
-    res.status(502).json({ success: false, error: 'Súbor sa nepodarilo prečítať. Skúste ho znova alebo zadajte menu ručne.' });
+    console.error('command', (e as Error).message?.slice(0, 200));
+    res.status(502).json({ success: false, error: 'Asistent je dočasne nedostupný. Skúste to neskôr alebo upravte menu ručne.' });
   }
 });
 
