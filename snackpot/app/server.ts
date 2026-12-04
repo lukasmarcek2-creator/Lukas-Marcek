@@ -638,11 +638,11 @@ app.post('/api/game/rank-visibility', (req, res) => {
 
 // --- Objednávanie zo stola: hostia ---------------------------------------------------
 
-/** Verejné menu podniku (len dostupné položky) */
+/** Verejné menu podniku (vypredané položky ostávajú, hosť ich vidí sivé ako „nedostupné“) */
 app.get('/api/venues/:id/menu', (req, res) => {
   const venue = shopById(req.params.id);
   if (!venue) return res.status(404).json({ success: false, error: 'Neznámy podnik.' });
-  const items = store.menu(venue.id).filter((m) => m.available);
+  const items = store.menu(venue.id);
   res.json({ success: true, venue: { id: venue.id, name: venue.name }, items, ordering: store.tables(venue.id).length > 0, cashback: Boolean(venueById(venue.id)) });
 });
 

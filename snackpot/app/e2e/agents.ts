@@ -242,10 +242,15 @@ async function venueAfter(b: Browser, r: AgentResult, p: Page) {
     const g = await (await newCtx(b, 'Pixel 7', 'de')).newPage();
     await g.goto(venue.tables[0].url);
     await g.getByText('Backhendl').first().waitFor();
-    const n = await g.getByText('Spinatknödel').count();
+    const row = g.locator('li', { hasText: 'Spinatknödel' }).first();
+    await row.waitFor();
+    const label = await row.getByText(OG('de').unavailable).count();
+    const addBtns = await row.getByRole('button', { name: /Spinatknödel/ }).count();
+    // aj keby niekto poslal objednávku priamo, server ju odmietne
     await g.context().close();
-    if (n) throw new Error('vypredaná položka sa hosťovi stále ponúka');
-    return 'vypredaná položka je v menu hosťa skrytá';
+    if (!label) throw new Error('vypredaná položka nemá nápis „nedostupné“');
+    if (addBtns) throw new Error('vypredanú položku sa dá pridať do košíka');
+    return 'vypredaná položka je sivá s nápisom „nedostupné“, nedá sa pridať';
   });
   await step(r, 'nová položka s alergénmi', async () => {
     await p.getByRole('button', { name: V.addItem }).click();
@@ -257,10 +262,19 @@ async function venueAfter(b: Browser, r: AgentResult, p: Page) {
     await p.locator('li', { hasText: 'Kaiserschmarrn' }).first().waitFor();
   });
   await step(r, 'zmazať položku Rindsuppe', async () => {
-    p.once('dialog', (d) => d.accept());
-    await p.locator('li', { hasText: 'Rindsuppe' }).first().getByRole('button', { name: V.delete }).click();
+    const li = () => p.locator('li', { hasText: 'Rindsuppe' }).first();
+    await li().getByRole('button', { name: `${V.delete}: Rindsuppe` }).click();
+    // 1. potvrdenie: „Nechať“ → položka ostane
+    await li().getByRole('alertdialog').waitFor();
+    await li().getByRole('button', { name: V.keep, exact: true }).click();
+    await p.waitForTimeout(400);
+    if (!(await li().count())) throw new Error('položka zmizla aj po „Behalten“');
+    // 2. potvrdenie: „Löschen“ → zmazaná
+    await li().getByRole('button', { name: `${V.delete}: Rindsuppe` }).click();
+    await li().getByRole('alertdialog').getByRole('button', { name: V.delete, exact: true }).click();
     await p.waitForTimeout(800);
     if (await p.locator('li', { hasText: 'Rindsuppe' }).count()) throw new Error('položka ostala');
+    return 'pýta potvrdenie; „Behalten“ nechá, „Löschen“ zmaže';
   });
   await step(r, 'príkaz (AI) – dostupnosť', async () => {
     const n = await p.getByText(P.cmdTitle).count();

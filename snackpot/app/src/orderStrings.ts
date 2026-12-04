@@ -72,7 +72,7 @@ const venue = {
     accept: 'Prijať', prepare: 'Pripravuje sa', serve: 'Podané', cancel: 'Zrušiť', done: 'Vybavené dnes',
     ago: (m: number) => (m < 1 ? 'práve teraz' : `pred ${m} min`), sound: 'Zvuk pri novej objednávke',
     menuTitle: 'Menu', addItem: 'Pridať položku', name: 'Názov', category: 'Kategória', price: 'Cena €', desc: 'Popis', emoji: 'Ikona',
-    save: 'Uložiť', delete: 'Zmazať', available: 'Dostupné', soldOut: 'Vypredané',
+    save: 'Uložiť', delete: 'Zmazať', keep: 'Nechať', confirmDelete: (n: string) => `Naozaj zmazať „${n}“?`, available: 'Dostupné', soldOut: 'Vypredané',
     tables: 'Stoly a QR kódy', tablesHint: 'Názvy stolov oddeľte čiarkou alebo zadajte počet (napr. 12). Existujúce QR kódy ostanú platné.',
     tablesPh: '1-12, Terasa 1, Terasa 2', saveTables: 'Uložiť stoly', printAll: 'Tlačiť QR pre všetky stoly', print: 'Tlačiť',
     standHeadline: 'Objednajte si priamo z mobilu', standSub: 'Naskenujte, vyberte z menu a my to prinesieme. Z bločku potom získate cashback.', standSubPlain: 'Naskenujte, vyberte z menu a my to prinesieme.', edit: 'Upraviť'
@@ -84,7 +84,7 @@ const venue = {
     accept: 'Annehmen', prepare: 'In Zubereitung', serve: 'Serviert', cancel: 'Stornieren', done: 'Heute erledigt',
     ago: (m: number) => (m < 1 ? 'gerade eben' : `vor ${m} Min.`), sound: 'Ton bei neuer Bestellung',
     menuTitle: 'Speisekarte', addItem: 'Artikel hinzufügen', name: 'Name', category: 'Kategorie', price: 'Preis €', desc: 'Beschreibung', emoji: 'Symbol',
-    save: 'Speichern', delete: 'Löschen', available: 'Verfügbar', soldOut: 'Ausverkauft',
+    save: 'Speichern', delete: 'Löschen', keep: 'Behalten', confirmDelete: (n: string) => `„${n}“ wirklich löschen?`, available: 'Verfügbar', soldOut: 'Ausverkauft',
     tables: 'Tische & QR-Codes', tablesHint: 'Tischnamen mit Komma trennen oder Anzahl eingeben (z. B. 12). Bestehende QR-Codes bleiben gültig.',
     tablesPh: '1-12, Terrasse 1, Terrasse 2', saveTables: 'Tische speichern', printAll: 'QR für alle Tische drucken', print: 'Drucken',
     standHeadline: 'Direkt vom Handy bestellen', standSub: 'Scannen, aus der Karte wählen – wir bringen es. Mit dem Beleg gibt es danach Cashback.', standSubPlain: 'Scannen, aus der Karte wählen – wir bringen es.', edit: 'Bearbeiten'
@@ -96,7 +96,7 @@ const venue = {
     accept: 'Accept', prepare: 'Preparing', serve: 'Served', cancel: 'Cancel', done: 'Done today',
     ago: (m: number) => (m < 1 ? 'just now' : `${m} min ago`), sound: 'Sound for new orders',
     menuTitle: 'Menu', addItem: 'Add item', name: 'Name', category: 'Category', price: 'Price €', desc: 'Description', emoji: 'Icon',
-    save: 'Save', delete: 'Delete', available: 'Available', soldOut: 'Sold out',
+    save: 'Save', delete: 'Delete', keep: 'Keep', confirmDelete: (n: string) => `Really delete “${n}”?`, available: 'Available', soldOut: 'Sold out',
     tables: 'Tables & QR codes', tablesHint: 'Separate table names with commas or enter a number (e.g. 12). Existing QR codes stay valid.',
     tablesPh: '1-12, Terrace 1, Terrace 2', saveTables: 'Save tables', printAll: 'Print QR for all tables', print: 'Print',
     standHeadline: 'Order right from your phone', standSub: 'Scan, pick from the menu and we bring it. Your receipt then earns cashback.', standSubPlain: 'Scan, pick from the menu and we bring it.', edit: 'Edit'
@@ -108,7 +108,7 @@ const venue = {
     accept: 'Přijmout', prepare: 'Připravuje se', serve: 'Podáno', cancel: 'Zrušit', done: 'Vyřízeno dnes',
     ago: (m: number) => (m < 1 ? 'právě teď' : `před ${m} min`), sound: 'Zvuk při nové objednávce',
     menuTitle: 'Menu', addItem: 'Přidat položku', name: 'Název', category: 'Kategorie', price: 'Cena €', desc: 'Popis', emoji: 'Ikona',
-    save: 'Uložit', delete: 'Smazat', available: 'Dostupné', soldOut: 'Vyprodáno',
+    save: 'Uložit', delete: 'Smazat', keep: 'Ponechat', confirmDelete: (n: string) => `Opravdu smazat „${n}“?`, available: 'Dostupné', soldOut: 'Vyprodáno',
     tables: 'Stoly a QR kódy', tablesHint: 'Názvy stolů oddělte čárkou nebo zadejte počet (např. 12). Stávající QR kódy zůstanou platné.',
     tablesPh: '1-12, Terasa 1, Terasa 2', saveTables: 'Uložit stoly', printAll: 'Tisknout QR pro všechny stoly', print: 'Tisknout',
     standHeadline: 'Objednejte si přímo z mobilu', standSub: 'Naskenujte, vyberte z menu a my to přineseme. Z účtenky pak získáte cashback.', standSubPlain: 'Naskenujte, vyberte z menu a my to přineseme.', edit: 'Upravit'
@@ -120,7 +120,7 @@ const venue = {
     accept: 'Elfogad', prepare: 'Készül', serve: 'Felszolgálva', cancel: 'Törlés', done: 'Ma elintézve',
     ago: (m: number) => (m < 1 ? 'épp most' : `${m} perce`), sound: 'Hang új rendelésnél',
     menuTitle: 'Étlap', addItem: 'Tétel hozzáadása', name: 'Név', category: 'Kategória', price: 'Ár €', desc: 'Leírás', emoji: 'Ikon',
-    save: 'Mentés', delete: 'Törlés', available: 'Elérhető', soldOut: 'Elfogyott',
+    save: 'Mentés', delete: 'Törlés', keep: 'Megtartom', confirmDelete: (n: string) => `Biztosan törlöd: „${n}”?`, available: 'Elérhető', soldOut: 'Elfogyott',
     tables: 'Asztalok és QR-kódok', tablesHint: 'Az asztalneveket vesszővel válassza el, vagy adja meg a számukat (pl. 12). A meglévő QR-kódok érvényesek maradnak.',
     tablesPh: '1-12, Terasz 1, Terasz 2', saveTables: 'Asztalok mentése', printAll: 'QR nyomtatása minden asztalhoz', print: 'Nyomtatás',
     standHeadline: 'Rendeljen közvetlenül a telefonjáról', standSub: 'Szkennelje be, válasszon az étlapról, és kivisszük. A blokkal utána cashback jár.', standSubPlain: 'Szkennelje be, válasszon az étlapról, és kivisszük.', edit: 'Szerkesztés'

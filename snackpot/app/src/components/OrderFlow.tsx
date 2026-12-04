@@ -12,7 +12,7 @@ import { LangPicker } from './LangPicker';
 import { Sheet } from './Sheet';
 import { takePreloadedMenu } from '../preload';
 
-interface MenuItem { id: string; category: string; name: string; description?: string; price: number; emoji?: string; allergens?: string[] }
+interface MenuItem { id: string; category: string; name: string; description?: string; price: number; emoji?: string; allergens?: string[]; available?: boolean }
 interface Order {
   id: string; number: number; table: string; total: number; note: string;
   status: 'new' | 'accepted' | 'preparing' | 'served' | 'cancelled';
@@ -90,6 +90,7 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
   const categories = useMemo(() => [...new Set((items ?? []).map((i) => i.category))], [items]);
   const count = Object.values(cart).reduce((a, b) => a + b, 0);
   const total = (items ?? []).reduce((s, i) => s + (cart[i.id] ?? 0) * i.price, 0);
+  const isOff = (i: MenuItem) => i.available === false;
   const canOrder = Boolean(table && tableOk);
 
   const change = (id: string, d: number) => {
@@ -120,6 +121,12 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
       try { localStorage.setItem(ORDER_KEY, JSON.stringify({ id: d.order.id, venueId, at: Date.now() })); } catch { /* nič */ }
     } catch (e) {
       setError((e as Error).message);
+      // medzitým mohlo niečo dôjsť – načítať menu znova a vypredané vyhodiť z košíka
+      api(`/api/venues/${encodeURIComponent(venueId)}/menu`).then((d) => {
+        setItems(d.items);
+        const off = new Set((d.items as MenuItem[]).filter(isOff).map((i) => i.id));
+        setCart((c) => Object.fromEntries(Object.entries(c).filter(([id]) => !off.has(id))));
+      }).catch(() => { /* chyba už je zobrazená */ });
     } finally {
       setSending(false);
     }
@@ -227,7 +234,7 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
               <h2 className="text-lg font-black mb-2">{c}</h2>
               <ul className="space-y-2">
                 {(items ?? []).filter((i) => i.category === c).map((i) => (
-                  <li key={i.id} className="flex items-center gap-3 bg-card rounded-2xl border border-line p-3">
+                  <li key={i.id} className={`flex items-center gap-3 bg-card rounded-2xl border border-line p-3 ${isOff(i) ? 'opacity-50 grayscale' : ''}`}>
                     <span className="w-12 h-12 rounded-xl bg-card2 grid place-items-center text-2xl shrink-0">{i.emoji || '🍽️'}</span>
                     <span className="flex-1 min-w-0">
                       <span className="block font-bold">{i.name}</span>
@@ -239,8 +246,9 @@ export function OrderFlow({ lang, onLang, venueId, table, code, onClose, onScan,
                         </button>
                       )}
                       <span className="block text-sm font-bold text-gold tabular-nums mt-0.5">{money(i.price, lang)}</span>
+                      {isOff(i) && <span className="inline-block mt-1 text-xs font-bold uppercase tracking-wide bg-card2 text-white rounded-full px-2 py-0.5">{t.unavailable}</span>}
                     </span>
-                    {canOrder && (cart[i.id] ? (
+                    {canOrder && !isOff(i) && (cart[i.id] ? (
                       <span className="flex items-center gap-2 shrink-0">
                         <button onClick={() => change(i.id, -1)} aria-label={`− ${i.name}`} className="press w-11 h-11 rounded-full bg-card2 grid place-items-center"><Minus className="w-4 h-4" /></button>
                         <span className="w-5 text-center font-black tabular-nums">{cart[i.id]}</span>

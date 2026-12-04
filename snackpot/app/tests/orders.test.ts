@@ -62,12 +62,12 @@ test('neplatné množstvo a neexistujúca položka sú odmietnuté', async () =>
   assert.equal((await call('POST', '/api/orders', { venueId: 'demo-4', table: '5', t: table5.code, items: [{ id: 'neexistuje', qty: 1 }] }, GUEST)).status, 400);
 });
 
-test('nedostupná položka sa objednať nedá', async () => {
+test('nedostupná položka sa objednať nedá, hosť ju vidí ako nedostupnú', async () => {
   await call('POST', '/api/venue/demo-4/menu', { id: 'w4', available: false }, venueAuth);
   const r = await call('POST', '/api/orders', { venueId: 'demo-4', table: '5', t: table5.code, items: [{ id: 'w4', qty: 1 }] }, GUEST);
   assert.equal(r.status, 400);
   const pub = await (await call('GET', '/api/venues/demo-4/menu')).json();
-  assert.ok(!pub.items.some((i: { id: string }) => i.id === 'w4'));
+  assert.equal(pub.items.find((i: { id: string }) => i.id === 'w4')?.available, false);
 });
 
 test('obsluha vidí objednávku a mení stav len povolenými krokmi; iný podnik nie', async () => {

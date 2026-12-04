@@ -59,7 +59,9 @@ export function MenuPanel({ lang, venueId, venueName, token, onStatus }: {
     catch (e) { onStatus({ type: 'err', text: (e as Error).message }); }
   };
 
+  const [confirmDel, setConfirmDel] = useState<string | null>(null);
   const remove = async (i: Item) => {
+    setConfirmDel(null);
     try { await api(`/api/venue/${venueId}/menu/${i.id}`, undefined, auth, 'DELETE'); load(); }
     catch (e) { onStatus({ type: 'err', text: (e as Error).message }); }
   };
@@ -119,7 +121,7 @@ export function MenuPanel({ lang, venueId, venueName, token, onStatus }: {
             <h4 className="text-sm font-bold text-muted mt-2">{c}</h4>
             <ul className="divide-y divide-line">
               {items.filter((i) => i.category === c).map((i) => (
-                <li key={i.id} className={`flex items-center gap-2 py-2 ${i.available ? '' : '[&_span]:line-through'}`}>
+                <li key={i.id} className={`flex flex-wrap items-center gap-2 py-2 ${i.available ? '' : '[&>span]:line-through'}`}>
                   <span className="text-xl w-7 text-center">{i.emoji || '🍽️'}</span>
                   <span className="flex-1 min-w-0">
                     <span className="block font-semibold truncate">{i.name}</span>
@@ -129,7 +131,14 @@ export function MenuPanel({ lang, venueId, venueName, token, onStatus }: {
                     {i.available ? v.available : v.soldOut}
                   </button>
                   <button onClick={() => setForm({ id: i.id, category: i.category, name: i.name, description: i.description ?? '', price: String(i.price), emoji: i.emoji ?? '', allergens: i.allergens ?? [] })} aria-label={`${v.edit}: ${i.name}`} className="press w-11 h-11 rounded-full bg-card2 grid place-items-center"><Pencil className="w-4 h-4" /></button>
-                  <button onClick={() => remove(i)} aria-label={`${v.delete}: ${i.name}`} className="press w-11 h-11 rounded-full bg-card2 grid place-items-center"><Trash2 className="w-4 h-4" /></button>
+                  <button onClick={() => setConfirmDel(i.id)} aria-label={`${v.delete}: ${i.name}`} className="press w-11 h-11 rounded-full bg-card2 grid place-items-center"><Trash2 className="w-4 h-4" /></button>
+                  {confirmDel === i.id && (
+                    <span role="alertdialog" aria-label={v.confirmDelete(i.name)} className="basis-full flex flex-wrap items-center gap-2 rounded-2xl bg-coral/15 p-2 text-sm">
+                      <span className="flex-1 font-semibold text-coral">{v.confirmDelete(i.name)}</span>
+                      <button onClick={() => remove(i)} className="press h-10 px-4 rounded-full bg-coral text-ink font-bold">{v.delete}</button>
+                      <button onClick={() => setConfirmDel(null)} autoFocus className="press h-10 px-4 rounded-full bg-card2 font-bold">{v.keep}</button>
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>

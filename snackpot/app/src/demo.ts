@@ -160,7 +160,7 @@ routes.push(
   [/^\/api\/venues\/([\w-]+)\/menu$/, 'GET', (_b, _h, url) => {
     const id = url.pathname.split('/')[3];
     const v = VENUES.find((x) => x.id === id);
-    return [200, { success: true, venue: { id, name: v?.name ?? id }, items: (MENUS[id] ?? []).filter((m) => m.available), ordering: true }];
+    return [200, { success: true, venue: { id, name: v?.name ?? id }, items: MENUS[id] ?? [], ordering: true }];
   }],
   [/^\/api\/venues\/([\w-]+)\/table$/, 'GET', (_b, _h, url) => [200, { success: true, table: url.searchParams.get('table') }]],
   [/^\/api\/orders$/, 'POST', (b) => {
